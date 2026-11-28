@@ -7751,7 +7751,15 @@ function applyFleet(j){
   if(!j || !j.hosts) return;
   FLEET = j;
   applyGpuNavTabs();   // a GPU on a fleet host keeps the GPU tab (#369)
+  const previousHost = CURRENT_HOST;
   renderHostBar();
+  // renderHostBar falls back to Local when the selected host was removed.
+  // Persist that fallback and clear every local-only tab's remote presentation;
+  // otherwise stale remote panels/notices survive even though the pill says Local.
+  if(CURRENT_HOST !== previousHost){
+    localStorage.setItem('hl_host', CURRENT_HOST);
+    refreshLocalOnlyNotices();
+  }
   loadAiFleetHosts();   // the "Runs on" picker mirrors the pill bar
   if(TAB==='overview'){ renderFleet(); renderMissionControl(); }
   // The Host tab renders a remote entirely from FLEET, so a push refreshes a
@@ -10085,7 +10093,7 @@ function describeMissingCapability(tabId){
     if(dk && dk.status === 'ok'){
       return {ic:'🛠️',
         title:`Waiting for ${CURRENT_HOST}'s container inventory`,
-        detail:`${CURRENT_HOST} has Docker (server ${esc(dk.detail||'')}). Linux hosts ship their container list on the next poll (~10s); Windows hosts don't ship one yet — that probe slice is still to come.`};
+        detail:`${CURRENT_HOST} has Docker (server ${esc(dk.detail||'')}) but its container list is not present in the latest fleet snapshot. The next probe update may supply it; if it stays missing, re-Test the host and check its Docker probe result.`};
     }
     return {ic:'⏳',
       title:`Docker info not yet probed for ${CURRENT_HOST}`,

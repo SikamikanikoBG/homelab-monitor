@@ -7,6 +7,9 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Changed**
+- **Remote Containers no longer shows an obsolete Windows limitation.** When Docker is detected but a host's container inventory is absent, the notice now describes the missing fleet data without claiming Windows probes cannot provide it. If a selected host is removed, the dashboard falls back to Local, persists that choice, and clears remote panels/notices across all local-only tabs.
+
 ## [0.40.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.0) — 2026-11-27 · **AMD cards report throttling**
 *Contributions in this release: [@deba310984](https://github.com/deba310984) (first PR). Thank you.*
 
