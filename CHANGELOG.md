@@ -7,6 +7,9 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Fixed**
+- **A model server that keeps refusing is retried less and less often** ([#371](https://github.com/SikamikanikoBG/homelab-monitor/issues/371), [#391](https://github.com/SikamikanikoBG/homelab-monitor/pull/391), thanks @1HazyOne707, and @dziban303 for the report). Each failed attempt doubles the wait before the next one, up to five minutes, and the server's last known models stay listed in between. A registered AI server's `/v1/models` is asked at most every 15 seconds instead of on every sample. As soon as the server answers again, or its **Test** button succeeds, it is probed normally.
+
 ## [0.40.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.0) — 2026-11-27 · **AMD cards report throttling**
 *Contributions in this release: [@deba310984](https://github.com/deba310984) (first PR). Thank you.*
 
