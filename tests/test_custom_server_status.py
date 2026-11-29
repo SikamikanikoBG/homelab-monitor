@@ -12,13 +12,18 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DB_PATH", ":memory:")
 import app  # noqa: E402
-from backend import collectors  # noqa: E402
+from backend import collectors, probes  # noqa: E402
 
 CUSTOM = ('[{"name":"vllm-vader","host":"10.0.0.9","port":8010,"provider":"vllm","fleet_host":"vader"},'
           ' {"name":"vllm-hub","host":"127.0.0.1","port":8011,"provider":"vllm"}]')
 
 
 class TestCustomServerStatus(unittest.TestCase):
+    def setUp(self):
+        with collectors._AI_PROBE_CACHE_LOCK:
+            collectors._AI_PROBE_CACHE.clear()
+        probes._PROBE_DOWN.clear()
+
     def _sample(self, probe):
         with patch("app.smi", side_effect=RuntimeError("no gpu")), \
              patch("app.amd_gpus", return_value=[]), \
@@ -65,6 +70,30 @@ class TestCustomServerStatus(unittest.TestCase):
         models, _ = app.ai_models_now()
         self.assertEqual({m["service"]: m["host"] for m in models},
                          {"vllm-vader": "vader", "vllm-hub": "local"})
+
+
+    def test_custom_catalogue_is_not_reprobed_each_sampler_tick(self):
+        calls = []
+
+        def probe(desc):
+            calls.append(desc["name"])
+            return [("model", None, None, None)]
+
+        self._sample(probe)
+        self._sample(probe)
+        self.assertEqual(sorted(calls), ["vllm-hub", "vllm-vader"])
+
+    def test_failed_custom_server_is_not_retried_each_sampler_tick(self):
+        calls = []
+
+        def refuse(desc):
+            calls.append(desc["name"])
+            probes._PROBE_DOWN.add(probes.probe_state_key(desc))
+            return []
+
+        self._sample(refuse)
+        self._sample(refuse)
+        self.assertEqual(sorted(calls), ["vllm-hub", "vllm-vader"])
 
 
 if __name__ == "__main__":

@@ -22,16 +22,79 @@ calling into app code, so there is no lock-ordering hazard with app.py's LOCK or
 _NOTIFIER_LOCK.
 """
 import time
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from backend.db.repos.samples import rollup_now as _rollup_now
 from backend.db.repos.samples import rollup_net_now as _rollup_net_now
 from backend._heartbeat import heartbeat as _heartbeat, get_heartbeats as _get_heartbeats
 from backend.probes import (_match_probe, _match_probe_key, probe_models,
-                            probe_custom_server, parse_custom_servers)
+                            probe_custom_server, parse_custom_servers,
+                            probe_state_key, probe_is_down)
 
 # Re-export so callers can do `from backend.collectors import _HEARTBEATS, _HEARTBEAT_LOCK`
 # (used by tests that import the heartbeat module directly for isolation assertions).
 from backend._heartbeat import _HEARTBEATS, _HEARTBEAT_LOCK  # noqa: F401
+
+
+# Model discovery is part of the storage sampler, but a custom OpenAI-compatible
+# server does not need /v1/models queried more often than the AI Models inventory
+# cache (12s for remote models). A 15s minimum is deliberately slower; the sampler
+# runs on INTERVAL (10s by default), so the due time rounds up to its next tick.
+_AI_CUSTOM_PROBE_INTERVAL = 15.0
+_AI_PROBE_BACKOFF_MAX = 300.0
+_AI_PROBE_CACHE = {}       # target key -> {rows, failures, next_at}
+_AI_PROBE_CACHE_LOCK = threading.Lock()
+
+
+def _probe_ai_server(ct, probe_fn, *, now=None, base_interval=10.0, max_backoff=None):
+    """Probe one AI server only when due; retain its last result between attempts.
+
+    Failures use exponential backoff, capped at five minutes. The probe wrappers
+    own transition logging; this scheduler only controls network frequency.
+    A successful direct Test-probe clears the wrapper's down-state, which also
+    releases a target from its pending backoff on the next sampler tick.
+    """
+    at = time.monotonic() if now is None else float(now)
+    base = max(1.0, float(base_interval))
+    cap = max(base, float(max_backoff if max_backoff is not None else _AI_PROBE_BACKOFF_MAX))
+    key = probe_state_key(ct)
+    with _AI_PROBE_CACHE_LOCK:
+        state = _AI_PROBE_CACHE.get(key)
+        if state and at < state["next_at"]:
+            if state["failures"] and not probe_is_down(ct):
+                # Another caller (for example the explicit Test endpoint) proved
+                # recovery; do not leave the background sampler in stale backoff.
+                _AI_PROBE_CACHE.pop(key, None)
+                state = None
+            else:
+                return list(state["rows"])
+
+    rows = list(probe_fn(ct) or [])
+    down = probe_is_down(ct)
+    finished = time.monotonic() if now is None else at
+    with _AI_PROBE_CACHE_LOCK:
+        previous = _AI_PROBE_CACHE.get(key) or state
+        if down:
+            failures = (previous["failures"] if previous else 0) + 1
+            delay = min(base * (2 ** (failures - 1)), cap)
+        else:
+            failures = 0
+            delay = base
+        _AI_PROBE_CACHE[key] = {
+            "rows": rows,
+            "failures": failures,
+            "next_at": finished + delay,
+        }
+    return rows
+
+
+def _prune_ai_probe_cache(targets):
+    """Discard scheduler state for AI servers no longer present in discovery."""
+    active = {probe_state_key(ct) for ct in targets}
+    with _AI_PROBE_CACHE_LOCK:
+        for key in tuple(_AI_PROBE_CACHE):
+            if key not in active:
+                _AI_PROBE_CACHE.pop(key, None)
 
 
 def watchdog(check_interval: float = 10.0) -> None:  # pragma: no cover
@@ -387,11 +450,22 @@ def sample_once():
         print(f"collectors/sample_once collect_serving error: {e}", flush=True)
         serving = []
     serving_services = {s["service"] for s in serving if s.get("service")}
+    _prune_ai_probe_cache(ai)
     if ai:
         def _probe_one(ct):
             # Containers ride the port-guessing PROBES table; custom descriptors
             # carry the user's explicit port, so probe_custom_server owns them.
-            return probe_custom_server(ct) if "port" in ct else probe_models(ct)
+            # Custom catalogue probes run no faster than the UI's 12s remote
+            # inventory cache (15s minimum); failing targets back off independently.
+            interval = (max(float(_app.INTERVAL), _AI_CUSTOM_PROBE_INTERVAL)
+                        if "port" in ct else float(_app.INTERVAL))
+            return _probe_ai_server(
+                ct,
+                lambda desc: (probe_custom_server(desc) if "port" in desc
+                              else probe_models(desc)),
+                base_interval=interval,
+            )
+
         with ThreadPoolExecutor(max_workers=min(8, len(ai))) as ex:
             found_lists = list(ex.map(_probe_one, ai))
         provider_of = {c["name"]: (c.get("provider") or _match_probe_key(c)) for c in ai}
