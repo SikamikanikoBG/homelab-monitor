@@ -167,6 +167,14 @@ jobs:
           python tests/_integration_stdio.py
           python tests/_integration_http.py
 
+      - name: MCP HTTP LoginGuard integration
+        working-directory: mcp
+        env:
+          HOMELAB_MONITOR_URL: http://127.0.0.1:9800
+          HOMELAB_CHANGELOG_PATH: ${{ github.workspace }}/CHANGELOG.md
+          MCP_STATUS_PATH: /tmp/homelab-mcp-auth-status.json
+        run: python tests/_integration_http_auth.py
+
       - name: Remove smoke container
         if: always()
         run: docker rm -f hlm || true
