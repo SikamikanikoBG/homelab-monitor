@@ -45,7 +45,7 @@ Everything the dashboard shows is reachable through these tools. The usual path 
 | `get_experiment(run_id)` | One run's loss-curve metrics, GPU power/util series and whole-box energy over its window | `/api/runs/<id>` |
 | `get_benchmarks(range, model)` | Stored model benchmarks — tokens/sec, VRAM fit, recommended context | `/api/bench` |
 | `get_benchmark(run_id)` | One benchmark's full context sweep (tok/s & VRAM at each context size) | `/api/bench/<id>` |
-| `get_events(range)` / `get_alerts(range)` | Recent OOM kills / threshold crossings + insights | `/api/data` |
+| `get_events(range)` / `get_alerts(range)` | Recent persisted events and alert firings (OOM, disk-I/O, notifications) + insights | `/api/data` |
 | `get_uptime(range)` | Uptime checks and maintenance windows, including current state, availability percentage, latency and whether a check is silenced | `/api/uptime` |
 | `scan_disk(path, rescan)` | WizTree-style nested folder-size treemap | `/api/disk_scan` |
 

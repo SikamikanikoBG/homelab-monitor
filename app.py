@@ -5435,16 +5435,27 @@ def _emit(s, key, level, title, detail, rules=None):
     if len(_parts) == 2 and _in_maintenance(_parts[0], _parts[1]):
         return
     from backend.db.repos import edge_state as _edge_state_repo
+    from backend.db.repos import system as _system_repo
     import app as _app
     with _NOTIFIER_LOCK:
         if _NOTIFIED.get(key):
             return
         _NOTIFIED[key] = 1
+    event_ts = int(time.time())
     with LOCK:
         try:
-            _edge_state_repo.arm_key(key, int(time.time()), conn=_app.DB)
+            _edge_state_repo.arm_key(key, event_ts, conn=_app.DB)
         except Exception as e:
             print(f"edge_state arm_key error: {e}", flush=True)
+        # Keep the historical feed on the same edge as notification dispatch:
+        # one row per alert occurrence, not one row per polling cycle. The key
+        # is the stable identity; the kind carries severity for agent consumers.
+        try:
+            _system_repo.insert_event(
+                event_ts, key, f"alert:{level}", f"{title}: {detail}", conn=_app.DB)
+        except Exception as e:
+            # Event history must never prevent an otherwise valid notification.
+            print(f"alert event insert error: {e}", flush=True)
     channels = _apply_rules(key, level, rules)
     if channels is not None:
         _dispatch_to_channels(s, level, title, detail, channels)
