@@ -34,6 +34,36 @@ def _log_probe_state(key, what, err):
         _PROBE_DOWN.add(key)
         print(f"probes/{what} error: {err} (logged once until it answers again)", flush=True)
 
+
+def probe_state_key(ct):
+    """Return the state key used by the probe wrapper for this target.
+
+    Wyoming owns its own key because its multi-port probe catches connection
+    errors internally. Other container and custom-server probes use the keys
+    their wrappers already log against.
+    """
+    if "port" in ct:
+        ip = (ct.get("host") or ct.get("ip") or "").strip()
+        provider = (ct.get("provider") or "").strip()
+        try:
+            port = int(ct.get("port"))
+        except (TypeError, ValueError):
+            port = 0
+    else:
+        ip = ct.get("ip") or "127.0.0.1"
+        provider = _match_probe_key(ct) or ""
+        port = None
+    if provider == "wyoming":
+        return ("wyoming", ip)
+    if port is not None:
+        return ("custom", provider, ip, port)
+    return ("models", ct.get("name"), ip)
+
+
+def probe_is_down(ct):
+    """Whether the last actual probe for this target failed."""
+    return probe_state_key(ct) in _PROBE_DOWN
+
 def probe_ollama(ip, port=11434):
     """Ollama: models loaded *now* from /api/ps — live VRAM plus any spill into
     system RAM (`size` is the whole resident model, `size_vram` the GPU part; the
