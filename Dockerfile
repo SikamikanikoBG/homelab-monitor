@@ -43,7 +43,7 @@ COPY static/ /app/static/
 # the server-side notifier. Copying the dir means new locales ship automatically.
 COPY locales/ /app/locales/
 
-# Built-in MCP server (read-only): the FastMCP wrapper + its pure-stdlib client,
+# Built-in MCP server (read-only): the MCPServer wrapper + its pure-stdlib client,
 # plus the CHANGELOG it serves as a resource, and the process launcher that runs
 # the dashboard and the MCP server side-by-side in this one container.
 COPY mcp/server.py         /app/mcp_server.py

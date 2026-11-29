@@ -1,5 +1,5 @@
 # MCP server runtime deps. The pure-stdlib homelab_client.py needs nothing here;
 # only server.py imports the SDK. `mcp` pulls in starlette/uvicorn used by the
 # optional streamable-http transport. Requires Python 3.10+ (the image is 3.12).
-# <2: mcp 2.0.0 removed the legacy mcp.server.fastmcp module server.py imports.
-mcp>=1.9.0,<2
+# 2.x provides MCPServer from mcp.server.mcpserver; keep this floor aligned with root requirements.
+mcp>=2.3.0,<3
