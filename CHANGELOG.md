@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.2) — 2026-11-30 · **Alerts show up in the agent's history**
 *Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 
 **Fixed**
