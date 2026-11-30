@@ -21,6 +21,7 @@ RUN mkdir -p /app/static \
       -o /app/static/html2canvas.min.js
 
 COPY app.py /app/app.py
+COPY version.py /app/version.py
 COPY db_backup.py /app/db_backup.py
 COPY mcp_status.py /app/mcp_status.py
 COPY probe.py /app/probe.py

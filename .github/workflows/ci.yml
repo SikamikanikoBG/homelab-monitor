@@ -175,6 +175,10 @@ jobs:
           MCP_STATUS_PATH: /tmp/homelab-mcp-auth-status.json
         run: python tests/_integration_http_auth.py
 
+      - name: Collect smoke container logs on failure
+        if: failure()
+        run: docker logs hlm || true
+
       - name: Remove smoke container
         if: always()
         run: docker rm -f hlm || true
