@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.3](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.3) — 2026-11-30 · **The MCP port stays behind the login**
 **Fixed**
 - **The SSE transport follows the dashboard's login.** With `MCP_TRANSPORT=sse` and a password set, clients now need a read or admin key, as with HTTP. If you use SSE, please upgrade.
 - **The MCP port waits for the dashboard before serving.** It answers 503 until the dashboard has told it whether a login is set. A dashboard from before the login feature counts as having none. A standalone MCP server that stays on 503 should check `HOMELAB_MONITOR_URL`.
