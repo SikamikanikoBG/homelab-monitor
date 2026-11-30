@@ -301,7 +301,7 @@ class TestDiskIoAnomaly(unittest.TestCase):
             app.DB.execute("INSERT INTO events VALUES(?,?,?,?)", (now, "sda", "diskio_spike", "spike"))
             app.DB.commit()
         j = app.app.test_client().get("/api/data?range=1h").get_json()
-        self.assertEqual(j["events"], [])   # events key stays OOM-only
+        self.assertTrue(any(e["kind"] == "diskio_spike" for e in j["events"]))
         titles = [i.get("title", "") for i in j["insights"]]
         self.assertFalse(any("out-of-memory" in t.lower() for t in titles))
         self.assertTrue(any("disk i/o spike on sda" in t.lower() for t in titles))

@@ -7,6 +7,9 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Fixed**
+- **The agent event feed now includes alert events**, such as GPU telemetry lost and host down ([#389](https://github.com/SikamikanikoBG/homelab-monitor/issues/389)).
+
 ## [0.40.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.1) — 2026-11-29 · **Dead model servers are left in peace**
 *Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 
