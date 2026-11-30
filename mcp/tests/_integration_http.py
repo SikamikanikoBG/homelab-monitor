@@ -1,22 +1,24 @@
 """MCP Streamable HTTP integration smoke against a running monitor sidecar."""
 import asyncio
 import os
-from urllib.parse import urlparse
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 
-async def _wait_for_listener(host, port, attempts=30):
+async def _wait_for_endpoint(url, attempts=30):
+    """Wait until the MCP endpoint completes a real initialize request."""
+    last_error = None
     for _ in range(attempts):
         try:
-            reader, writer = await asyncio.open_connection(host, port)
-            writer.close()
-            await writer.wait_closed()
+            async with streamable_http_client(url) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
             return
-        except OSError:
+        except Exception as exc:
+            last_error = exc
             await asyncio.sleep(1)
-    raise TimeoutError("MCP HTTP listener did not start on %s:%s" % (host, port))
+    raise TimeoutError("MCP HTTP endpoint did not process initialize: %s" % last_error)
 
 
 def _text(result, name):
@@ -31,8 +33,7 @@ def _text(result, name):
 
 async def main():
     url = os.environ.get("HOMELAB_MCP_URL", "http://127.0.0.1:9810/mcp")
-    parsed = urlparse(url)
-    await _wait_for_listener(parsed.hostname or "127.0.0.1", parsed.port or 80)
+    await _wait_for_endpoint(url)
 
     async with streamable_http_client(url) as (read, write):
         async with ClientSession(read, write) as session:

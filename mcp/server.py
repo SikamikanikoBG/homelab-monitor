@@ -44,6 +44,8 @@ for _p in (_here, os.path.dirname(_here)):
         sys.path.insert(0, _p)
 
 import homelab_client as hc  # noqa: E402
+from version import VERSION  # noqa: E402
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError  # noqa: E402
 import mcp_status as ms  # noqa: E402
 from mcp.server.mcpserver import MCPServer  # noqa: E402
 from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
@@ -68,19 +70,27 @@ INSTRUCTIONS = (
     "server never mutates the fleet."
 )
 
-mcp = MCPServer("homelab-monitor", instructions=INSTRUCTIONS)
+mcp = MCPServer("homelab-monitor", version=VERSION, instructions=INSTRUCTIONS)
 
 
-def _track(fn):
-    """Bump the shared MCP activity file on every tool/resource invocation."""
+def _track(fn, error_type=ToolError):
+    """Track an invocation and expose expected monitor failures to MCP callers."""
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         ms.record_activity()
         try:
-            return fn(*args, **kwargs)
+            try:
+                return fn(*args, **kwargs)
+            except hc.MonitorError as exc:
+                raise error_type(str(exc)) from exc
         finally:
             ms.clear_activity()
     return wrapper
+
+
+def _track_resource(fn):
+    """Track a resource read and preserve its actionable monitor error."""
+    return _track(fn, ResourceError)
 
 
 # ── tools (read-only) ─────────────────────────────────────────────────────────
@@ -303,14 +313,14 @@ def get_alerts(range: str = "6h") -> dict:
 # ── resources ────────────────────────────────────────────────────────────────
 
 @mcp.resource("homelab://metrics", mime_type="text/plain")
-@_track
+@_track_resource
 def metrics_resource() -> str:
     """Prometheus exposition text from the monitor's /metrics endpoint."""
     return hc.get_metrics()
 
 
 @mcp.resource("homelab://health", mime_type="application/json")
-@_track
+@_track_resource
 def health_resource() -> str:
     """Monitor liveness + running version (from /healthz)."""
     return json.dumps(hc.get_version(), indent=2)
@@ -330,7 +340,7 @@ def _changelog_path():
 
 
 @mcp.resource("homelab://changelog", mime_type="text/markdown")
-@_track
+@_track_resource
 def changelog_resource() -> str:
     """The monitor's CHANGELOG, bundled into the image, for version context."""
     path = _changelog_path()
