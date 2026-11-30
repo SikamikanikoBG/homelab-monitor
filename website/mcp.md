@@ -79,6 +79,11 @@ minute. A stdio client on your laptop sets `HOMELAB_API_TOKEN` to that key. The
 built-in server reaches the dashboard with a per-container token, so it keeps
 working with no setup. No password = no change.
 
+**While the dashboard starts.** The HTTP server answers 503 until it has reached
+the dashboard once, because it can't yet tell whether a login is set. If that
+lasts, check `HOMELAB_MONITOR_URL`. After that first answer, a dashboard that
+goes away doesn't change what the port asks for.
+
 ## Run it
 
 The MCP server is **built into the monitor image** and served on `MCP_PORT`

@@ -4,6 +4,7 @@ HTTP port's LoginGuard passes everything while no password is set and demands a
 read/admin key once one is."""
 import asyncio
 import importlib.util
+import json
 import os
 import sys
 import unittest
@@ -113,6 +114,73 @@ class TestLoginGuard(unittest.TestCase):
         g.app = app
         asyncio.run(g({"type": "lifespan"}, None, None))
         self.assertEqual(out, ["lifespan"])
+
+
+class _Dashboard:
+    """Fixture: a status endpoint whose answer the test can change."""
+
+    def __init__(self, status=0, password_set=False):
+        self.status, self.password_set, self.status_calls = status, password_set, 0
+
+    def __call__(self, path, token):
+        if path == "/api/auth/status":
+            self.status_calls += 1
+            return self.status, {"password_set": self.password_set} if self.status == 200 else {}
+        return (200, {"scope": "read"}) if token == "good" else (401, {})
+
+
+class TestLoginGuardStartState(unittest.TestCase):
+    """Until the dashboard has answered once, the guard can't know whether a
+    login exists, so it serves nothing."""
+
+    def test_503_until_the_dashboard_has_answered(self):
+        for status in (0, 404, 500):
+            g = LoginGuard(None, "http://x", fetch=_Dashboard(status))
+            for headers in ([], [(b"authorization", b"Bearer good")]):
+                out = _run(g, headers)
+                self.assertEqual(out[0]["status"], 503)
+                self.assertIn((b"content-type", b"application/json"), out[0]["headers"])
+                self.assertEqual(json.loads(out[1]["body"])["error"], "dashboard_unreachable")
+                self.assertNotIn("app", out)
+
+    def test_unknown_status_is_not_cached(self):
+        for password_set in (False, True):
+            dashboard = _Dashboard(0, password_set)
+            g = LoginGuard(None, "http://x", fetch=dashboard)
+            self.assertEqual(_run(g)[0]["status"], 503)
+            dashboard.status = 200
+            out = _run(g)
+            self.assertEqual(dashboard.status_calls, 2)
+            if password_set:
+                self.assertEqual(out[0]["status"], 401)
+            else:
+                self.assertEqual(out, ["app"])
+
+    def test_last_known_value_kept_when_dashboard_goes_away(self):
+        for password_set in (False, True):
+            dashboard = _Dashboard(200, password_set)
+            g = LoginGuard(None, "http://x", fetch=dashboard)
+            with patch("login_guard.time.monotonic", return_value=1000.0):
+                first = _run(g)
+            dashboard.status = 0
+            with patch("login_guard.time.monotonic", return_value=2000.0):
+                later = _run(g)
+            self.assertEqual(dashboard.status_calls, 2)
+            if password_set:
+                self.assertEqual((first[0]["status"], later[0]["status"]), (401, 401))
+            else:
+                self.assertEqual((first, later), (["app"], ["app"]))
+
+    def test_lifespan_passes_before_the_dashboard_has_answered(self):
+        dashboard = _Dashboard(0)
+        g = LoginGuard(None, "http://x", fetch=dashboard)
+        out = []
+
+        async def app(scope, receive, send):
+            out.append(scope["type"])
+        g.app = app
+        asyncio.run(g({"type": "lifespan"}, None, None))
+        self.assertEqual((out, dashboard.status_calls), (["lifespan"], 0))
 
 
 if __name__ == "__main__":

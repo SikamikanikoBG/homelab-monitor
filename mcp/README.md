@@ -59,6 +59,9 @@ Everything the dashboard shows is reachable. Start with `list_hosts` → `get_ho
 | `MCP_TRANSPORT` | `stdio` | `stdio`, or `http` (streamable-http) for the sidecar |
 | `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` transport |
 
+The `http` transport follows the dashboard's login. It answers 503 until it has
+reached the dashboard once; if that lasts, check `HOMELAB_MONITOR_URL`.
+
 ## Run it
 
 ### A. Built-in (recommended)

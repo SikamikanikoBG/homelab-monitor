@@ -6,6 +6,7 @@ it passes everything through, exactly as before. Once one is set, each request
 must carry `Authorization: Bearer <key>` with a read or admin key from
 Settings → Integrations → API keys; the check is cached for 60 s (so revoking
 a key takes up to a minute to bite here — documented in website/mcp.md).
+Until the dashboard has answered one status check, requests get 503.
 
 Pure stdlib + asyncio, so it is unit-tested without the `mcp` SDK.
 """
@@ -25,7 +26,7 @@ class LoginGuard:
         self.base = base_url.rstrip("/")
         self.internal = internal_token
         self._fetch = fetch or self._http_get
-        self._status = (0.0, False)
+        self._status = None              # (checked_at, password_set) once the dashboard answered
         self._checks = {}
 
     def _http_get(self, path, token):
@@ -39,12 +40,16 @@ class LoginGuard:
             return 0, {}
 
     async def _password_set(self):
-        at, value = self._status
-        if time.monotonic() - at < _STATUS_TTL:
-            return value
+        """True or False once the dashboard has answered, None while it never has."""
+        if self._status and time.monotonic() - self._status[0] < _STATUS_TTL:
+            return self._status[1]
         status, body = await asyncio.to_thread(self._fetch, "/api/auth/status", self.internal)
-        # Can't reach the dashboard: fail closed only if we had seen a login before.
-        value = bool(body.get("password_set")) if status == 200 else value
+        if status == 200:
+            value = bool(body.get("password_set"))
+        elif self._status:
+            value = self._status[1]      # dashboard went away: keep what it last said
+        else:
+            return None                  # not cached, so the next request asks again
         self._status = (time.monotonic(), value)
         return value
 
@@ -57,8 +62,20 @@ class LoginGuard:
         self._checks[token] = (time.monotonic(), ok)
         return ok
 
+    async def _reply(self, send, status, payload, headers=()):
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"application/json"), *headers]})
+        await send({"type": "http.response.body", "body": json.dumps(payload).encode()})
+
     async def __call__(self, scope, receive, send):
-        if scope.get("type") != "http" or not await self._password_set():
+        if scope.get("type") != "http":
+            return await self.app(scope, receive, send)
+        password_set = await self._password_set()
+        if password_set is None:
+            return await self._reply(send, 503, {
+                "error": "dashboard_unreachable",
+                "message": "The dashboard has not answered yet. Try again shortly."})
+        if not password_set:
             return await self.app(scope, receive, send)
         auth = ""
         for k, v in scope.get("headers") or []:
@@ -67,11 +84,9 @@ class LoginGuard:
         token = auth[7:].strip() if auth[:7].lower() == "bearer " else ""
         if token and await self._token_ok(token):
             return await self.app(scope, receive, send)
-        body = json.dumps({"error": "auth_required",
-                           "message": "This dashboard has a login. Set HOMELAB_API_TOKEN (or an "
-                                      "Authorization: Bearer header) to a read key from Settings → "
-                                      "Integrations → API keys. See website/mcp.md."}).encode()
-        await send({"type": "http.response.start", "status": 401,
-                    "headers": [(b"content-type", b"application/json"),
-                                (b"www-authenticate", b"Bearer")]})
-        await send({"type": "http.response.body", "body": body})
+        await self._reply(send, 401, {
+            "error": "auth_required",
+            "message": "This dashboard has a login. Set HOMELAB_API_TOKEN (or an "
+                       "Authorization: Bearer header) to a read key from Settings → "
+                       "Integrations → API keys. See website/mcp.md."},
+            [(b"www-authenticate", b"Bearer")])
