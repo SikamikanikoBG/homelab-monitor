@@ -67,8 +67,8 @@ scan until it's done.
 |-----|---------|---------|
 | `HOMELAB_MONITOR_URL` | `http://localhost:9800` | Base URL of the monitor to read |
 | `HOMELAB_HTTP_TIMEOUT` | `10` | Per-request timeout (seconds) |
-| `MCP_TRANSPORT` | `stdio` | `stdio`, or `http` (streamable-http) for the sidecar |
-| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` transport |
+| `MCP_TRANSPORT` | `stdio` | `stdio`, `http` (streamable-http) for the sidecar, or `sse` |
+| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` and `sse` transports |
 | `HOMELAB_API_TOKEN` | — | A **read** API key, needed once the dashboard has a [login](security.md#dashboard-login) |
 
 **With a dashboard login.** Once a password is set, the built-in HTTP server on
@@ -78,6 +78,9 @@ It checks a key at most once a minute, so a revoked key stops working within a
 minute. A stdio client on your laptop sets `HOMELAB_API_TOKEN` to that key. The
 built-in server reaches the dashboard with a per-container token, so it keeps
 working with no setup. No password = no change.
+
+**SSE.** `MCP_TRANSPORT=sse` follows the same rules: once a password is set,
+both the event stream (`/sse`) and the message POSTs need the read key.
 
 **While the dashboard starts.** The HTTP server answers 503 until it has reached
 the dashboard once, because it can't yet tell whether a login is set. If that

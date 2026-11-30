@@ -56,11 +56,13 @@ Everything the dashboard shows is reachable. Start with `list_hosts` → `get_ho
 |-----|---------|---------|
 | `HOMELAB_MONITOR_URL` | `http://localhost:9800` | Base URL of the monitor to read |
 | `HOMELAB_HTTP_TIMEOUT` | `10` | Per-request timeout (seconds) |
-| `MCP_TRANSPORT` | `stdio` | `stdio`, or `http` (streamable-http) for the sidecar |
-| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` transport |
+| `MCP_TRANSPORT` | `stdio` | `stdio`, `http` (streamable-http) for the sidecar, or `sse` |
+| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` and `sse` transports |
 
-The `http` transport follows the dashboard's login. It answers 503 until it has
-reached the dashboard once; if that lasts, check `HOMELAB_MONITOR_URL`.
+The `http` and `sse` transports follow the dashboard's login: once a password is
+set, clients send `Authorization: Bearer <read or admin key>`. Both answer 503
+until they have reached the dashboard once; if that lasts, check
+`HOMELAB_MONITOR_URL`.
 
 ## Run it
 

@@ -14,6 +14,9 @@ Transports (env `MCP_TRANSPORT`):
   * `stdio` (default)            — for `claude mcp add` / Claude Desktop.
   * `http` / `streamable-http`   — for the optional docker-compose sidecar; listens
                                     on `MCP_HOST`:`MCP_PORT` (default 0.0.0.0:9810).
+  * `sse`                        — for clients without streamable HTTP; same address.
+
+Both network transports follow the dashboard's login (see `login_guard.py`).
 
 Config:
   * `HOMELAB_MONITOR_URL`  base URL of the monitor   (default http://localhost:9800)
@@ -367,12 +370,12 @@ def _transport_security():
     )
 
 
-def _serve_http_behind_login():
-    """Streamable HTTP, wrapped so the port follows the dashboard's login: open
-    while no password is set (as before), bearer read/admin key once it is."""
+def _serve_behind_login(asgi_app):
+    """A network transport, wrapped so the port follows the dashboard's login:
+    open while no password is set (as before), bearer read/admin key once it is."""
     import uvicorn
     from login_guard import LoginGuard
-    app = LoginGuard(mcp.streamable_http_app(), hc.base_url(), os.environ.get("HLM_INTERNAL_TOKEN"))
+    app = LoginGuard(asgi_app, hc.base_url(), os.environ.get("HLM_INTERNAL_TOKEN"))
     uvicorn.run(app, host=mcp.settings.host, port=mcp.settings.port,
                 log_level=mcp.settings.log_level.lower())
 
@@ -385,12 +388,12 @@ def main():
         mcp.settings.transport_security = _transport_security()
         print("homelab-monitor MCP on http://%s:%s/mcp -> %s"
               % (mcp.settings.host, mcp.settings.port, hc.base_url()), file=sys.stderr)
-        _serve_http_behind_login()
+        _serve_behind_login(mcp.streamable_http_app())
     elif transport == "sse":
         mcp.settings.host = os.environ.get("MCP_HOST", "0.0.0.0")
         mcp.settings.port = int(os.environ.get("MCP_PORT", "9810"))
         mcp.settings.transport_security = _transport_security()
-        mcp.run(transport="sse")
+        _serve_behind_login(mcp.sse_app())
     else:
         mcp.run(transport="stdio")
 
