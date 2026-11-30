@@ -5721,7 +5721,7 @@ function modelSpark(service,tot){
   const max=Math.max(tot||1, ...arr), n=arr.length, den=(n-1)||1;
   const pts=arr.map((v,i)=>`${(i/den*100).toFixed(1)},${(100-(v/max*100)).toFixed(1)}`).join(' ');
   const labels=D.labels||[];
-  const evs=(D.events||[]).map(e=>{let best=0,bd=1e18; labels.forEach((t,i)=>{const dd=Math.abs(t-e.ts); if(dd<bd){bd=dd;best=i;}}); return best;});
+  const evs=(D.events||[]).filter(e=>e.kind === 'oom').map(e=>{let best=0,bd=1e18; labels.forEach((t,i)=>{const dd=Math.abs(t-e.ts); if(dd<bd){bd=dd;best=i;}}); return best;});
   const marks=evs.map(i=>`<line x1="${(i/den*100).toFixed(1)}" y1="0" x2="${(i/den*100).toFixed(1)}" y2="100" stroke="var(--crit)" stroke-width="1" opacity=".8"/>`).join('');
   return `<svg class="mspark" viewBox="0 0 100 100" preserveAspectRatio="none">`
     + `<polyline fill="none" stroke="${colorFor(service)}" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts}"/>${marks}</svg>`

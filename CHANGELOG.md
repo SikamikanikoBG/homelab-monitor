@@ -7,6 +7,12 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.2) — 2026-11-30 · **Alerts show up in the agent's history**
+*Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
+
+**Fixed**
+- **The agent event feed now includes alert events**, such as GPU telemetry lost and host down ([#389](https://github.com/SikamikanikoBG/homelab-monitor/issues/389), [#390](https://github.com/SikamikanikoBG/homelab-monitor/pull/390), thanks @1HazyOne707, and @DopeyTopey for the report). Each alert firing is stored once, so `get_events` / `get_alerts` over MCP and the daily brief's recent events show it later. The AI Models VRAM sparkline still marks only out-of-memory events.
+
 ## [0.40.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.1) — 2026-11-29 · **Dead model servers are left in peace**
 *Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 
