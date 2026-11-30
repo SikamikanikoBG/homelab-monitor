@@ -20,6 +20,7 @@ Adding a new monitor (it's meant to be easy):
 """
 import os, re, sys, glob, time, json, socket, sqlite3, threading, subprocess, smtplib, http.client, urllib.parse, urllib.request, urllib.error, ipaddress, shlex, struct, shutil, tempfile, secrets, hmac, uuid, hashlib, email.message, fnmatch, errno
 from functools import wraps
+from version import VERSION
 
 # ── One module, one copy ──────────────────────────────────────────────────────
 # The container entrypoint starts this file as a script (`python /app/app.py`),
@@ -55,7 +56,6 @@ try:
 except ImportError:
     _PROM_OK = False
 
-VERSION      = "0.40.3"
 DB_PATH      = os.environ.get("DB_PATH", "/data/gpu.db")
 MCP_IDLE_SEC = 45   # seconds without MCP activity before the pill shows idle
 INTERVAL     = int(os.environ.get("SAMPLE_INTERVAL", "10"))
