@@ -134,7 +134,7 @@ class TestLoginGuardStartState(unittest.TestCase):
     login exists, so it serves nothing."""
 
     def test_503_until_the_dashboard_has_answered(self):
-        for status in (0, 404, 500):
+        for status in (0, 401, 500):
             g = LoginGuard(None, "http://x", fetch=_Dashboard(status))
             for headers in ([], [(b"authorization", b"Bearer good")]):
                 out = _run(g, headers)
@@ -170,6 +170,23 @@ class TestLoginGuardStartState(unittest.TestCase):
                 self.assertEqual((first[0]["status"], later[0]["status"]), (401, 401))
             else:
                 self.assertEqual((first, later), (["app"], ["app"]))
+
+    def test_404_means_a_dashboard_without_login(self):
+        dashboard = _Dashboard(404)
+        g = LoginGuard(None, "http://x", fetch=dashboard)
+        with patch("login_guard.time.monotonic", return_value=1000.0):
+            self.assertEqual((_run(g), _run(g)), (["app"], ["app"]))
+        self.assertEqual(dashboard.status_calls, 1)       # cached like a 200
+
+    def test_404_after_a_login_was_seen_does_not_open_the_guard(self):
+        dashboard = _Dashboard(200, password_set=True)
+        g = LoginGuard(None, "http://x", fetch=dashboard)
+        with patch("login_guard.time.monotonic", return_value=1000.0):
+            _run(g)
+        dashboard.status = 404
+        with patch("login_guard.time.monotonic", return_value=2000.0):
+            self.assertEqual(_run(g)[0]["status"], 401)
+        self.assertEqual(dashboard.status_calls, 2)
 
     def test_lifespan_passes_before_the_dashboard_has_answered(self):
         dashboard = _Dashboard(0)

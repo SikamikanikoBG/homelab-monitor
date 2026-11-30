@@ -192,8 +192,8 @@ The posture checks only inspect system state. They do not enable a firewall,
 change SSH configuration, start fail2ban, install updates, or reboot a host.
 
 HomeLab Monitor's MCP server is also read-only (with a login set, its HTTP
-port needs a read key too, over `http` and `sse` alike, and it answers 503 until it has reached the
-dashboard once — see [MCP](mcp.md)). It exposes host posture through
+port needs a read key too, over `http` and `sse` alike, and it answers 503 until the dashboard has
+told it whether a login is set — see [MCP](mcp.md)). It exposes host posture through
 the monitor's existing read-only APIs but does not expose the dashboard's
 container/service controls or self-update actions.
 

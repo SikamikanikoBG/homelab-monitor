@@ -6,7 +6,8 @@ it passes everything through, exactly as before. Once one is set, each request
 must carry `Authorization: Bearer <key>` with a read or admin key from
 Settings → Integrations → API keys; the check is cached for 60 s (so revoking
 a key takes up to a minute to bite here — documented in website/mcp.md).
-Until the dashboard has answered one status check, requests get 503.
+Until the dashboard has answered one status check, requests get 503. A 404
+there is an answer too: that dashboard predates the login, so no password.
 
 Pure stdlib + asyncio, so it is unit-tested without the `mcp` SDK.
 """
@@ -48,6 +49,8 @@ class LoginGuard:
             value = bool(body.get("password_set"))
         elif self._status:
             value = self._status[1]      # dashboard went away: keep what it last said
+        elif status == 404:
+            value = False                # a dashboard from before the login existed
         else:
             return None                  # not cached, so the next request asks again
         self._status = (time.monotonic(), value)

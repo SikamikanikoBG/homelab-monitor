@@ -82,10 +82,11 @@ working with no setup. No password = no change.
 **SSE.** `MCP_TRANSPORT=sse` follows the same rules: once a password is set,
 both the event stream (`/sse`) and the message POSTs need the read key.
 
-**While the dashboard starts.** The HTTP server answers 503 until it has reached
-the dashboard once, because it can't yet tell whether a login is set. If that
-lasts, check `HOMELAB_MONITOR_URL`. After that first answer, a dashboard that
-goes away doesn't change what the port asks for.
+**While the dashboard starts.** The HTTP server answers 503 until the dashboard
+has told it whether a login is set. A dashboard too old to have a login (404 on
+`/api/auth/status`) counts as no password. If the 503 lasts, check
+`HOMELAB_MONITOR_URL`. After that first answer, a dashboard that goes away
+doesn't change what the port asks for.
 
 ## Run it
 

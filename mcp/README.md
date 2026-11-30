@@ -61,8 +61,8 @@ Everything the dashboard shows is reachable. Start with `list_hosts` → `get_ho
 
 The `http` and `sse` transports follow the dashboard's login: once a password is
 set, clients send `Authorization: Bearer <read or admin key>`. Both answer 503
-until they have reached the dashboard once; if that lasts, check
-`HOMELAB_MONITOR_URL`.
+until the dashboard has told them whether a login is set (a dashboard too old to
+have one counts as no password); if that lasts, check `HOMELAB_MONITOR_URL`.
 
 ## Run it
 
