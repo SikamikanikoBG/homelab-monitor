@@ -45,7 +45,7 @@ Everything the dashboard shows is reachable through these tools. The usual path 
 | `get_experiment(run_id)` | One run's loss-curve metrics, GPU power/util series and whole-box energy over its window | `/api/runs/<id>` |
 | `get_benchmarks(range, model)` | Stored model benchmarks — tokens/sec, VRAM fit, recommended context | `/api/bench` |
 | `get_benchmark(run_id)` | One benchmark's full context sweep (tok/s & VRAM at each context size) | `/api/bench/<id>` |
-| `get_events(range)` / `get_alerts(range)` | Recent OOM kills / threshold crossings + insights | `/api/data` |
+| `get_events(range)` / `get_alerts(range)` | Recent persisted events and alert firings (OOM, disk-I/O, notifications) + insights | `/api/data` |
 | `get_uptime(range)` | Uptime checks and maintenance windows, including current state, availability percentage, latency and whether a check is silenced | `/api/uptime` |
 | `scan_disk(path, rescan)` | WizTree-style nested folder-size treemap | `/api/disk_scan` |
 
@@ -67,8 +67,8 @@ scan until it's done.
 |-----|---------|---------|
 | `HOMELAB_MONITOR_URL` | `http://localhost:9800` | Base URL of the monitor to read |
 | `HOMELAB_HTTP_TIMEOUT` | `10` | Per-request timeout (seconds) |
-| `MCP_TRANSPORT` | `stdio` | `stdio`, or `http` (streamable-http) for the sidecar |
-| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` transport |
+| `MCP_TRANSPORT` | `stdio` | `stdio`, `http` (streamable-http) for the sidecar, or `sse` |
+| `MCP_HOST` / `MCP_PORT` | `0.0.0.0` / `9810` | Bind address for the `http` and `sse` transports |
 | `HOMELAB_API_TOKEN` | — | A **read** API key, needed once the dashboard has a [login](security.md#dashboard-login) |
 
 **With a dashboard login.** Once a password is set, the built-in HTTP server on
@@ -78,6 +78,15 @@ It checks a key at most once a minute, so a revoked key stops working within a
 minute. A stdio client on your laptop sets `HOMELAB_API_TOKEN` to that key. The
 built-in server reaches the dashboard with a per-container token, so it keeps
 working with no setup. No password = no change.
+
+**SSE.** `MCP_TRANSPORT=sse` follows the same rules: once a password is set,
+both the event stream (`/sse`) and the message POSTs need the read key.
+
+**While the dashboard starts.** The HTTP server answers 503 until the dashboard
+has told it whether a login is set. A dashboard too old to have a login (404 on
+`/api/auth/status`) counts as no password. If the 503 lasts, check
+`HOMELAB_MONITOR_URL`. After that first answer, a dashboard that goes away
+doesn't change what the port asks for.
 
 ## Run it
 

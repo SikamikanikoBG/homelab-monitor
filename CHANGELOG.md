@@ -8,7 +8,24 @@ release notes.
 ## [Unreleased] — `next`
 
 **Changed**
-- **Remote Containers no longer shows an obsolete Windows limitation.** When Docker is detected but a host's container inventory is absent, the notice now describes the missing fleet data without claiming Windows probes cannot provide it. If a selected host is removed, the dashboard falls back to Local, persists that choice, and clears remote panels/notices across all local-only tabs.
+- **The Containers tab follows the host selector** ([#333](https://github.com/SikamikanikoBG/homelab-monitor/issues/333), [#387](https://github.com/SikamikanikoBG/homelab-monitor/pull/387), thanks @1HazyOne707). A remote host with Docker shows its own container list. If a host has Docker but its list is missing, the notice now says so, without the old claim that Windows probes can't send one. If the selected host is removed, the dashboard switches back to Local, remembers that, and clears the remote panels and notices.
+
+## [0.40.3](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.3) — 2026-11-30 · **The MCP port stays behind the login**
+**Fixed**
+- **The SSE transport follows the dashboard's login.** With `MCP_TRANSPORT=sse` and a password set, clients now need a read or admin key, as with HTTP. If you use SSE, please upgrade.
+- **The MCP port waits for the dashboard before serving.** It answers 503 until the dashboard has told it whether a login is set. A dashboard from before the login feature counts as having none. A standalone MCP server that stays on 503 should check `HOMELAB_MONITOR_URL`.
+
+## [0.40.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.2) — 2026-11-30 · **Alerts show up in the agent's history**
+*Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
+
+**Fixed**
+- **The agent event feed now includes alert events**, such as GPU telemetry lost and host down ([#389](https://github.com/SikamikanikoBG/homelab-monitor/issues/389), [#390](https://github.com/SikamikanikoBG/homelab-monitor/pull/390), thanks @1HazyOne707, and @DopeyTopey for the report). Each alert firing is stored once, so `get_events` / `get_alerts` over MCP and the daily brief's recent events show it later. The AI Models VRAM sparkline still marks only out-of-memory events.
+
+## [0.40.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.1) — 2026-11-29 · **Dead model servers are left in peace**
+*Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
+
+**Fixed**
+- **A model server that keeps refusing is retried less and less often** ([#371](https://github.com/SikamikanikoBG/homelab-monitor/issues/371), [#391](https://github.com/SikamikanikoBG/homelab-monitor/pull/391), thanks @1HazyOne707, and @dziban303 for the report). Each failed attempt doubles the wait before the next one, up to five minutes, and the server's last known models stay listed in between. A registered AI server's `/v1/models` is asked at most every 15 seconds instead of on every sample. As soon as the server answers again, or its **Test** button succeeds, it is probed normally.
 
 ## [0.40.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.0) — 2026-11-27 · **AMD cards report throttling**
 *Contributions in this release: [@deba310984](https://github.com/deba310984) (first PR). Thank you.*

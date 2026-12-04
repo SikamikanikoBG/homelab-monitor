@@ -383,11 +383,12 @@ def get_installed_models():
 
 
 def get_events(range="6h"):
-    """Recent edge-triggered events (OOM kills, threshold crossings) + insights.
+    """Recent persisted events and alert firings (OOM, disk-I/O, notifications) + insights.
 
-    Each event may carry a `blame` line attributing a memory loss to the service
-    that grew at the same time. `insights` are the human-readable takeaways the
-    dashboard derives from the same window.
+    Alert rows carry the stable alert key in `service`, `alert:<level>` in `kind`,
+    and the alert title plus detail in `detail`. OOM rows retain their existing
+    `blame` attribution. `insights` are the human-readable takeaways the dashboard
+    derives from the same window.
     """
     data = _get("/api/data?range=" + urllib.parse.quote(str(range)))
     return {

@@ -157,6 +157,8 @@ def api_data():
                          key=lambda x: -x["seconds"])
         evs = [{"ts": t, "service": s, "kind": k, "detail": d}
                for t, s, k, d in system_repo.query_events_range(since, conn=_app.DB)]
+        # OOM events alone feed memory-blame analysis; the public event list
+        # below must retain every persisted event kind for MCP and dashboard clients.
         oom_evs = [e for e in evs if e["kind"] == "oom"]
         for e in oom_evs:
             row = system_repo.query_proc_at_time(e["ts"] + _app.INTERVAL, e["service"], conn=_app.DB)
@@ -204,7 +206,7 @@ def api_data():
         up_summary = {"total": 0, "up": 0, "down": 0, "unknown": 0, "worst_down": None}
     return jsonify({"version": _app.VERSION, "range": rng, "bucket_sec": bk, "labels": labels, "total": total,
                     "services": services, "other": other, "summary": summary, "model_summary": model_summary,
-                    "callers": callers, "events": oom_evs, "insights": insights, "pressure_free_mb": _app.PRESSURE_MB,
+                    "callers": callers, "events": evs, "insights": insights, "pressure_free_mb": _app.PRESSURE_MB,
                     "uptime_summary": up_summary, "disk_io": disk_io,
                     "mem_total": mem_total, "peak_mem": peak, "now": _app.live_now()})
 
