@@ -6,6 +6,8 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
+
+## [0.40.4](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.4) — 2026-12-04 · **The Containers tab follows your host**
 *Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 
 **Changed**
