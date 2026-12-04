@@ -6,6 +6,7 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
+*Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 
 **Changed**
 - **The Containers tab follows the host selector** ([#333](https://github.com/SikamikanikoBG/homelab-monitor/issues/333), [#387](https://github.com/SikamikanikoBG/homelab-monitor/pull/387), thanks @1HazyOne707). A remote host with Docker shows its own container list. If a host has Docker but its list is missing, the notice now says so, without the old claim that Windows probes can't send one. If the selected host is removed, the dashboard switches back to Local, remembers that, and clears the remote panels and notices.
