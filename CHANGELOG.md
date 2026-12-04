@@ -7,6 +7,12 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.4](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.4) — 2026-12-04 · **The Containers tab follows your host**
+*Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
+
+**Changed**
+- **The Containers tab follows the host selector** ([#333](https://github.com/SikamikanikoBG/homelab-monitor/issues/333), [#387](https://github.com/SikamikanikoBG/homelab-monitor/pull/387), thanks @1HazyOne707). A remote host with Docker shows its own container list. If a host has Docker but its list is missing, the notice now says so, without the old claim that Windows probes can't send one. If the selected host is removed, the dashboard switches back to Local, remembers that, and clears the remote panels and notices.
+
 ## [0.40.3](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.3) — 2026-11-30 · **The MCP port stays behind the login**
 **Fixed**
 - **The SSE transport follows the dashboard's login.** With `MCP_TRANSPORT=sse` and a password set, clients now need a read or admin key, as with HTTP. If you use SSE, please upgrade.
