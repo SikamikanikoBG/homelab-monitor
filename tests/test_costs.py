@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
+from clock_helpers import freeze_module_clock, mid_hour_now
 
 
 class TestRapl(unittest.TestCase):
@@ -61,7 +62,9 @@ class TestAttribution(unittest.TestCase):
 
 class TestApiCosts(unittest.TestCase):
     def setUp(self):
-        self.now = int(time.time())
+        # Mid-hour, so the fixtures share the hourly rollup row of `now` (see clock_helpers).
+        self.now = mid_hour_now()
+        freeze_module_clock(self, "backend.api.costs", self.now)
         with app.LOCK:
             app.DB.execute("DELETE FROM samples")
             app.DB.execute("DELETE FROM samples_1h")
