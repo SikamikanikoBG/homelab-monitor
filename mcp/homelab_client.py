@@ -127,8 +127,16 @@ def _host_summary(host):
     ram_total = host.get("ram_total") or 0
     ram_used = host.get("ram_used") or 0
     os_name = os_info.get("pretty") or os_info.get("name") or os_info.get("id")
+    sec = host.get("sec") or {}
+    updates = sec.get("updates") or {}
+    reboot_required = sec.get("reboot_required")
+    if reboot_required is None and (host.get("reboot_required") or host.get("reboot_pending")):
+        reboot_required = True
     out = {
         "os": os_name.strip() if isinstance(os_name, str) else os_name,
+        "updates_pending": updates.get("count"),
+        "reboot_required": reboot_required,
+        "os_upgrade": host.get("os_upgrade") or os_info.get("upgrade") or None,
         "kernel": os_info.get("kernel"),
         "arch": os_info.get("arch"),
         "cpu_pct": host.get("cpu"),
@@ -148,11 +156,6 @@ def _host_summary(host):
         out["fullest_disk"] = {"mount": fullest.get("mount"), "pct": fullest.get("pct")}
         out["disks"] = [{"mount": d.get("mount"), "pct": d.get("pct"), "used_gb": d.get("used"),
                          "total_gb": d.get("total")} for d in disks]
-    # Surface an OS-upgrade hint when enrich_os_upgrade() attached one.
-    if host.get("os_upgrade") or os_info.get("upgrade"):
-        out["os_upgrade"] = host.get("os_upgrade") or os_info.get("upgrade")
-    if host.get("reboot_required") or host.get("reboot_pending"):
-        out["reboot_required"] = True
     return {k: v for k, v in out.items() if v is not None}
 
 
