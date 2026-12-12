@@ -7,6 +7,9 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Changed**
+- **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398)).
+
 ## [0.40.4](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.4) — 2026-12-04 · **The Containers tab follows your host**
 *Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 
