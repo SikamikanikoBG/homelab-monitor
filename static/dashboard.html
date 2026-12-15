@@ -2010,14 +2010,16 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
     </div>
     <div id="pergpu"></div>
     <div id="gpu-metric-wrap" hidden>
-      <div class="chartbox"><canvas id="gpumetric"></canvas></div>
+      <div class="chartbox"><canvas id="gpumetric" role="img" aria-describedby="gpumetric-summary"></canvas></div>
+      <span hidden id="gpumetric-summary"></span>
       <div class="gpu-legend" id="gpu-metric-legend"></div>
     </div>
     <p class="cap" id="pergpu_cap" data-i18n="gpu.pergpu_cap">Live per-card utilisation, VRAM, power and temperature. The cards above pool VRAM and power across all GPUs.</p>
   </div>
   <div class="card" id="gpu-combined-card">
     <h2 data-i18n="gpu.combined_title">📊 All cards combined</h2>
-    <div class="chartbox short"><canvas id="gpucombined"></canvas></div>
+    <div class="chartbox short"><canvas id="gpucombined" role="img" aria-describedby="gpucombined-summary"></canvas></div>
+    <span hidden id="gpucombined-summary"></span>
     <p class="cap" id="gpu_combined_cap"></p>
   </div>
   <div class="card"><h2 data-i18n="gpu.vram_title">📊 VRAM by service over time</h2>
@@ -4648,6 +4650,24 @@ function renderGpuCards(d){
 }
 let GPU_SEL_CARD = null;
 
+function gpuChartSummary(id, title, datasets, format){
+  const canvas = document.getElementById(id);
+  const summary = document.getElementById(id+'-summary');
+  if(!canvas || !summary) return;
+  canvas.setAttribute('aria-label', title);
+  const lines = [];
+  for(const series of datasets){
+    let peak = -Infinity;
+    for(const v of series.data) if(Number.isFinite(v)) peak = Math.max(peak, v);
+    if(!Number.isFinite(peak)) continue;
+    const last = series.data[series.data.length-1];
+    let line = series.label + ': ' + I18N.t('col.peak','Peak') + ' ' + format(peak, series);
+    if(Number.isFinite(last)) line += ', ' + I18N.t('col.now','Now') + ' ' + format(last, series);
+    lines.push(line);
+  }
+  summary.textContent = lines.join('. ') || I18N.t('common.no_data','No data yet.');
+}
+
 function renderGpuMetricChart(d){
   const def = GPU_METRICS[GPU_METRIC];
   const labels = fmtLabels(d.labels);
@@ -4699,6 +4719,7 @@ function renderGpuMetricChart(d){
       g.restore();
     }
   };
+  gpuChartSummary('gpumetric', 'GPU '+def.label(), ds, def.fmt);
   mk('gpumetric', {type:'line', data:{labels, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       scales:{x:{grid:{color:cv('--free')}, ticks:{color:cv('--mut'), maxTicksLimit:10, autoSkip:true}},
@@ -4743,6 +4764,8 @@ function renderGpuCombined(d){
       g.restore();
     }
   } : null;
+  gpuChartSummary('gpucombined', I18N.t('gpu.combined_title','📊 All cards combined'), ds,
+    (v, series)=>series.yAxisID==='y1' ? Math.round(v)+'°C' : v.toFixed(2)+' GB');
   mk('gpucombined', {type:'line', data:{labels, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       scales:{x:{grid:{color:cv('--free')}, ticks:{color:cv('--mut'), maxTicksLimit:10, autoSkip:true}},
