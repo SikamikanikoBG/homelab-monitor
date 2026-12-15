@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.5) — 2026-12-15 · **The agent sees your pending updates**
 **Fixed**
 - **The agent sees pending updates on hosts with many containers** ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), thanks @DopeyTopey for the report). `get_host` listed every container before the update and reboot facts, so on a busy host a long answer was cut before it reached them and the agent asked again and again. Those facts come first now, and the long lists last.
 - **Container uptime on the hub is exact** ([#389](https://github.com/SikamikanikoBG/homelab-monitor/issues/389), thanks @DopeyTopey for the report). It was read from Docker's rounded "Up 2 weeks", so anything between 14 and 20 days looked the same. It now comes from the container's start time.
