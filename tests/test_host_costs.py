@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
+from clock_helpers import freeze_module_clock, mid_hour_now
 from backend.db.repos import host_samples as hs_repo
 
 
@@ -114,7 +115,9 @@ class TestApiCostsHost(unittest.TestCase):
     HOST = "t4"
 
     def setUp(self):
-        self.now = int(time.time())
+        # Mid-hour, so the fixtures share the hourly rollup row of `now` (see clock_helpers).
+        self.now = mid_hour_now()
+        freeze_module_clock(self, "backend.api.costs", self.now)
         _clean(self.HOST)
         with app.LOCK:
             # Six 10s polls of 200 W GPU + 60 W CPU + 8 W DRAM, pre-rolled to 1h
