@@ -1907,12 +1907,12 @@ def _local_sec():
 # These describe *current state* (is it up? healthy? failed?) rather than a time
 # series, so they live behind /api/health and are refreshed by health_scan().
 _DOCKER_HEALTH = re.compile(r"\((healthy|unhealthy|health: starting)\)")
-# "Up 14 days, 2 hours" / "Up About a minute" / "Up 12 seconds (healthy)" — Docker
-# already builds a human Status string, so we parse it instead of issuing N more
-# inspect calls just for StartedAt.
+# "Up 14 days, 2 hours" / "Up About a minute" / "Up 12 seconds (healthy)" — the
+# human Status string. Docker rounds it to one unit ("Up 2 weeks"), so it's only
+# the fallback for StartedAt — see _container_uptime().
 _DOCKER_UP_DUR = re.compile(r"^Up\s+(.+?)(?:\s*\(.*\))?$", re.I)
 _DUR_UNITS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400, "week": 604800, "month": 2592000, "year": 31536000}
-# Heavy enrichment (per-container `stats`) is too costly to hit on every 10 s
+# Heavy enrichment (per-container `stats` + `inspect`) is too costly to hit on every 10 s
 # health_scan, so we keep a separate 30 s cache for it.
 _DOCKER_ENRICH_TTL = 30
 _docker_enrich = {"data": {}, "at": 0}
@@ -1963,6 +1963,27 @@ def _parse_docker_uptime(status_text):
             continue
     return total
 
+def _container_started_at(cid):
+    """When a container last started, as epoch seconds, or None."""
+    from datetime import datetime
+    try:
+        s = json.loads(_docker(f"/containers/{cid}/json"))["State"]["StartedAt"]
+        # RFC3339 with nanoseconds; "0001-01-01T00:00:00Z" means never started.
+        s = re.sub(r"(\.\d{6})\d+", r"\1", s).replace("Z", "+00:00")
+        ts = datetime.fromisoformat(s).timestamp()
+    except Exception:
+        return None
+    return ts if ts > 0 else None
+
+def _container_uptime(status_text, started_at, inspected_at, now):
+    """Seconds a running container has been up: exact from StartedAt, else from
+    Docker's rounded status text. Text that says it came up after the last
+    inspect wins, because StartedAt is then the previous run's."""
+    rounded = _parse_docker_uptime(status_text)
+    if not started_at or rounded < now - inspected_at:
+        return rounded
+    return max(0, int(now - started_at))
+
 def _container_published_ports(ct):
     """Unique published host-side ports for a container (de-duped across v4/v6)."""
     seen = []
@@ -2000,7 +2021,7 @@ def _container_stats(cid):
     return max(0, usage - cache)
 
 def _refresh_docker_enrich(running_ids):
-    """Per-running-container memory snapshot (parallel). Cached for
+    """Per-running-container memory snapshot and start time (parallel). Cached for
     _DOCKER_ENRICH_TTL seconds. Disk is measured separately (see
     _refresh_docker_disk) because a `du` over volumes is far heavier."""
     out = {}
@@ -2008,11 +2029,13 @@ def _refresh_docker_enrich(running_ids):
         with ThreadPoolExecutor(max_workers=min(8, len(running_ids))) as ex:
             for cid, mem in zip(running_ids, ex.map(_container_stats, running_ids)):
                 out.setdefault(cid, {})["mem_bytes"] = mem
+            for cid, ts in zip(running_ids, ex.map(_container_started_at, running_ids)):
+                out.setdefault(cid, {})["started_at"] = ts
     return out
 
 # Restart policy isn't in the /containers/json list payload — only a full
-# inspect has it. That's an extra round-trip per container, so it's only ever
-# fetched when ENABLE_CONTROLS is on (nothing in the read-only path pays for it).
+# inspect has it. Only the controls UI shows it, so it's fetched on its own slow
+# cadence (stopped containers too) and only when ENABLE_CONTROLS is on.
 _docker_policy = {"data": {}, "at": 0}
 
 def _container_restart_policy(cid):
@@ -2221,14 +2244,14 @@ def collect_docker():
                       "name": (ct.get("Names") or ["/?"])[0].lstrip("/"),
                       "image": ct.get("Image", ""), "state": state,
                       "status_text": status_text, "status": level, "label": label,
-                      "ports": _container_published_ports(ct),
-                      "uptime_s": _parse_docker_uptime(status_text) if state == "running" else 0})
+                      "ports": _container_published_ports(ct)})
     # Merge cached enrichment (memory + disk). Refresh on a slower cadence than
     # the basic state pass — see _DOCKER_ENRICH_TTL.
     if time.time() - _docker_enrich["at"] > _DOCKER_ENRICH_TTL:
         running_ids = [c["id"] for c in items if c["state"] == "running"]
         _docker_enrich["data"] = _refresh_docker_enrich(running_ids)
         _docker_enrich["at"] = time.time()
+    now = time.time()
     _maybe_refresh_docker_disk()   # background; first pass leaves disk_bytes None until it lands
     # Restart policy only matters to the (opt-in) controls UI — skip the extra
     # inspect round-trip entirely when controls are off.
@@ -2258,6 +2281,8 @@ def collect_docker():
     for c in items:
         e = _docker_enrich["data"].get(c["id"]) or {}
         c["mem_bytes"]  = e.get("mem_bytes")
+        c["uptime_s"]   = (_container_uptime(c["status_text"], e.get("started_at"), _docker_enrich["at"], now)
+                           if c["state"] == "running" else 0)
         vmb = vram_mb.get(c["name"])
         c["vram_bytes"] = round(vmb * 1048576) if vmb else None
         c["disk_bytes"] = _docker_disk["data"].get(c["id"])
