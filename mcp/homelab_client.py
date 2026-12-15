@@ -252,6 +252,18 @@ def list_hosts():
             "attention": attention, "attention_count": len(attention)}
 
 
+def _facts_first(host):
+    """A host block with the security/update and OS facts first and the long
+    service and container lists last. The API sorts keys alphabetically, which
+    puts `docker` ahead of `sec`, and a reader that cuts long results (the
+    agent does) would never see the updates on a host with many containers."""
+    first, last = ("sec", "os"), ("systemd", "docker")
+    keys = ([k for k in first if k in host]
+            + [k for k in host if k not in first + last]
+            + [k for k in last if k in host])
+    return {k: host[k] for k in keys}
+
+
 def get_host(name):
     """Full System / Network / Security inventory for one host.
 
@@ -269,7 +281,7 @@ def get_host(name):
         "at": data.get("at"),
         "stale_for_sec": data.get("stale_for") or 0,
         "error": data.get("error"),
-        "host": host,
+        "host": _facts_first(host) if isinstance(host, dict) else host,
     }
 
 

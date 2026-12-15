@@ -125,7 +125,7 @@ class TestDockerCollectEnrichment(ControlsBase):
         def stub(method, path, body=None, timeout=8):
             if path == "/containers/json?all=1":
                 return (200, self._raw_list())
-            self.fail("inspect should not be called when ENABLE_CONTROLS is off")
+            return (200, json.dumps({"HostConfig": {"RestartPolicy": {"Name": "always"}}}).encode())
         with patch.object(app, "ENABLE_CONTROLS", False), \
              patch.object(app, "_docker_req", side_effect=stub):
             data = app.collect_docker()

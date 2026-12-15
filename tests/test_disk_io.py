@@ -212,6 +212,16 @@ class TestApiDataDiskIoSeries(unittest.TestCase):
                 app.DB.execute(
                     "INSERT INTO disk_io_samples(ts,device,read_mb_s,write_mb_s,util_pct) "
                     "VALUES(?,?,?,?,?)", (ts, device, base, base / 2, base))
+                # /api/data takes its labels from `samples`; don't rely on the
+                # background sampler having written one in the same bucket.
+                app.DB.execute("INSERT OR IGNORE INTO samples(ts) VALUES(?)", (ts,))
+                self.addCleanup(self._drop_sample, ts)
+            app.DB.commit()
+
+    @staticmethod
+    def _drop_sample(ts):
+        with app.LOCK:
+            app.DB.execute("DELETE FROM samples WHERE ts=?", (ts,))
             app.DB.commit()
 
     def test_disk_io_series_shape(self):
