@@ -8,6 +8,7 @@ every `@mcp.tool()`-decorated function, and parses the tool names out of the
 markdown tables/prose in the docs with regexes.
 """
 import ast
+import json
 import os
 import re
 import unittest
@@ -16,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER_PY = os.path.join(ROOT, "mcp", "server.py")
 WEBSITE_MCP_MD = os.path.join(ROOT, "website", "mcp.md")
 README_MD = os.path.join(ROOT, "README.md")
+SERVER_JSON = os.path.join(ROOT, "server.json")
 
 
 def _read(path):
@@ -131,6 +133,20 @@ class TestMcpToolInventoryMatchesDocs(unittest.TestCase):
             "website/mcp.md frontmatter claims %d tools but mcp/server.py "
             "registers %d" % (claimed, len(self.real_tools)),
         )
+
+    def test_server_json_matches_registered_tools(self):
+        manifest = json.loads(_read(SERVER_JSON))
+        meta = manifest["_meta"]["io.modelcontextprotocol.registry/publisher-provided"]
+        self.assertEqual(sorted(meta["tools"]), sorted(self.real_tools))
+        m = re.search(r"(\d+)\s+tools", meta["summary"])
+        self.assertIsNotNone(m, "server.json's summary no longer states a tool "
+                                 "count as '<N> tools'")
+        self.assertEqual(int(m.group(1)), len(self.real_tools))
+
+    def test_server_json_image_tag_matches_its_version(self):
+        manifest = json.loads(_read(SERVER_JSON))
+        for package in manifest["packages"]:
+            self.assertEqual(package["identifier"].rsplit(":", 1)[1], manifest["version"])
 
 
 if __name__ == "__main__":
