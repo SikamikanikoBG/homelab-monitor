@@ -7,6 +7,9 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Changed**
+- **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398)).
+
 ## [0.40.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.5) — 2026-12-15 · **The agent sees your pending updates**
 **Fixed**
 - **The agent sees pending updates on hosts with many containers** ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), thanks @DopeyTopey for the report). `get_host` listed every container before the update and reboot facts, so on a busy host a long answer was cut before it reached them and the agent asked again and again. Those facts come first now, and the long lists last.
