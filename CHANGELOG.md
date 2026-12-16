@@ -8,7 +8,10 @@ release notes.
 ## [Unreleased] — `next`
 
 **Changed**
-- **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398)).
+- **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398), thanks @feiiiiii5).
+
+**Fixed**
+- **The MCP registry manifest lists all 20 tools.** `server.json` still described v0.17.0 with 16 tools; installed models, benchmarks and uptime were missing. A test now keeps it in step with the server ([#326](https://github.com/SikamikanikoBG/homelab-monitor/issues/326)).
 
 ## [0.40.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.5) — 2026-12-15 · **The agent sees your pending updates**
 **Fixed**
