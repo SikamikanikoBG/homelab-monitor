@@ -8,6 +8,8 @@ release notes.
 ## [Unreleased] — `next`
 
 ## [0.40.6](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.6) — 2026-12-18 · **Update report reads the host list first**
+*Contributions in this release: [@feiiiiii5](https://github.com/feiiiiii5) (first PR). Thank you.*
+
 **Changed**
 - **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398), thanks @feiiiiii5).
 
