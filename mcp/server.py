@@ -14,9 +14,6 @@ Transports (env `MCP_TRANSPORT`):
   * `stdio` (default)            — for `claude mcp add` / Claude Desktop.
   * `http` / `streamable-http`   — for the optional docker-compose sidecar; listens
                                     on `MCP_HOST`:`MCP_PORT` (default 0.0.0.0:9810).
-  * `sse`                        — for clients without streamable HTTP; same address.
-
-Both network transports follow the dashboard's login (see `login_guard.py`).
 
 Config:
   * `HOMELAB_MONITOR_URL`  base URL of the monitor   (default http://localhost:9800)
@@ -47,8 +44,10 @@ for _p in (_here, os.path.dirname(_here)):
         sys.path.insert(0, _p)
 
 import homelab_client as hc  # noqa: E402
+from version import VERSION  # noqa: E402
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError  # noqa: E402
 import mcp_status as ms  # noqa: E402
-from mcp.server.fastmcp import FastMCP  # noqa: E402
+from mcp.server.mcpserver import MCPServer  # noqa: E402
 from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
 
 INSTRUCTIONS = (
@@ -71,19 +70,27 @@ INSTRUCTIONS = (
     "server never mutates the fleet."
 )
 
-mcp = FastMCP("homelab-monitor", instructions=INSTRUCTIONS)
+mcp = MCPServer("homelab-monitor", version=VERSION, instructions=INSTRUCTIONS)
 
 
-def _track(fn):
-    """Bump the shared MCP activity file on every tool/resource invocation."""
+def _track(fn, error_type=ToolError):
+    """Track an invocation and expose expected monitor failures to MCP callers."""
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         ms.record_activity()
         try:
-            return fn(*args, **kwargs)
+            try:
+                return fn(*args, **kwargs)
+            except hc.MonitorError as exc:
+                raise error_type(str(exc)) from exc
         finally:
             ms.clear_activity()
     return wrapper
+
+
+def _track_resource(fn):
+    """Track a resource read and preserve its actionable monitor error."""
+    return _track(fn, ResourceError)
 
 
 # ── tools (read-only) ─────────────────────────────────────────────────────────
@@ -306,14 +313,14 @@ def get_alerts(range: str = "6h") -> dict:
 # ── resources ────────────────────────────────────────────────────────────────
 
 @mcp.resource("homelab://metrics", mime_type="text/plain")
-@_track
+@_track_resource
 def metrics_resource() -> str:
     """Prometheus exposition text from the monitor's /metrics endpoint."""
     return hc.get_metrics()
 
 
 @mcp.resource("homelab://health", mime_type="application/json")
-@_track
+@_track_resource
 def health_resource() -> str:
     """Monitor liveness + running version (from /healthz)."""
     return json.dumps(hc.get_version(), indent=2)
@@ -333,7 +340,7 @@ def _changelog_path():
 
 
 @mcp.resource("homelab://changelog", mime_type="text/markdown")
-@_track
+@_track_resource
 def changelog_resource() -> str:
     """The monitor's CHANGELOG, bundled into the image, for version context."""
     path = _changelog_path()
@@ -370,30 +377,34 @@ def _transport_security():
     )
 
 
-def _serve_behind_login(asgi_app):
-    """A network transport, wrapped so the port follows the dashboard's login:
-    open while no password is set (as before), bearer read/admin key once it is."""
+def _serve_behind_login(asgi_app, host, port):
+    """Serve a network transport behind the dashboard's login guard."""
     import uvicorn
     from login_guard import LoginGuard
     app = LoginGuard(asgi_app, hc.base_url(), os.environ.get("HLM_INTERNAL_TOKEN"))
-    uvicorn.run(app, host=mcp.settings.host, port=mcp.settings.port,
-                log_level=mcp.settings.log_level.lower())
+    uvicorn.run(app, host=host, port=port, log_level=mcp.settings.log_level.lower())
 
 
 def main():
     transport = (os.environ.get("MCP_TRANSPORT") or "stdio").strip().lower()
     if transport in ("http", "streamable-http", "streamable_http"):
-        mcp.settings.host = os.environ.get("MCP_HOST", "0.0.0.0")
-        mcp.settings.port = int(os.environ.get("MCP_PORT", "9810"))
-        mcp.settings.transport_security = _transport_security()
+        host = os.environ.get("MCP_HOST", "0.0.0.0")
+        port = int(os.environ.get("MCP_PORT", "9810"))
         print("homelab-monitor MCP on http://%s:%s/mcp -> %s"
-              % (mcp.settings.host, mcp.settings.port, hc.base_url()), file=sys.stderr)
-        _serve_behind_login(mcp.streamable_http_app())
+              % (host, port, hc.base_url()), file=sys.stderr)
+        http_app = mcp.streamable_http_app(
+            host=host,
+            transport_security=_transport_security(),
+        )
+        _serve_behind_login(http_app, host, port)
     elif transport == "sse":
-        mcp.settings.host = os.environ.get("MCP_HOST", "0.0.0.0")
-        mcp.settings.port = int(os.environ.get("MCP_PORT", "9810"))
-        mcp.settings.transport_security = _transport_security()
-        _serve_behind_login(mcp.sse_app())
+        host = os.environ.get("MCP_HOST", "0.0.0.0")
+        port = int(os.environ.get("MCP_PORT", "9810"))
+        sse_app = mcp.sse_app(
+            host=host,
+            transport_security=_transport_security(),
+        )
+        _serve_behind_login(sse_app, host, port)
     else:
         mcp.run(transport="stdio")
 
