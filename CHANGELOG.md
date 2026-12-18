@@ -7,6 +7,15 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.6](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.6) — 2026-12-18 · **Update report reads the host list first**
+*Contributions in this release: [@feiiiiii5](https://github.com/feiiiiii5) (first PR). Thank you.*
+
+**Changed**
+- **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398), thanks @feiiiiii5).
+
+**Fixed**
+- **The MCP registry manifest lists all 20 tools.** `server.json` still described v0.17.0 with 16 tools; installed models, benchmarks and uptime were missing. A test now keeps it in step with the server ([#326](https://github.com/SikamikanikoBG/homelab-monitor/issues/326)).
+
 ## [0.40.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.5) — 2026-12-15 · **The agent sees your pending updates**
 **Fixed**
 - **The agent sees pending updates on hosts with many containers** ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), thanks @DopeyTopey for the report). `get_host` listed every container before the update and reboot facts, so on a busy host a long answer was cut before it reached them and the agent asked again and again. Those facts come first now, and the long lists last.
