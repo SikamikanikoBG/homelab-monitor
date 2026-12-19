@@ -2,7 +2,7 @@
 """Validate that HEAD on `main` is a properly-prepared release commit.
 
 Checks:
-  1. app.py's VERSION matches CHANGELOG.md's newest release heading.
+  1. version.py's VERSION matches CHANGELOG.md's newest release heading.
   2. The CHANGELOG's `## [Unreleased] — \\`next\\`` section is empty.
 
 Exits non-zero with a clear message on either failure. On success, prints
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_PY = ROOT / "app.py"
+VERSION_PY = ROOT / "version.py"
 CHANGELOG = ROOT / "CHANGELOG.md"
 
 HEADING_RE = re.compile(r"^##\s*\[([\d.]+)\]", re.MULTILINE)
@@ -29,10 +29,10 @@ def fail(msg):
 
 
 def main():
-    app_text = APP_PY.read_text()
+    app_text = VERSION_PY.read_text()
     m = re.search(r'^VERSION\s*=\s*"([\d.]+)"', app_text, re.MULTILINE)
     if not m:
-        fail('could not find VERSION = "..." in app.py')
+        fail('could not find VERSION = "..." in version.py')
     app_version = m.group(1)
 
     changelog_text = CHANGELOG.read_text()
@@ -43,7 +43,7 @@ def main():
 
     if app_version != changelog_version:
         fail(
-            f"app.py VERSION ({app_version}) does not match CHANGELOG.md's "
+            f"version.py VERSION ({app_version}) does not match CHANGELOG.md's "
             f"newest heading ({changelog_version}) — this main push wasn't "
             f"prepared with scripts/release.py"
         )
@@ -60,7 +60,7 @@ def main():
             f"the {app_version} release — it should have been reset empty:\n{body.strip()}"
         )
 
-    print(f"OK: app.py and CHANGELOG.md agree on v{app_version}, Unreleased is empty.")
+    print(f"OK: version.py and CHANGELOG.md agree on v{app_version}, Unreleased is empty.")
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         with open(github_output, "a", encoding="utf-8") as f:
