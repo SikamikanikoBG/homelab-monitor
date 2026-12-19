@@ -7,6 +7,10 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Fixed**
+- **The MCP server runs on the MCP Python SDK 2.x** ([#379](https://github.com/SikamikanikoBG/homelab-monitor/issues/379), [#392](https://github.com/SikamikanikoBG/homelab-monitor/pull/392), thanks @1HazyOne707). It moves to the SDK's `MCPServer` API, still requires a read API key over HTTP, passes the monitor's error text (such as the `HOMELAB_API_TOKEN` hint) through to MCP clients, and reports the app's version. CI now starts the server over stdio and Streamable HTTP, so an SDK update that breaks it can no longer pass.
+- **The release scripts follow `VERSION` into `version.py`.** `scripts/release.py` and `scripts/check_release_ready.py` still read it from `app.py` after #392 moved it, so the next release would have failed; a test now pins them to the file the app reads.
+
 ## [0.40.6](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.6) — 2026-12-18 · **Update report reads the host list first**
 *Contributions in this release: [@feiiiiii5](https://github.com/feiiiiii5) (first PR). Thank you.*
 
