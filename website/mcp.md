@@ -75,9 +75,11 @@ scan until it's done.
 `MCP_PORT` asks every client for `Authorization: Bearer <read or admin key>`
 (make one under Settings → Integrations → API keys) and answers 401 without it.
 It checks a key at most once a minute, so a revoked key stops working within a
-minute. A stdio client on your laptop sets `HOMELAB_API_TOKEN` to that key. The
-built-in server reaches the dashboard with a per-container token, so it keeps
-working with no setup. No password = no change.
+minute. If the dashboard doesn't answer that check, the server replies 503 and
+asks again on the next request. A stdio client on your laptop sets
+`HOMELAB_API_TOKEN` to that key. The built-in server reaches the dashboard with
+a per-container token, so it keeps working with no setup. No password = no
+change.
 
 **SSE.** `MCP_TRANSPORT=sse` follows the same rules: once a password is set,
 both the event stream (`/sse`) and the message POSTs need the read key.
