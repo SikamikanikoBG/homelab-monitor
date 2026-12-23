@@ -1,9 +1,9 @@
 {
   "id": "update-report",
-  "version": 1,
+  "version": 2,
   "name": "Update report",
   "desc": "Pending OS updates, reboots needed and the monitor's own version, per host, with a safe order to apply them. Report only.",
-  "prompt": "For each selected host: pending package updates (updates.list where available), whether a reboot is pending (host.reboot_required: exit code 0 means yes), and the OS-upgrade hints in get_host. Also say whether a new HomeLab Monitor release is available (get_snapshot). Suggest a safe order (least important box first, the hub and anything serving models last). Do not apply anything.",
+  "prompt": "Start with list_hosts. For each selected host use its vitals for the cached updates_pending count, reboot_required flag, and OS-upgrade hint. Zero and false are known results; missing fields are unknown. Use updates.list and host.reboot_required (exit code 0 means yes) where available to fill in missing or stale data. Use get_host only for additional detail; do not repeat a truncated call. Also say whether a new HomeLab Monitor release is available (get_snapshot). Suggest a safe order (least important box first, the hub and anything serving models last). Do not apply anything.",
   "tools": [
     "list_hosts",
     "get_host",

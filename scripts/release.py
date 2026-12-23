@@ -3,7 +3,7 @@
 
     python scripts/release.py 0.32.0 "Some catchy release title"
 
-Bumps app.py's VERSION, promotes the CHANGELOG's `## [Unreleased]` section
+Bumps version.py's VERSION, promotes the CHANGELOG's `## [Unreleased]` section
 into a dated release heading (and re-opens a fresh empty Unreleased section
 above it), then runs the full test suite to prove nothing broke. Does NOT
 commit, push, or open the PR — review the diff yourself and do that part by
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_PY = ROOT / "app.py"
+VERSION_PY = ROOT / "version.py"
 CHANGELOG = ROOT / "CHANGELOG.md"
 REPO_URL = "https://github.com/SikamikanikoBG/homelab-monitor"
 
@@ -37,15 +37,15 @@ def run(*cmd):
 
 
 def bump_version_text(new_version):
-    """Compute app.py's new text without writing it, so a later failure (e.g.
+    """Compute version.py's new text without writing it, so a later failure (e.g.
     in promote_changelog_text) never leaves a half-bumped tree."""
-    text = APP_PY.read_text()
+    text = VERSION_PY.read_text()
     m = re.search(r'^VERSION\s*=\s*"([\d.]+)"', text, re.MULTILINE)
     if not m:
-        fail('could not find VERSION = "..." in app.py')
+        fail('could not find VERSION = "..." in version.py')
     old_version = m.group(1)
     if old_version == new_version:
-        fail(f"app.py is already at version {new_version}")
+        fail(f"version.py is already at version {new_version}")
     text = VERSION_RE.sub(lambda mm: f'{mm.group(1)}"{new_version}"', text, count=1)
     return old_version, text
 
@@ -96,11 +96,11 @@ def main():
         print(f"release.py: warning — running on branch {branch!r}, not next", file=sys.stderr)
 
     # Compute both files' new content before writing either — a failure in
-    # promote_changelog_text must never leave app.py bumped with a stale
+    # promote_changelog_text must never leave version.py bumped with a stale
     # CHANGELOG (or vice versa).
     old_version, app_text = bump_version_text(args.version)
     changelog_text = promote_changelog_text(args.version, args.title)
-    APP_PY.write_text(app_text)
+    VERSION_PY.write_text(app_text)
     CHANGELOG.write_text(changelog_text)
     print(f"Bumped VERSION {old_version} -> {args.version}, promoted CHANGELOG heading.")
 
@@ -110,19 +110,19 @@ def main():
     sys.stderr.write(test.stderr)
     if test.returncode != 0:
         fail("test suite failed after the version bump — fix before committing "
-             "(app.py / CHANGELOG.md changes left in place for inspection)")
+             "(version.py / CHANGELOG.md changes left in place for inspection)")
 
     changed = run("git", "status", "--porcelain").stdout
     changed_files = {line[3:] for line in changed.splitlines()}
-    expected = {"app.py", "CHANGELOG.md"}
+    expected = {"version.py", "CHANGELOG.md"}
     if changed_files != expected:
         fail(
-            "unexpected files changed besides app.py and CHANGELOG.md: "
+            "unexpected files changed besides version.py and CHANGELOG.md: "
             f"{sorted(changed_files - expected)} — investigate before committing"
         )
 
     print("\nAll green. Review the diff, then:")
-    print("  git add app.py CHANGELOG.md")
+    print("  git add version.py CHANGELOG.md")
     print(f'  git commit -m "release: v{args.version}"')
     print("  git push origin next")
     print(f"  gh pr create --base main --head next --title 'Release v{args.version}'")

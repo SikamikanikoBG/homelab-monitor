@@ -7,6 +7,30 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.8](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.8) — 2026-12-23 · **A slow dashboard doesn't lock out MCP clients**
+*Contributions in this release: [@therajchhetri](https://github.com/therajchhetri) (first PR). Thank you.*
+
+**Fixed**
+- **A slow dashboard no longer makes MCP clients drop a valid key** ([#406](https://github.com/SikamikanikoBG/homelab-monitor/issues/406), [#407](https://github.com/SikamikanikoBG/homelab-monitor/pull/407), thanks @therajchhetri for the fix and @DopeyTopey for the report). When the dashboard didn't answer a key check in time, the MCP port replied 401 and kept that answer for a minute, so some clients gave up on a key that works. It now replies 503 (try again) and asks the dashboard again on the next request; 401 is only for a key the dashboard refused.
+
+**Changed**
+- `prometheus-client` is updated to 0.27.0 ([#405](https://github.com/SikamikanikoBG/homelab-monitor/pull/405)).
+
+## [0.40.7](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.7) — 2026-12-19 · **The MCP server runs on SDK 2.x**
+*Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
+**Fixed**
+- **The MCP server runs on the MCP Python SDK 2.x** ([#379](https://github.com/SikamikanikoBG/homelab-monitor/issues/379), [#392](https://github.com/SikamikanikoBG/homelab-monitor/pull/392), thanks @1HazyOne707). It moves to the SDK's `MCPServer` API, still requires a read API key over HTTP, passes the monitor's error text (such as the `HOMELAB_API_TOKEN` hint) through to MCP clients, and reports the app's version. CI now starts the server over stdio and Streamable HTTP, so an SDK update that breaks it can no longer pass.
+- **The release scripts follow `VERSION` into `version.py`.** `scripts/release.py` and `scripts/check_release_ready.py` still read it from `app.py` after #392 moved it, so the next release would have failed; a test now pins them to the file the app reads.
+
+## [0.40.6](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.6) — 2026-12-18 · **Update report reads the host list first**
+*Contributions in this release: [@feiiiiii5](https://github.com/feiiiiii5) (first PR). Thank you.*
+
+**Changed**
+- **The Update report checks the host list first** for pending updates and whether a reboot is needed ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), [#398](https://github.com/SikamikanikoBG/homelab-monitor/pull/398), thanks @feiiiiii5).
+
+**Fixed**
+- **The MCP registry manifest lists all 20 tools.** `server.json` still described v0.17.0 with 16 tools; installed models, benchmarks and uptime were missing. A test now keeps it in step with the server ([#326](https://github.com/SikamikanikoBG/homelab-monitor/issues/326)).
+
 ## [0.40.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.5) — 2026-12-15 · **The agent sees your pending updates**
 **Fixed**
 - **The agent sees pending updates on hosts with many containers** ([#388](https://github.com/SikamikanikoBG/homelab-monitor/issues/388), thanks @DopeyTopey for the report). `get_host` listed every container before the update and reboot facts, so on a busy host a long answer was cut before it reached them and the agent asked again and again. Those facts come first now, and the long lists last.

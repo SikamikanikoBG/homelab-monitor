@@ -200,5 +200,55 @@ class TestLoginGuardStartState(unittest.TestCase):
         self.assertEqual((out, dashboard.status_calls), (["lifespan"], 0))
 
 
+class TestLoginGuardKeyCheck(unittest.TestCase):
+    """401 means the dashboard refused the key. When it did not answer the
+    check, the guard says 503 and asks again on the next request (#406)."""
+
+    GOOD = [(b"authorization", b"Bearer good")]
+
+    def setUp(self):
+        self.answer, self.checks = (200, {"scope": "read"}), 0
+
+        def fetch(path, token):
+            if path == "/api/auth/status":
+                return 200, {"password_set": True}
+            self.checks += 1
+            return self.answer
+        self.guard = LoginGuard(None, "http://x", fetch=fetch)
+
+    def _at(self, now):
+        with patch("login_guard.time.monotonic", return_value=now):
+            return _run(self.guard, self.GOOD)
+
+    def test_unanswered_check_is_503_and_not_cached(self):
+        for answer in ((0, {}), (500, {}), (502, {})):
+            with self.subTest(answer=answer):
+                self.setUp()
+                self.assertEqual(self._at(1000.0), ["app"])
+                self.answer = answer
+                out = self._at(1061.0)
+                self.assertEqual(out[0]["status"], 503)
+                self.assertEqual(json.loads(out[1]["body"])["error"], "dashboard_unreachable")
+                self.assertNotIn("app", out)
+                self.answer = (200, {"scope": "read"})
+                self.assertEqual(self._at(1062.0), ["app"])
+                self.assertEqual(self.checks, 3)
+
+    def test_cached_key_still_passes_while_the_dashboard_is_away(self):
+        self.assertEqual(self._at(1000.0), ["app"])
+        self.answer = (0, {})
+        self.assertEqual(self._at(1059.0), ["app"])
+        self.assertEqual(self.checks, 1)
+
+    def test_refused_key_is_401_and_cached(self):
+        for answer in ((401, {}), (403, {}), (200, {"scope": "push"})):
+            with self.subTest(answer=answer):
+                self.setUp()
+                self.answer = answer
+                self.assertEqual(self._at(1000.0)[0]["status"], 401)
+                self.assertEqual(self._at(1030.0)[0]["status"], 401)
+                self.assertEqual(self.checks, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
