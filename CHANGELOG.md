@@ -6,6 +6,8 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
+
+## [0.40.8](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.8) — 2026-12-23 · **A slow dashboard doesn't lock out MCP clients**
 *Contributions in this release: [@therajchhetri](https://github.com/therajchhetri) (first PR). Thank you.*
 
 **Fixed**
