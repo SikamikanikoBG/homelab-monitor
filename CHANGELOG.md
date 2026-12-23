@@ -7,6 +7,15 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.40.8](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.8) — 2026-12-23 · **A slow dashboard doesn't lock out MCP clients**
+*Contributions in this release: [@therajchhetri](https://github.com/therajchhetri) (first PR). Thank you.*
+
+**Fixed**
+- **A slow dashboard no longer makes MCP clients drop a valid key** ([#406](https://github.com/SikamikanikoBG/homelab-monitor/issues/406), [#407](https://github.com/SikamikanikoBG/homelab-monitor/pull/407), thanks @therajchhetri for the fix and @DopeyTopey for the report). When the dashboard didn't answer a key check in time, the MCP port replied 401 and kept that answer for a minute, so some clients gave up on a key that works. It now replies 503 (try again) and asks the dashboard again on the next request; 401 is only for a key the dashboard refused.
+
+**Changed**
+- `prometheus-client` is updated to 0.27.0 ([#405](https://github.com/SikamikanikoBG/homelab-monitor/pull/405)).
+
 ## [0.40.7](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.7) — 2026-12-19 · **The MCP server runs on SDK 2.x**
 *Contributions in this release: [@1HazyOne707](https://github.com/1HazyOne707). Thank you.*
 **Fixed**
