@@ -1,5 +1,5 @@
 """Read helpers for cost/rollup tables."""
-from backend.db import connection
+from backend.db import NO_END, connection
 
 _TOTAL_W_EXPR = "COALESCE(power,0)+COALESCE(cpu_power,0)+COALESCE(dram_power,0)"
 
@@ -75,11 +75,11 @@ def samples_1h_power_cnt_since_ordered(ts: int, conn=None) -> list:
     ).fetchall()
 
 
-def samples_1h_wsec_cnt_since_ordered(ts: int, conn=None) -> list:
+def samples_1h_wsec_cnt_since_ordered(ts: int, until: int = NO_END, conn=None) -> list:
     """Return (ts, wsec, cnt) from samples_1h since ts ordered by ts."""
     c = conn or connection()
     return c.execute(
-        "SELECT ts,wsec,cnt FROM samples_1h WHERE ts>=? AND wsec IS NOT NULL ORDER BY ts", (ts,)
+        "SELECT ts,wsec,cnt FROM samples_1h WHERE ts>=? AND ts<? AND wsec IS NOT NULL ORDER BY ts", (ts, until)
     ).fetchall()
 
 
@@ -92,12 +92,12 @@ def samples_1h_bucketed_power(ts: int, bk: int, conn=None) -> list:
     ).fetchall()
 
 
-def samples_1h_bucketed_wsec(ts: int, bk: int, conn=None) -> list:
+def samples_1h_bucketed_wsec(ts: int, bk: int, until: int = NO_END, conn=None) -> list:
     """Return (bucket, sum_wsec) bucketed from samples_1h since ts."""
     c = conn or connection()
     return c.execute(
-        "SELECT (ts/?)*? b, SUM(wsec) FROM samples_1h WHERE ts>=? GROUP BY b ORDER BY b",
-        (bk, bk, ts)
+        "SELECT (ts/?)*? b, SUM(wsec) FROM samples_1h WHERE ts>=? AND ts<? GROUP BY b ORDER BY b",
+        (bk, bk, ts, until)
     ).fetchall()
 
 
@@ -107,17 +107,17 @@ def min_ts_samples_1h(conn=None):
     return c.execute("SELECT MIN(ts) FROM samples_1h").fetchone()[0]
 
 
-def samples_1h_comp_bucketed(ts: int, bk: int, conn=None) -> list:
+def samples_1h_comp_bucketed(ts: int, bk: int, until: int = NO_END, conn=None) -> list:
     """Return (bucket, avg_power, avg_cpu_power, avg_dram_power) bucketed from samples_1h."""
     c = conn or connection()
     return c.execute(
         "SELECT (ts/?)*? b, AVG(power), AVG(cpu_power), AVG(dram_power) "
-        "FROM samples_1h WHERE ts>=? GROUP BY b ORDER BY b",
-        (bk, bk, ts)
+        "FROM samples_1h WHERE ts>=? AND ts<? GROUP BY b ORDER BY b",
+        (bk, bk, ts, until)
     ).fetchall()
 
 
-def samples_1h_full_since(ts: int, conn=None) -> list:
+def samples_1h_full_since(ts: int, until: int = NO_END, conn=None) -> list:
     """Return (ts, power, cpu_power, dram_power, cnt, wsec, cpu_wsec, dram_wsec)
     from samples_1h since ts.
 
@@ -127,7 +127,7 @@ def samples_1h_full_since(ts: int, conn=None) -> list:
     c = conn or connection()
     return c.execute(
         "SELECT ts,power,cpu_power,dram_power,cnt,wsec,cpu_wsec,dram_wsec "
-        "FROM samples_1h WHERE ts>=?", (ts,)
+        "FROM samples_1h WHERE ts>=? AND ts<?", (ts, until)
     ).fetchall()
 
 
@@ -153,14 +153,14 @@ def samples_1h_total_wsec_since(ts: int, conn=None) -> list:
     ).fetchall()
 
 
-def power_proc_since(ts: int, conn=None) -> list:
+def power_proc_since(ts: int, until: int = NO_END, conn=None) -> list:
     """Return (ts, kind, name, watts, interval_sec) from power_proc since ts.
 
     interval_sec lets the caller price each row at the cadence it was actually
     sampled at, instead of one global multiplier applied after the fact."""
     c = conn or connection()
     return c.execute(
-        "SELECT ts,kind,name,watts,interval_sec FROM power_proc WHERE ts>=?", (ts,)
+        "SELECT ts,kind,name,watts,interval_sec FROM power_proc WHERE ts>=? AND ts<?", (ts, until)
     ).fetchall()
 
 
@@ -170,22 +170,22 @@ def min_ts_power_proc(conn=None):
     return c.execute("SELECT MIN(ts) FROM power_proc").fetchone()[0]
 
 
-def power_proc_entity(name: str, ts: int, bk: int, kind: str = None, conn=None) -> list:
+def power_proc_entity(name: str, ts: int, bk: int, kind: str = None, until: int = NO_END, conn=None) -> list:
     """Return (bucket, wsec_sum, max_watts, avg_watts) from power_proc for entity
     drilldown. wsec_sum = SUM(watts*interval_sec) per bucket -- each row's own
     interval baked in, so the caller derives kWh without a global multiplier.
     max_watts/avg_watts stay plain W for the peak_w field and the chart series."""
     c = conn or connection()
     q = ("SELECT (ts/?)*? b, SUM(watts*interval_sec), MAX(watts), AVG(watts) "
-         "FROM power_proc WHERE name=? AND ts>=?")
-    args = [bk, bk, name, ts]
+         "FROM power_proc WHERE name=? AND ts>=? AND ts<?")
+    args = [bk, bk, name, ts, until]
     if kind:
         q += " AND kind=?"; args.append(kind)
     q += " GROUP BY b ORDER BY b"
     return c.execute(q, args).fetchall()
 
 
-def max_vram_for_service(name: str, ts: int, conn=None):
+def max_vram_for_service(name: str, ts: int, until: int = NO_END, conn=None):
     """Return MAX(mem) from proc for one of the HUB's services since ts.
 
     Host-scoped: `proc` now holds every host's per-service VRAM, and this feeds
@@ -194,7 +194,7 @@ def max_vram_for_service(name: str, ts: int, conn=None):
     """
     c = conn or connection()
     return c.execute(
-        "SELECT MAX(mem) FROM proc WHERE host='local' AND service=? AND ts>=?", (name, ts)
+        "SELECT MAX(mem) FROM proc WHERE host='local' AND service=? AND ts>=? AND ts<?", (name, ts, until)
     ).fetchone()[0]
 
 

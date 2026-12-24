@@ -161,6 +161,18 @@ class TestSnapshots(unittest.TestCase):
         data["version"] = VERSION_SENTINEL
         assert_snapshot(self, "api_data", data)
 
+    def test_api_data_exact_window(self):
+        _seed_samples()
+        with frozen_time(), \
+             patch.object(app, "LATEST", _mock_latest()), \
+             patch.object(app, "HEALTH", _mock_health()), \
+             patch("app.uptime_summary", return_value={"total": 0, "up": 0, "down": 0, "unknown": 0, "worst_down": None}), \
+             patch("app.uptime_insights", return_value=[]):
+            r = self.client.get(f"/api/data?since={FROZEN_TS + 15}&until={FROZEN_TS + 30}")
+            data = r.get_json()
+        data["version"] = VERSION_SENTINEL
+        assert_snapshot(self, "api_data_exact_window", data)
+
     # ─── /api/cost ───────────────────────────────────────────────────────────
 
     def test_api_cost(self):

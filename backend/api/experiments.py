@@ -181,14 +181,14 @@ def api_runs_delete(rid):
 def api_runs_list():
     import app as _app
     ctx = _app._cost_ctx()
-    rng = request.args.get("range", "7d"); span = _app.RANGES.get(rng, 604800)
+    win = _app.time_window(request.args, "7d")
     status = request.args.get("status")
     key_filter = request.args.get("key")
-    now = int(time.time()); since = 0 if span is None else now - span
+    now = int(time.time()); since = win.since or 0
     out = []
     with _app.LOCK:
         key_names = dict(auth_repo.get_names(conn=_app.DB))
-        for (rid, name, source, st, started, ended, host, params, tags, notes, key_id) in exp_repo.list_runs(since, now, status=status if status in _app.RUN_STATUS else None, key_id=key_filter or None, conn=_app.DB):
+        for (rid, name, source, st, started, ended, host, params, tags, notes, key_id) in exp_repo.list_runs(since, win.end, status=status if status in _app.RUN_STATUS else None, key_id=key_filter or None, conn=_app.DB):
             e_kwh, cost, avg_w, peak_u = _app._run_cost_window(_app.DB.cursor(), started, ended, ctx)
             kv = dict(exp_repo.get_run_metrics_latest(rid, conn=_app.DB))
             out.append({"id": rid, "name": name, "source": source, "status": st,
@@ -196,7 +196,7 @@ def api_runs_list():
                         "host": host, "params": _app._safe_json(params), "tags": _app._safe_json(tags), "notes": notes,
                         "key_id": key_id, "key_name": key_names.get(key_id),
                         "metrics_latest": kv, "energy_kwh": e_kwh, "cost": cost, "avg_w": avg_w, "peak_util": peak_u})
-    return jsonify({"range": rng, "currency": ctx["currency"], "tariff_mode": ctx["mode"], "runs": out})
+    return jsonify({"range": win.range, "currency": ctx["currency"], "tariff_mode": ctx["mode"], "runs": out})
 
 
 @bp.route("/api/runs/<rid>")

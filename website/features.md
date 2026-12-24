@@ -7,6 +7,12 @@ The sidebar is yours to arrange: **✎ Customize** at its foot lets you drag tab
 order you use them and hide the ones you don't (saved per browser, reset from
 **Settings → General**). A hidden tab still opens from search or a link.
 
+Charts share one range: a preset, or **Custom** for an exact start and end. The label next
+to it says how much time one point covers — recent history is drawn from the raw samples,
+and anything older than your raw retention from hourly averages. The address bar always
+holds the tab, host and range you are looking at, so copying it shares that exact chart
+with anyone who can open your dashboard; dates in a link mean the same moment in any time zone.
+
 ??? tip "Screenshots are from a live 56-core / RTX 3090 host"
     Network identifiers are redacted; everything else is real data.
 

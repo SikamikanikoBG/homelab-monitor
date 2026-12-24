@@ -984,6 +984,12 @@ a{color:var(--info)}
 #controls{display:flex;align-items:center;flex-wrap:wrap;row-gap:7px}
 #controls[hidden]{display:none}   /* ID-specificity display:flex would otherwise beat the hidden attr → controls flash before first tab */
 #controls .ctrl-spring{flex:1 1 auto;min-width:8px}
+.rangeform{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:8px;font-size:12px;color:var(--mut)}
+.rangeform[hidden]{display:none}
+.rangeform label{display:inline-flex;align-items:center;gap:5px}
+.rangeform input{color-scheme:dark}
+:root[data-theme="light"] .rangeform input{color-scheme:light}
+.rangeres{margin-left:8px;font-size:12px;color:var(--mut);white-space:nowrap}
 .sharewrap{position:relative;margin-left:8px}
 /* the button: cohesive with the segmented range control, accent on hover */
 .sharebtn{display:inline-flex;align-items:center;gap:6px;background:var(--inset);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
@@ -1818,8 +1824,15 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
 <div class="card" id="controls" hidden><div class="ranges">
 <button class="rb" data-r="1h">1h</button><button class="rb" data-r="6h">6h</button><button class="rb" data-r="24h">24h</button>
 <button class="rb" data-r="7d">7d</button><button class="rb" data-r="30d">30d</button><button class="rb" data-r="all">All</button>
+<button class="rb" id="rangecustom" type="button" aria-expanded="false" aria-controls="rangeform" data-i18n="range.custom">Custom</button>
 <span class="spacer"></span><label class="tg"><input type="checkbox" id="auto" checked> <span data-i18n="range.autorefresh">auto-refresh</span></label>
 </div>
+<form class="rangeform" id="rangeform" hidden>
+  <label><span data-i18n="range.from">From</span> <input type="datetime-local" id="range-from" required></label>
+  <label><span data-i18n="range.to">To</span> <input type="datetime-local" id="range-to" required></label>
+  <button class="btn-mini" type="submit" data-i18n="range.apply">Apply</button>
+</form>
+<span class="rangeres" id="rangeres" hidden></span>
 <span class="ctrl-spring"></span>
 <button class="sharebtn" id="dispbtn" type="button" data-i18n-attr="title:dp.button_title" title="Full-screen wall display — fits the screen, no scrolling. Esc to leave.">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
@@ -3253,9 +3266,48 @@ const TABS = [
   {id:'alerts',     label:'Settings',   charts:false, settings:true, zone:'settings'},
   {id:'backup',     label:'Backup',     charts:false, settings:true, zone:'settings'},
 ];
-let R = localStorage.getItem('hl_range') || '6h';
+// ── Time range + permalink ───────────────────────────────────────────────────
+// R is a preset key or an exact window written "<from>-<to>" (epoch seconds, so a
+// link means the same moment in every time zone). The tabs drawn from it carry it
+// in the hash, #gpu?range=24h or #gpu?host=lab1&from=…&to=…, which makes the
+// address bar a link to exactly what is on screen.
+const RANGE_KEYS = ['1h','6h','24h','7d','30d','all'];
+const RANGE_TABS = new Set(['gpu','costs','host','diskio','network','models','hof','experiments']);
+function exactRange(r){
+  const m = /^(\d{1,11})-(\d{1,11})$/.exec(r||'');
+  return m && +m[1] < +m[2] ? {from:+m[1], to:+m[2]} : null;
+}
+function rangeQuery(r){
+  const x = exactRange(r);
+  return x ? `since=${x.from}&until=${x.to}` : 'range='+encodeURIComponent(r);
+}
+function rangeLabel(r){
+  const x = exactRange(r), f = ts => new Date(ts*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  return x ? f(x.from)+' – '+f(x.to) : r;
+}
+function parseHash(hash){
+  const [tab, q] = String(hash).replace(/^#/,'').split('?'), p = new URLSearchParams(q||'');
+  const r = p.has('from') ? p.get('from')+'-'+p.get('to') : p.get('range');
+  const range = RANGE_KEYS.includes(r) || exactRange(r) ? r : null;
+  // A link is untrusted input and the host name ends up in markup, so only accept
+  // what the hub accepts as one. A ranged link naming no host means the hub: the
+  // reader's own last-picked machine would be a different chart.
+  const h = p.get('host');
+  return {tab, range, host: /^[a-z0-9][a-z0-9_-]{0,30}$/i.test(h||'') ? h : range ? 'local' : null};
+}
+function syncHash(){
+  let h = TAB;
+  if(RANGE_TABS.has(TAB)){
+    const x = exactRange(R);
+    h += '?' + (CURRENT_HOST==='local' ? '' : 'host='+encodeURIComponent(CURRENT_HOST)+'&')
+       + (x ? `from=${x.from}&to=${x.to}` : 'range='+R);
+  }
+  if(location.hash.slice(1)!==h) history.replaceState(null,'','#'+h);
+}
+const LINK = parseHash(location.hash);
+let R = LINK.range || localStorage.getItem('hl_range') || '6h';
 const INITIAL_TAB = (location.hash.slice(1)) || localStorage.getItem('hl_tab') || 'overview';   // kept for tabs added later (agent.js)
-let TAB = INITIAL_TAB;
+let TAB = LINK.tab || INITIAL_TAB;
 if(!TABS.some(t=>t.id===TAB)) TAB='overview';
 // Settings drawer: the monitoring tab to return to when leaving Settings, plus
 // whether the drawer is currently open (kept in sync by showTab()).
@@ -3268,7 +3320,7 @@ let DIAG_DISMISSED = false;   // user dismissed the degraded-setup banner this s
 // Multi-machine state. CURRENT_HOST is the active host context for per-host
 // tabs (GPU/Containers/Services/Host). The Overview tab is fleet-wide and
 // doesn't care. `local` always means the hub itself.
-let CURRENT_HOST = localStorage.getItem('hl_host') || 'local';
+let CURRENT_HOST = LINK.host || localStorage.getItem('hl_host') || 'local';
 let FLEET = null;     // last /api/fleet response
 let HOST_DATA = null; // current host's /api/host_data response when remote
 
@@ -3542,7 +3594,7 @@ function hslHex(h, s, l){
   const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)))));
   return '#' + [f(0), f(8), f(4)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
-function fmtLabels(L){ if(!L.length)return[]; const md=(L[L.length-1]-L[0])>2*86400;
+function fmtLabels(L){ if(!L.length)return[]; const end=L[L.length-1], md=(end-L[0])>2*86400 || end<Date.now()/1000-86400;
   return L.map(t=>{const d=new Date(t*1000),hm=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   return md?(d.getMonth()+1)+'/'+d.getDate()+' '+hm:hm;});}
 
@@ -3772,13 +3824,14 @@ function showTab(id){
   TAB=id; localStorage.setItem('hl_tab',id);
   if(!isSettingsTab(id)){ LAST_MONITOR_TAB=id; localStorage.setItem('hl_montab',id); }
   setSettingsMode(isSettingsTab(id));
-  if(location.hash.slice(1)!==id) history.replaceState(null,'','#'+id);
+  syncHash();
   document.querySelectorAll('.nrow').forEach(b=>b.classList.toggle('on',b.dataset.t===id));
   document.querySelectorAll('section[data-tab]').forEach(s=>s.hidden = s.dataset.tab!==id);
   // Range selector stays visible on every tab (consistent top bar). It drives
   // the time-series tabs (GPU / System charts, AI Models VRAM timelines); on
   // snapshot tabs it simply has no effect.
   document.getElementById('controls').hidden = false;
+  paintResolution();
   buildCharts();   // charts can only size on a visible canvas, so build on show
   if(id==='alerts'){ loadAlerts(); loadRules(); }
   if(id==='uptime') loadUptime();
@@ -3808,11 +3861,28 @@ function showTab(id){
   document.dispatchEvent(new CustomEvent('hl:tab', {detail: id}));   // static/agent.js listens
 }
 
+// How much time one charted point covers, as the server reports it rather than
+// guessed from the range: what is still stored at full detail depends on the
+// retention setting. Tabs with their own feed record theirs; the others draw D.
+let RESOLUTION = {};
+function setResolution(tab, sec){ RESOLUTION[tab] = sec; paintResolution(); }
+function paintResolution(){
+  const el = document.getElementById('rangeres'); if(!el) return;
+  const hub = CURRENT_HOST==='local' && D && ['host','diskio','models'].includes(TAB);
+  const s = hub ? D.bucket_sec : RESOLUTION[TAB];
+  el.hidden = !s;
+  if(!s) return;
+  const n = v => +v.toFixed(1);
+  el.textContent = I18N.tf('range.resolution','{v} per point',
+    {v: s<60 ? s+' s' : s<3600 ? n(s/60)+' min' : s<86400 ? n(s/3600)+' h' : n(s/86400)+' d'});
+}
+
 // ── Data loaders ────────────────────────────────────────────────────────────
 async function loadData(){
-  try{ D = await(await fetch('/api/data?range='+R)).json(); }
+  try{ D = await(await fetch('/api/data?'+rangeQuery(R))).json(); }
   catch(e){ document.getElementById('lastup').textContent='offline'; return; }
   LIVE_TAIL={b:null,n:0};   // fresh authoritative series: start folding again from it
+  paintResolution();
   renderData();
   if(TAB==='disks') renderDisksTab();   // populate/refresh disk cards (sig-guarded; won't wipe a scan)
 }
@@ -4453,7 +4523,7 @@ async function renderGpuTab(force){
   GPUC_INFLIGHT = host + '|' + range;
   let hist, attr;
   try{
-    const q = `?host=${encodeURIComponent(host)}&range=${encodeURIComponent(range)}`;
+    const q = `?host=${encodeURIComponent(host)}&${rangeQuery(range)}`;
     [hist, attr] = await Promise.all([
       fetchWithTimeout('/api/gpu/history'+q).then(r=>r.json()),
       fetchWithTimeout('/api/gpu/attribution'+q).then(r=>r.json()),
@@ -4463,6 +4533,7 @@ async function renderGpuTab(force){
   if(host !== CURRENT_HOST || range !== R) return;   // user moved on; don't paint
   GPUC = hist; GPUC_ATTR = attr; GPUC_HOST = host; GPUC_RANGE = range;
   GPU_TAIL={b:null,n:0};   // fresh authoritative series: start folding again from it
+  setResolution('gpu', hist.bucket_sec);
   paintGpuTab(false);
   // Only pulse when the "now" numbers actually moved — not the bucket label
   // alone, which can sit unchanged for a whole bucket while its average
@@ -5022,7 +5093,7 @@ async function renderCost(){
   const card = document.getElementById('cost-card');
   if(!card) return;
   if(CURRENT_HOST !== 'local'){ card.hidden = true; return; }
-  let j; try{ j = await (await fetch('/api/cost?range=' + encodeURIComponent(R))).json(); }
+  let j; try{ j = await (await fetch('/api/cost?' + rangeQuery(R))).json(); }
   catch(e){ card.hidden = true; return; }
   card.hidden = false;
   const dis = document.getElementById('cost-disabled'), body = document.getElementById('cost-body');
@@ -5207,9 +5278,10 @@ async function renderCosts(force){
   renderEnergy(force);    // energy timeline (kWh by hour / day) — also without a tariff, per-host too
   if(!force && Date.now()-COSTS_AT < 20000 && COSTS_HOST===CURRENT_HOST) return;   // throttle live refresh
   COSTS_AT=Date.now(); COSTS_HOST=CURRENT_HOST;
-  let j; try{ j=await(await fetch('/api/costs?range='+encodeURIComponent(R)
+  let j; try{ j=await(await fetch('/api/costs?'+rangeQuery(R)
     +(remote?'&host='+encodeURIComponent(remote):''))).json(); }catch(e){ card.hidden=true; return; }
   if((remote||'local')!==CURRENT_HOST) return;   // host switched while fetching
+  setResolution('costs', Math.max(3600, j.bucket_sec));   // integrated from hourly rows
   card.hidden=false;
   const dis=document.getElementById('costs-disabled'), body=document.getElementById('costs-body');
   const bcard=document.getElementById('costs-breakdown-card');
@@ -5274,10 +5346,10 @@ function renderCostsTable(){
   tb.querySelectorAll('tr').forEach(tr=>tr.onclick=()=>drillEntity(tr.dataset.name,tr.dataset.kind));
 }
 async function drillEntity(name,kind){
-  let j; try{ j=await(await fetch('/api/costs/entity?name='+encodeURIComponent(name)+'&kind='+encodeURIComponent(kind)+'&range='+encodeURIComponent(R))).json(); }catch(e){ return; }
+  let j; try{ j=await(await fetch('/api/costs/entity?name='+encodeURIComponent(name)+'&kind='+encodeURIComponent(kind)+'&'+rangeQuery(R))).json(); }catch(e){ return; }
   const cur=j.currency||'$', labels=fmtLabels((j.series&&j.series.labels)||[]);
   document.getElementById('costs-drill').hidden=false;
-  document.getElementById('costs-drill-title').textContent=`${name} — ${R}: ${(j.energy_kwh||0).toFixed(3)} kWh · ${cur}${(j.cost||0).toFixed(2)}`;
+  document.getElementById('costs-drill-title').textContent=`${name} — ${rangeLabel(R)}: ${(j.energy_kwh||0).toFixed(3)} kWh · ${cur}${(j.cost||0).toFixed(2)}`;
   const res=document.getElementById('costs-drill-res');
   if(res) res.textContent=(j.resources&&j.resources.gpu_vram_peak_mb)
     ? I18N.tf('cost.drill_res_vram','Peak VRAM held {vram} · peak power {peak} W · avg {avg} W',{vram:fmtMB(j.resources.gpu_vram_peak_mb),peak:j.peak_w,avg:j.avg_w})
@@ -5616,7 +5688,7 @@ async function renderHof(){
   clearLocalOnlyNotice('hof');
   const el = document.getElementById('hofbody'); if(!el) return;
   let j = null;
-  try{ j = await (await fetch('/api/models/hof?range='+encodeURIComponent(R))).json(); }catch(e){ j = null; }
+  try{ j = await (await fetch('/api/models/hof?'+rangeQuery(R))).json(); }catch(e){ j = null; }
   if(CURRENT_HOST!=='local') return;   // host switched away mid-fetch
   const list = (j && j.models) || [];
   if(!list.length){
@@ -7393,6 +7465,7 @@ function beginRenameHost(name){
     if(CURRENT_HOST === name){
       CURRENT_HOST = v;
       localStorage.setItem('hl_host', v);
+      if(RANGE_TABS.has(TAB)) syncHash();
     }
     showHostStatus('ok',I18N.tf('toast.host_renamed','Renamed to {name}.',{name:v}));
     await loadHosts();
@@ -7758,6 +7831,7 @@ function applyFleet(j){
   // otherwise stale remote panels/notices survive even though the pill says Local.
   if(CURRENT_HOST !== previousHost){
     localStorage.setItem('hl_host', CURRENT_HOST);
+    if(RANGE_TABS.has(TAB)) syncHash();
     refreshLocalOnlyNotices();
   }
   loadAiFleetHosts();   // the "Runs on" picker mirrors the pill bar
@@ -7792,6 +7866,8 @@ function setHost(name){
   if(name === CURRENT_HOST) return;
   CURRENT_HOST = name;
   localStorage.setItem('hl_host', name);
+  RESOLUTION = {}; paintResolution();
+  if(RANGE_TABS.has(TAB)) syncHash();
   renderHostBar();
   refreshLocalOnlyNotices();   // hide/show cards across all local-only tabs
   // The Installed-models inventory is host-scoped too — re-filter the cached
@@ -7820,7 +7896,7 @@ const TOK_METRIC_KEYS=['tokens_per_sec','tok_per_sec','tokens_sec','tok_s'];
 async function renderRuns(){
   const card=document.getElementById('runs-card'); if(!card) return;
   const status=(document.getElementById('runs-status')||{}).value||'';
-  let j; try{ j=await(await fetch('/api/runs?range='+encodeURIComponent(R)+(status?'&status='+status:''))).json(); }catch(e){ return; }
+  let j; try{ j=await(await fetch('/api/runs?'+rangeQuery(R)+(status?'&status='+status:''))).json(); }catch(e){ return; }
   const cur=j.currency||'$', runs=j.runs||[];
   const empty=document.getElementById('runs-empty'), tbl=document.getElementById('runs-table'), tb=document.getElementById('runs-tbody');
   if(!runs.length){ empty.hidden=false; if(tbl) tbl.style.display='none';
@@ -7924,7 +8000,7 @@ async function renderExperiments(force){
   renderRuns();                                     // pushed/MLflow runs (primary view)
   if(!force && Date.now()-EXP_AT < 15000) return;   // throttle the live refresh
   EXP_AT=Date.now();
-  let j; try{ j=await(await fetch('/api/sessions?range='+encodeURIComponent(R))).json(); }catch(e){ return; }
+  let j; try{ j=await(await fetch('/api/sessions?'+rangeQuery(R))).json(); }catch(e){ return; }
   const cur=j.currency||'$';
   // Training runs detected right now
   const tr=j.training||[], tb=document.getElementById('train-body');
@@ -9636,10 +9712,11 @@ async function renderHostChart(force){
   if(!stale || HOSTC_INFLIGHT) return;
   HOSTC_INFLIGHT = (async () => {
     let j;
-    try{ j = await (await fetch('/api/host_history?host='+encodeURIComponent(host)+'&range='+encodeURIComponent(range))).json(); }
+    try{ j = await (await fetch('/api/host_history?host='+encodeURIComponent(host)+'&'+rangeQuery(range))).json(); }
     catch(e){ return; }
     if(host!==CURRENT_HOST || range!==R) return;   // user moved on; don't paint
     HOSTC_HOST=host; HOSTC_RANGE=range; HOSTC_AT=Date.now();
+    setResolution('host', j.bucket_sec);
     const labels=j.labels||[];
     const box = cv2.closest('.chartbox');
     if(!labels.length){
@@ -9811,9 +9888,10 @@ async function renderNetIO(){
   const card=document.getElementById('netio-card'), tcard=document.getElementById('nettalkers-card');
   if(!card||!tcard) return;
   if(CURRENT_HOST!=='local'){ card.hidden=true; tcard.hidden=true; return; }
-  let j; try{ j=await(await fetch('/api/network?range='+encodeURIComponent(R))).json(); }
+  let j; try{ j=await(await fetch('/api/network?'+rangeQuery(R))).json(); }
   catch(e){ card.hidden=true; tcard.hidden=true; return; }
   const nics=j.ifaces||[];
+  setResolution('network', j.bucket_sec);
   card.hidden = nics.length===0;
   if(nics.length){
     document.getElementById('netio-kpis').innerHTML=[
@@ -10691,8 +10769,20 @@ document.addEventListener('lang:changed', ()=>{
   if(TAB==='hosts')       safe(()=>loadHosts());
   if(TAB==='disks')       safe(()=>{ const r=document.getElementById('disksbody'); if(r) r.dataset.sig=''; renderDisksTab(); });
 });
-document.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{R=b.dataset.r;localStorage.setItem('hl_range',R);
-  document.querySelectorAll('.rb').forEach(x=>x.classList.toggle('on',x.dataset.r===R));
+// datetime-local speaks the browser's wall clock, without a zone.
+const dtLocal = ts => new Date((ts - new Date(ts*1000).getTimezoneOffset()*60)*1000).toISOString().slice(0,16);
+function syncRangeUi(){
+  const x = exactRange(R), form = document.getElementById('rangeform'), custom = document.getElementById('rangecustom');
+  document.querySelectorAll('.rb[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R));
+  custom.classList.toggle('on', !!x);
+  custom.setAttribute('aria-expanded', String(!!x));
+  form.hidden = !x;               // stays open on an exact window: it says which one
+  if(x){ document.getElementById('range-from').value = dtLocal(x.from); document.getElementById('range-to').value = dtLocal(x.to); }
+}
+function setRange(r){
+  R = r;
+  RESOLUTION = {};
+  syncRangeUi(); syncHash();
   // Re-arm after the new range lands, not before: the poll period is derived
   // from D.bucket_sec, so re-arming synchronously would just re-apply the old
   // range's period. Switching 24h -> 1h otherwise left the page waiting out the
@@ -10704,7 +10794,29 @@ document.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{R=b.dataset.r;localSt
   if(TAB==='hof') renderHof();   // own endpoint, so loadData() above doesn't re-range it
   // A remote's System-tab chart has its own feed, so loadData() above doesn't
   // re-range it — refetch here or the buttons look dead on every host but the hub.
-  if(TAB==='host' && CURRENT_HOST!=='local') renderHostChart(true);});
+  if(TAB==='host' && CURRENT_HOST!=='local') renderHostChart(true);
+}
+document.querySelectorAll('.rb[data-r]').forEach(b=>b.onclick=()=>{ localStorage.setItem('hl_range',b.dataset.r); setRange(b.dataset.r); });
+(function(){
+  const form = document.getElementById('rangeform'), custom = document.getElementById('rangecustom');
+  const from = document.getElementById('range-from'), to = document.getElementById('range-to');
+  custom.onclick = () => {
+    form.hidden = !form.hidden;
+    custom.setAttribute('aria-expanded', String(!form.hidden));
+    if(form.hidden || from.value) return;
+    const now = Math.floor(Date.now()/1000), span = {'1h':3600,'6h':21600,'24h':86400,'7d':604800}[R] || 2592000;
+    from.value = dtLocal(now-span); to.value = dtLocal(now);
+  };
+  from.oninput = to.oninput = () => to.setCustomValidity('');
+  // Not remembered like a preset: a new visit should open on now, not on last month.
+  form.onsubmit = e => {
+    e.preventDefault();
+    const r = [from, to].map(i => Math.floor(new Date(i.value).getTime()/1000)).join('-');
+    if(!exactRange(r)){ to.setCustomValidity(I18N.t('range.order','End must be after start.')); to.reportValidity(); return; }
+    setRange(r);
+  };
+  syncRangeUi();
+})();
 // GPU cockpit view toggle. "What is card 1 doing" (small multiples) and "which
 // card is the problem" (one metric, every card) are different lookups, and the
 // choice sticks so a user who prefers one doesn't re-pick it on every visit.
@@ -10723,7 +10835,6 @@ document.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{R=b.dataset.r;localSt
 })();
 document.querySelectorAll('#costs-breakdown-card th[data-sort]').forEach(th=>{ th.style.cursor='pointer';
   th.onclick=()=>{ const k=th.dataset.sort; COSTS_SORT.dir=(COSTS_SORT.key===k)?-COSTS_SORT.dir:-1; COSTS_SORT.key=k; renderCostsTable(); }; });
-document.querySelector(`.rb[data-r="${R}"]`)?.classList.add('on');
 
 /* ════════ Snapshot + Share (#31 / #87) ════════
    One capture engine (html2canvas on the visible tab) feeds two consumers:
@@ -11020,7 +11131,14 @@ async function maybeWhatsNew(curVersion){
   modal.addEventListener('click', e => { if(e.target === modal) close(); });   // backdrop
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && modal.classList.contains('show')) close(); });
 })();
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(h && TABS.some(t=>t.id===h) && h!==TAB) showTab(h);});
+window.addEventListener('hashchange',()=>{
+  const l=parseHash(location.hash);
+  if(!TABS.some(t=>t.id===l.tab)) return;
+  if(l.host && FLEET && FLEET.hosts.some(h=>h.name===l.host)) setHost(l.host);
+  if(l.tab!==TAB) showTab(l.tab);
+  if(l.range && l.range!==R) setRange(l.range);
+  syncHash();
+});
 document.getElementById('al_save').onclick = saveAlerts;
 document.getElementById('al_test').onclick = testAlerts;
 document.getElementById('al_brief_preview').onclick = briefPreview;
@@ -11369,8 +11487,8 @@ function applyLive(j){
   // /api/data doesn't carry the sampler interval but the live frame does, and the
   // tail needs it to judge how much of the open bucket the server already averaged.
   if(j.interval) D.interval = j.interval;
-  mergeLiveTail(j.now);
-  mergeGpuTail(j.now);
+  // An exact window stays where it was put; folding "now" in would slide it along.
+  if(!exactRange(R)){ mergeLiveTail(j.now); mergeGpuTail(j.now); }
   renderLive({live:true});
   paintLiveCharts();
 }

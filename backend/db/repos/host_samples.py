@@ -4,7 +4,7 @@ One raw row per successful host poll plus an hourly rollup keyed (ts, host),
 mirroring the hub's own samples/samples_1h split (see samples.rollup_now).
 The Costs integration reads only the 1h rollup, exactly like the hub path.
 """
-from backend.db import connection
+from backend.db import NO_END, connection
 
 _COLS = ("cpu", "ram_used", "ram_total", "load1", "ctemp",
          "gpu_util", "gpu_mem_used", "gpu_mem_total",
@@ -72,10 +72,10 @@ def min_ts(host: str, conn=None):
     return min(vals) if vals else None
 
 
-def _use_rollup(host: str, since: int, conn) -> bool:
+def use_rollup(host: str, since: int, conn) -> bool:
     """True when the raw ring can no longer answer for `since` but the rollup can.
 
-    Same rule as gpu_samples._use_rollup, and for the same reason: the test is
+    Same rule as gpu_samples.use_rollup, and for the same reason: the test is
     "does the rollup hold an EARLIER HOUR than the oldest raw sample" — i.e. has
     retention actually purged raw rows the rollup still remembers. Not simply
     "does the window start before the oldest raw sample", which is also true for
@@ -93,7 +93,7 @@ def _use_rollup(host: str, since: int, conn) -> bool:
     return since < raw and roll < (raw // 3600) * 3600
 
 
-def vitals_series(host: str, since: int, bucket: int, conn=None) -> list:
+def vitals_series(host: str, since: int, bucket: int, until: int = NO_END, conn=None) -> list:
     """Bucketed CPU / RAM / load / temperature for one host since `since`.
 
     Returns (bucket_ts, avg_cpu, avg_ram_used, max_ram_total, avg_load1,
@@ -106,35 +106,35 @@ def vitals_series(host: str, since: int, bucket: int, conn=None) -> list:
     denominator of every RAM percentage down with it.
     """
     c = conn or connection()
-    table = "host_samples_1h" if _use_rollup(host, since, c) else "host_samples"
+    table = "host_samples_1h" if use_rollup(host, since, c) else "host_samples"
     return c.execute(
         "SELECT (ts/?)*? b, AVG(cpu), AVG(ram_used), MAX(ram_total), AVG(load1), AVG(ctemp) "
-        f"FROM {table} WHERE host=? AND ts>=? GROUP BY b ORDER BY b",
-        (bucket, bucket, host, since)
+        f"FROM {table} WHERE host=? AND ts>=? AND ts<? GROUP BY b ORDER BY b",
+        (bucket, bucket, host, since, until)
     ).fetchall()
 
 
-def comp_bucketed(host: str, ts: int, bk: int, conn=None) -> list:
+def comp_bucketed(host: str, ts: int, bk: int, until: int = NO_END, conn=None) -> list:
     """(bucket, avg_gpu_power, avg_cpu_power, avg_dram_power) since ts."""
     c = conn or connection()
     return c.execute(
         "SELECT (ts/?)*? b, AVG(gpu_power), AVG(cpu_power), AVG(dram_power) "
-        "FROM host_samples_1h WHERE host=? AND ts>=? GROUP BY b ORDER BY b",
-        (bk, bk, host, ts)
+        "FROM host_samples_1h WHERE host=? AND ts>=? AND ts<? GROUP BY b ORDER BY b",
+        (bk, bk, host, ts, until)
     ).fetchall()
 
 
-def full_since(host: str, ts: int, conn=None) -> list:
+def full_since(host: str, ts: int, until: int = NO_END, conn=None) -> list:
     """(ts, gpu_power, cpu_power, dram_power, cnt) since ts."""
     c = conn or connection()
     return c.execute(
         "SELECT ts,gpu_power,cpu_power,dram_power,cnt "
-        "FROM host_samples_1h WHERE host=? AND ts>=?",
-        (host, ts)
+        "FROM host_samples_1h WHERE host=? AND ts>=? AND ts<?",
+        (host, ts, until)
     ).fetchall()
 
 
-def wsec_full_since(host: str, ts: int, conn=None) -> list:
+def wsec_full_since(host: str, ts: int, until: int = NO_END, conn=None) -> list:
     """(ts, gpu_wsec, cpu_wsec, dram_wsec, cnt) since ts.
 
     Same rows as full_since, but the already-interval-correct watt-second sums
@@ -143,8 +143,8 @@ def wsec_full_since(host: str, ts: int, conn=None) -> list:
     c = conn or connection()
     return c.execute(
         "SELECT ts,gpu_wsec,cpu_wsec,dram_wsec,cnt "
-        "FROM host_samples_1h WHERE host=? AND ts>=?",
-        (host, ts)
+        "FROM host_samples_1h WHERE host=? AND ts>=? AND ts<?",
+        (host, ts, until)
     ).fetchall()
 
 

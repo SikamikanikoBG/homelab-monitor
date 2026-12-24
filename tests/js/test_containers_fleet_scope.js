@@ -157,7 +157,7 @@ const ctx = {
   fmtBytes: n => String(n), relTime: () => 'just now', applyIcons() {},
   pulseIfChanged() {}, renderHostBar: null, loadAiFleetHosts() {},
   applyGpuNavTabs() {}, renderFleet() {}, renderMissionControl() {},
-  buildCharts() {}, setSettingsMode() {}, isSettingsTab: () => false,
+  buildCharts() {}, paintResolution() {}, RESOLUTION: {}, setSettingsMode() {}, isSettingsTab: () => false,
   loadAlerts() {}, loadRules() {}, loadUptime() {}, loadHosts() {},
   renderGpuTab() {}, renderExperiments() {}, renderCosts() {}, renderHostTab() {},
   renderDisksTab() {}, renderDiskIo() {}, renderNetwork() {}, renderSecurity() {},
@@ -194,6 +194,8 @@ vm.runInContext([
   takeFunction('teleTitle'),
   takeFunction('teleLight'),
   takeLine(/^function teleLost\(r\)\{[^\n]+\}/m, 'teleLost'),
+  takeConst('RANGE_TABS'),
+  takeFunction('syncHash'),
   takeFunction('showTab'),
 ].join('\n\n'), ctx);
 

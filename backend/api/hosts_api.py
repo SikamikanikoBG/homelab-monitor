@@ -117,19 +117,17 @@ def api_host_history():
     from backend.db.repos import host_samples as hs_repo
 
     name = request.args.get("host", "local")
-    rng = request.args.get("range", "6h")
-    span = _app.RANGES.get(rng, 21600)
-    now = int(time.time())
+    win = _app.time_window(request.args, "6h")
     with _app.LOCK:
-        if span is None:
-            since = hs_repo.min_ts(name, conn=_app.DB) or now
-        else:
-            since = now - span
-        bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
-        rows = hs_repo.vitals_series(name, since, bk, conn=_app.DB)
+        since = (hs_repo.min_ts(name, conn=_app.DB) or win.end) if win.since is None else win.since
+        hourly = hs_repo.use_rollup(name, since, _app.DB)
+        if hourly and win.hour_since is not None:
+            since = win.hour_since
+        bk = _app.bucket_sec(since, win.end, hourly)
+        rows = hs_repo.vitals_series(name, since, bk, win.until, conn=_app.DB)
 
     return jsonify({
-        "host": name, "range": rng, "bucket_sec": bk,
+        "host": name, "range": win.range, "bucket_sec": bk,
         "labels":    [int(r[0]) for r in rows],
         # None, not 0, for a sensor the host never reported: Chart.js leaves a
         # gap where there is no reading, which is the honest drawing. A zeroed
