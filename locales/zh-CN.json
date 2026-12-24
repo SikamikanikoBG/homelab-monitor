@@ -47,7 +47,7 @@
       "agent.ch.webhook",
       "login.title"
     ],
-    "coverage": 0.9709
+    "coverage": 0.971
   },
   "nav.group.monitoring": "监控",
   "nav.group.ai": "AI",
@@ -99,6 +99,12 @@
   "header.update_title": "有新版本可用 — 点击查看详情",
   "header.update_available": "可用",
   "range.autorefresh": "自动刷新",
+  "range.custom": "自定义",
+  "range.from": "从",
+  "range.to": "到",
+  "range.apply": "应用",
+  "range.order": "结束时间必须晚于开始时间。",
+  "range.resolution": "每个数据点 {v}",
   "share.button": "分享",
   "share.button_title": "截图或分享此视图",
   "share.title": "分享此视图",

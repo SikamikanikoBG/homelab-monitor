@@ -46,9 +46,10 @@ try:
 except ImportError:
     fcntl = None
 from concurrent.futures import ThreadPoolExecutor
-from flask import Flask, request, jsonify, Response, send_file, send_from_directory, after_this_request, g, abort
+from flask import Flask, request, jsonify, Response, send_file, send_from_directory, after_this_request, g, abort, make_response
 from flask_compress import Compress
 import db_backup
+from typing import NamedTuple
 try:
     from prometheus_client import (Gauge, generate_latest, CONTENT_TYPE_LATEST,
                                    REGISTRY, CollectorRegistry)
@@ -441,6 +442,7 @@ def _data_dir_writable():
         return False
     return os.access(d, os.W_OK)
 
+from backend.db import NO_END
 from backend.db.repos.schema import (
     open_db_connection as _open_db_connection,
     apply_schema_migrations as _apply_schema_migrations_impl,
@@ -6614,6 +6616,49 @@ def build_insights(total, services, mem_total, events, host):
 
 # ── API ──────────────────────────────────────────────────────────────────
 RANGES = {"1h": 3600, "6h": 21600, "24h": 86400, "7d": 604800, "30d": 2592000, "all": None}
+
+
+class Window(NamedTuple):
+    """A request's time window: rows with since <= ts < until."""
+    range: str
+    since: int | None       # None = from the earliest row, which only the caller's table knows
+    until: int              # NO_END while the window is still open
+    end: int                # until, but never in the future: what bucket sizes are computed from
+    hour_since: int | None  # since, for hourly tables
+
+
+def time_window(args, default):
+    """Window from ?range=, ?until= and ?since= (epoch seconds).
+
+    `until` alone ends the named range there; with `since` it is an exact
+    from/to. Junk is a 400, not a silent fallback: a chart of some other window
+    than the one asked for looks exactly like a right answer."""
+    now = int(time.time())
+    rng = args.get("range", default)
+    if rng not in RANGES:
+        rng = default
+    try:
+        until = int(args["until"]) if "until" in args else NO_END
+        since = int(args["since"]) if "since" in args else None
+    except ValueError:
+        abort(make_response(jsonify(error="since and until must be epoch seconds"), 400))
+    if not 0 <= (since or 0) < until <= NO_END:
+        abort(make_response(jsonify(error="since must be before until"), 400))
+    end = min(until, now)
+    if since is not None:
+        rng = "custom"
+    elif RANGES[rng] is not None:
+        since = end - RANGES[rng]
+    # An hourly row is stamped with the start of its hour, so an exact window
+    # that opens mid-hour has to reach back for the row covering its first
+    # minutes, or one shorter than an hour could match nothing at all.
+    exact = since is not None and ("since" in args or "until" in args)
+    return Window(rng, since, until, end, since - since % 3600 if exact else since)
+
+
+def bucket_sec(since, end, hourly=False):
+    """Seconds per charted point. Never finer than the rows it is made of."""
+    return max(3600 if hourly else INTERVAL, round(max(1, end - since) / MAX_POINTS))
 
 
 def _hhmm_to_min(s, default):

@@ -12,7 +12,7 @@ also keep a MAX, and throttling keeps a duration. An hour that averaged 71 °C
 while peaking at 87 °C is an hour with a thermal problem; averaging alone would
 smooth away precisely the event worth alerting on.
 """
-from backend.db import connection
+from backend.db import NO_END, connection
 
 # Raw per-sample columns, in the order record() writes them, paired with the key
 # to read from a card dict. The pairing is explicit because one of them differs:
@@ -124,7 +124,7 @@ def cards_for(host: str, conn=None) -> list:
         (host, host)).fetchall()]
 
 
-def series(host: str, since: int, bucket: int, conn=None) -> list:
+def series(host: str, since: int, bucket: int, until: int = NO_END, conn=None) -> list:
     """Bucketed per-card series since `since`.
 
     Returns (bucket_ts, idx, util, mem_used, mem_total, power, temp, temp_max,
@@ -142,22 +142,22 @@ def series(host: str, since: int, bucket: int, conn=None) -> list:
     # Use the rollup when raw can't answer for this window. The bucket size is
     # not the trigger — a purged raw ring is — but at hourly buckets and above
     # the rollup has the same resolution anyway.
-    if _use_rollup(host, since, c):
+    if use_rollup(host, since, c):
         return c.execute(
             "SELECT (ts/?)*? b, idx, AVG(util), AVG(mem_used), MAX(mem_total), AVG(power), "
             "       AVG(temp), MAX(temp_max), AVG(fan), MAX(fan_max), NULL, NULL, "
             "       CASE WHEN SUM(throttle_secs) > 0 THEN ? ELSE 0 END "
-            "FROM gpu_samples_1h WHERE host=? AND ts>=? GROUP BY b, idx ORDER BY b, idx",
-            (bucket, bucket, _THERMAL_BITS, host, since)).fetchall()
+            "FROM gpu_samples_1h WHERE host=? AND ts>=? AND ts<? GROUP BY b, idx ORDER BY b, idx",
+            (bucket, bucket, _THERMAL_BITS, host, since, until)).fetchall()
     return c.execute(
         "SELECT (ts/?)*? b, idx, AVG(util), AVG(mem_used), MAX(mem_total), AVG(power), "
         "       AVG(temp), MAX(temp), AVG(fan), MAX(fan), AVG(mem_util), AVG(clk_sm), "
         "       MAX(COALESCE(throttle,0)) "
-        "FROM gpu_samples WHERE host=? AND ts>=? GROUP BY b, idx ORDER BY b, idx",
-        (bucket, bucket, host, since)).fetchall()
+        "FROM gpu_samples WHERE host=? AND ts>=? AND ts<? GROUP BY b, idx ORDER BY b, idx",
+        (bucket, bucket, host, since, until)).fetchall()
 
 
-def health(host: str, since: int, hot_c: int = 84, interval: int = 10, conn=None) -> list:
+def health(host: str, since: int, hot_c: int = 84, interval: int = 10, until: int = NO_END, conn=None) -> list:
     """Per-card health over the window, for the card-health table.
 
     (idx, window_sec, avg_temp, peak_temp, peak_fan, throttled_sec, hot_sec,
@@ -179,14 +179,14 @@ def health(host: str, since: int, hot_c: int = 84, interval: int = 10, conn=None
     c = conn or connection()
     if interval <= 0:
         interval = 10
-    if _use_rollup(host, since, c):
+    if use_rollup(host, since, c):
         rows = c.execute(
             "SELECT idx, SUM(cnt), AVG(temp), MAX(temp_max), MAX(fan_max), "
             "       SUM(throttle_secs), "
             "       SUM(CASE WHEN temp_max >= ? THEN 3600 ELSE 0 END), "
             "       0 "
-            "FROM gpu_samples_1h WHERE host=? AND ts>=? GROUP BY idx ORDER BY idx",
-            (hot_c, host, since)).fetchall()
+            "FROM gpu_samples_1h WHERE host=? AND ts>=? AND ts<? GROUP BY idx ORDER BY idx",
+            (hot_c, host, since, until)).fetchall()
         # cnt is a sample count; turn it into the seconds the window covers.
         return [(r[0], (r[1] or 0) * interval, r[2], r[3], r[4],
                  r[5] or 0, r[6] or 0, 0.0) for r in rows]
@@ -195,14 +195,14 @@ def health(host: str, since: int, hot_c: int = 84, interval: int = 10, conn=None
         "       SUM(CASE WHEN COALESCE(throttle,0) & ? THEN 1 ELSE 0 END), "
         "       SUM(CASE WHEN temp >= ? THEN 1 ELSE 0 END), "
         "       SUM(CASE WHEN power_limit > 0 AND power >= power_limit * 0.98 THEN 1 ELSE 0 END) "
-        "FROM gpu_samples WHERE host=? AND ts>=? GROUP BY idx ORDER BY idx",
-        (_THERMAL_BITS, hot_c, host, since)).fetchall()
+        "FROM gpu_samples WHERE host=? AND ts>=? AND ts<? GROUP BY idx ORDER BY idx",
+        (_THERMAL_BITS, hot_c, host, since, until)).fetchall()
     return [(r[0], (r[1] or 0) * interval, r[2], r[3], r[4],
              (r[5] or 0) * interval, (r[6] or 0) * interval,
              round((r[7] or 0) * 100.0 / r[1], 1) if r[1] else 0.0) for r in rows]
 
 
-def _use_rollup(host: str, since: int, conn) -> bool:
+def use_rollup(host: str, since: int, conn) -> bool:
     """True when the raw ring can no longer answer for `since` but the rollup can.
 
     The test is "does the rollup hold an EARLIER HOUR than the oldest raw sample"
@@ -222,7 +222,7 @@ def _use_rollup(host: str, since: int, conn) -> bool:
     return since < raw and roll < (raw // 3600) * 3600
 
 
-def throttle_spans(host: str, since: int, conn=None) -> list:
+def throttle_spans(host: str, since: int, until: int = NO_END, conn=None) -> list:
     """Raw (ts, idx) samples where the card reported a thermal/power throttle.
 
     The caller stitches consecutive samples into spans — it knows the poll
@@ -232,8 +232,8 @@ def throttle_spans(host: str, since: int, conn=None) -> list:
     c = conn or connection()
     return c.execute(
         "SELECT ts, idx, throttle FROM gpu_samples "
-        "WHERE host=? AND ts>=? AND COALESCE(throttle,0) & ? ORDER BY ts",
-        (host, since, _THERMAL_BITS)).fetchall()
+        "WHERE host=? AND ts>=? AND ts<? AND COALESCE(throttle,0) & ? ORDER BY ts",
+        (host, since, until, _THERMAL_BITS)).fetchall()
 
 
 def latest(host: str, conn=None) -> list:
@@ -273,7 +273,7 @@ def min_ts(host: str, conn=None):
     return min(vals) if vals else None
 
 
-def vram_by_service(host: str, since: int, bucket: int, conn=None) -> list:
+def vram_by_service(host: str, since: int, bucket: int, until: int = NO_END, conn=None) -> list:
     """Bucketed per-service VRAM since `since`: (bucket_ts, service, avg_mem).
 
     Reads `proc`, which the hub has always written for itself and remotes now
@@ -282,26 +282,26 @@ def vram_by_service(host: str, since: int, bucket: int, conn=None) -> list:
     c = conn or connection()
     return c.execute(
         "SELECT (ts/?)*? b, service, AVG(mem) FROM proc "
-        "WHERE host=? AND ts>=? GROUP BY b, service ORDER BY b",
-        (bucket, bucket, host, since)).fetchall()
+        "WHERE host=? AND ts>=? AND ts<? GROUP BY b, service ORDER BY b",
+        (bucket, bucket, host, since, until)).fetchall()
 
 
-def service_totals(host: str, since: int, conn=None) -> list:
+def service_totals(host: str, since: int, until: int = NO_END, conn=None) -> list:
     """(service, peak_mem, avg_mem, samples_present) since `since`."""
     c = conn or connection()
     return c.execute(
         "SELECT service, MAX(mem), AVG(mem), COUNT(DISTINCT ts) FROM proc "
-        "WHERE host=? AND ts>=? GROUP BY service ORDER BY MAX(mem) DESC",
-        (host, since)).fetchall()
+        "WHERE host=? AND ts>=? AND ts<? GROUP BY service ORDER BY MAX(mem) DESC",
+        (host, since, until)).fetchall()
 
 
-def distinct_sample_times(host: str, since: int, conn=None) -> int:
+def distinct_sample_times(host: str, since: int, until: int = NO_END, conn=None) -> int:
     """How many distinct polls `host` recorded since `since` — the denominator
     for "% of time" columns, so a service present in every sample reads 100%
     regardless of how many cards it spanned."""
     c = conn or connection()
-    return c.execute("SELECT COUNT(DISTINCT ts) FROM proc WHERE host=? AND ts>=?",
-                     (host, since)).fetchone()[0] or 0
+    return c.execute("SELECT COUNT(DISTINCT ts) FROM proc WHERE host=? AND ts>=? AND ts<?",
+                     (host, since, until)).fetchone()[0] or 0
 
 
 def rename_host(old: str, new: str, conn=None):

@@ -138,23 +138,21 @@ def _telemetry(host):
             _app._host_is_online(entry))
 
 
-def _span_and_bucket(rng, host):
-    """(since, bucket_seconds, now) for a range key, sized like /api/data.
+def _span_and_bucket(args, host):
+    """(range key, since, until, bucket_seconds) for a request, sized like /api/data.
 
-    The `range=all` branch touches the shared DB connection, so it takes LOCK
-    like every other reader in this codebase — the collector writes on its own
-    thread and an unlocked read here would race it.
+    It touches the shared DB connection, so it takes LOCK like every other
+    reader in this codebase — the collector writes on its own thread and an
+    unlocked read here would race it.
     """
     import app as _app
-    span = _app.RANGES.get(rng, 21600)
-    now = int(time.time())
-    if span is None:
-        with _app.LOCK:
-            since = gpu_repo.min_ts(host, conn=_app.DB) or now
-    else:
-        since = now - span
-    bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
-    return since, bk, now
+    win = _app.time_window(args, "6h")
+    with _app.LOCK:
+        since = (gpu_repo.min_ts(host, conn=_app.DB) or win.end) if win.since is None else win.since
+        hourly = gpu_repo.use_rollup(host, since, _app.DB)
+    if hourly and win.hour_since is not None:
+        since = win.hour_since
+    return win.range, since, win.until, _app.bucket_sec(since, win.end, hourly)
 
 
 def _stitch_spans(rows, interval):
@@ -237,8 +235,8 @@ def api_gpu_history():
     """Per-card GPU history for one host — the GPU cockpit's main feed."""
     import app as _app
     host = request.args.get("host", "local")
-    rng = request.args.get("range", "6h")
-    since, bk, now = _span_and_bucket(rng, host)
+    rng, since, until, bk = _span_and_bucket(request.args, host)
+    now = int(time.time())
     interval = _app.INTERVAL
 
     hot_c = _hot_c(host)
@@ -250,9 +248,9 @@ def api_gpu_history():
     lost = bool(tele) and reporting and not live_by_idx
 
     with _app.LOCK:
-        rows = gpu_repo.series(host, since, bk, conn=_app.DB)
-        health_rows = gpu_repo.health(host, since, hot_c=hot_c, interval=interval, conn=_app.DB)
-        thr_rows = gpu_repo.throttle_spans(host, since, conn=_app.DB)
+        rows = gpu_repo.series(host, since, bk, until, conn=_app.DB)
+        health_rows = gpu_repo.health(host, since, hot_c=hot_c, interval=interval, until=until, conn=_app.DB)
+        thr_rows = gpu_repo.throttle_spans(host, since, until, conn=_app.DB)
         stored_idxs = gpu_repo.cards_for(host, conn=_app.DB)
         last_seen = gpu_repo.last_seen(host, conn=_app.DB)
     # A card counts as "should still be here" if it reported within the last few
@@ -521,14 +519,13 @@ def api_gpu_attribution():
     """
     import app as _app
     host = request.args.get("host", "local")
-    rng = request.args.get("range", "6h")
-    since, bk, now = _span_and_bucket(rng, host)
+    rng, since, until, bk = _span_and_bucket(request.args, host)
 
     with _app.LOCK:
-        rows = gpu_repo.vram_by_service(host, since, bk, conn=_app.DB)
-        totals = gpu_repo.service_totals(host, since, conn=_app.DB)
-        ticks = gpu_repo.distinct_sample_times(host, since, conn=_app.DB)
-        power_rows = gpu_repo.series(host, since, bk, conn=_app.DB)
+        rows = gpu_repo.vram_by_service(host, since, bk, until, conn=_app.DB)
+        totals = gpu_repo.service_totals(host, since, until, conn=_app.DB)
+        ticks = gpu_repo.distinct_sample_times(host, since, until, conn=_app.DB)
+        power_rows = gpu_repo.series(host, since, bk, until, conn=_app.DB)
 
     labels = sorted({int(r[0]) for r in rows} | {int(r[0]) for r in power_rows})
     pos = {b: i for i, b in enumerate(labels)}
