@@ -1,5 +1,5 @@
 """Read/write helpers for the samples and samples_1h tables."""
-from backend.db import connection
+from backend.db import NO_END, connection
 
 
 def latest_n(n: int, conn=None) -> list:
@@ -97,11 +97,11 @@ def rollup_net_now(conn, ts, net_rows):
         """, (bucket, total_in, total_out))
 
 
-def sessions_since(since: int, conn=None) -> list:
+def sessions_since(since: int, until: int = NO_END, conn=None) -> list:
     """Return (ts, util, power, mem_used, interval_sec) for GPU session computation
     since `since`. interval_sec lets the caller price each sample at the cadence
     it was actually collected at, not the cadence active right now."""
     c = conn or connection()
     return c.execute(
-        "SELECT ts,util,power,mem_used,interval_sec FROM samples WHERE ts>=? ORDER BY ts", (since,)
+        "SELECT ts,util,power,mem_used,interval_sec FROM samples WHERE ts>=? AND ts<? ORDER BY ts", (since, until)
     ).fetchall()

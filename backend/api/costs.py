@@ -40,8 +40,7 @@ def api_cost():
     currency = s.get("currency") or "$"
     is_night = _app._make_is_night(s.get("night_start", "22:00"), s.get("night_end", "06:00"))
 
-    rng = request.args.get("range", "7d")
-    span = _app.RANGES.get(rng, 604800)
+    win = _app.time_window(request.args, "7d")
     now = int(time.time())
 
     with _app.LOCK:
@@ -76,12 +75,12 @@ def api_cost():
                         "day_cost": round(dc, 2), "night_cost": round(nc, 2)}
 
         # Cumulative-cost series across the selected range (mirrors api_data buckets).
-        since = (costs_repo.min_ts_samples_1h(conn=_app.DB) or now) if span is None else now - span
-        bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
+        since = (costs_repo.min_ts_samples_1h(conn=_app.DB) or win.end) if win.since is None else win.hour_since
+        bk = _app.bucket_sec(since, win.end)
         labels, cost_cum, running = [], [], 0.0
         if mode == "dual":                            # stream + classify per bucket (one pass)
             acc = {}
-            for ts, wsec, c in costs_repo.samples_1h_wsec_cnt_since_ordered(since, conn=_app.DB):
+            for ts, wsec, c in costs_repo.samples_1h_wsec_cnt_since_ordered(since, win.until, conn=_app.DB):
                 b = (ts // bk) * bk
                 price = night_price if is_night(ts) else day_price
                 acc[b] = acc.get(b, 0.0) + (wsec or 0) / 3_600_000.0 * price
@@ -89,14 +88,14 @@ def api_cost():
                 running += acc[b]
                 labels.append(int(b)); cost_cum.append(round(running, 4))
         else:                                         # single: cheap SQL-bucketed path
-            rows = costs_repo.samples_1h_bucketed_wsec(since, bk, conn=_app.DB)
+            rows = costs_repo.samples_1h_bucketed_wsec(since, bk, win.until, conn=_app.DB)
             for b, wsec in rows:
                 running += (wsec or 0) / 3_600_000.0 * day_price
                 labels.append(int(b)); cost_cum.append(round(running, 4))
 
     return jsonify({
         "enabled": day_price > 0, "kwh_price": day_price, "currency": currency,
-        "range": rng, "bucket_sec": bk,
+        "range": win.range, "bucket_sec": bk,
         "current_w": round(_app.LATEST.get("power") or 0),
         "avg_24h_w": avg_w(now - 86400), "avg_7d_w": avg_w(now - 604800),
         "kwh": kwh, "cost": cost, "split": split,
@@ -107,8 +106,8 @@ def api_cost():
     })
 
 
-def _host_machine(_app, ctx, host, since, now):
-    """One remote host's machine dict over [since, now]: energy per component,
+def _host_machine(_app, ctx, host, since, until, now):
+    """One remote host's machine dict over [since, until): energy per component,
     tariff-aware cost windows, live wattage from the poller snapshot, and which
     sources are actually measured. No bucketed series — the single-host route
     adds those when it needs a chart. Caller must NOT hold LOCK.
@@ -121,11 +120,11 @@ def _host_machine(_app, ctx, host, since, now):
     have = {"gpu": False, "cpu": False, "dram": False}
     cost_range = 0.0
     with _app.LOCK:
-        for ts, p, cp, dp, cnt_ in hs_repo.full_since(host, since, conn=_app.DB):
+        for ts, p, cp, dp, cnt_ in hs_repo.full_since(host, since, until, conn=_app.DB):
             if p is not None:  have["gpu"] = True
             if cp is not None: have["cpu"] = True
             if dp is not None: have["dram"] = True
-        for ts, gws, cws, dws, cnt_ in hs_repo.wsec_full_since(host, since, conn=_app.DB):
+        for ts, gws, cws, dws, cnt_ in hs_repo.wsec_full_since(host, since, until, conn=_app.DB):
             price = _app._price_at(ctx, ts)
             comp_kwh["gpu"] += (gws or 0) / 3_600_000.0
             comp_kwh["cpu"] += (cws or 0) / 3_600_000.0
@@ -166,14 +165,12 @@ def _api_costs_host(_app, host):
     `breakdown` is [] and the UI says so instead of guessing."""
     from backend.db.repos import host_samples as hs_repo
     ctx = _app._cost_ctx()
-    rng = request.args.get("range", "7d")
-    span = _app.RANGES.get(rng, 604800)
-    now = int(time.time())
+    win = _app.time_window(request.args, "7d")
     with _app.LOCK:
-        since = (hs_repo.min_ts_1h(host, conn=_app.DB) or now) if span is None else now - span
-        bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
-        comp = hs_repo.comp_bucketed(host, since, bk, conn=_app.DB)
-    machine = _host_machine(_app, ctx, host, since, now)
+        since = (hs_repo.min_ts_1h(host, conn=_app.DB) or win.end) if win.since is None else win.hour_since
+        bk = _app.bucket_sec(since, win.end)
+        comp = hs_repo.comp_bucketed(host, since, bk, win.until, conn=_app.DB)
+    machine = _host_machine(_app, ctx, host, since, win.until, int(time.time()))
     have_gpu, have_cpu, have_dram = ("gpu" in machine["measured"], "cpu" in machine["measured"],
                                     "dram" in machine["measured"])
     labels = [int(r[0]) for r in comp]
@@ -182,7 +179,7 @@ def _api_costs_host(_app, host):
     if have_cpu:  series["cpu"]  = [round(r[2] or 0) for r in comp]
     if have_dram: series["dram"] = [round(r[3] or 0) for r in comp]
     return jsonify({
-        "enabled": ctx["day"] > 0, "range": rng, "bucket_sec": bk, "currency": ctx["currency"],
+        "enabled": ctx["day"] > 0, "range": win.range, "bucket_sec": bk, "currency": ctx["currency"],
         "host": host, "rapl_available": have_cpu,
         "tariff": {"mode": ctx["mode"], "price_day": ctx["day"], "price_night": ctx["night"],
                    "night_start": ctx["night_start"], "night_end": ctx["night_end"]},
@@ -207,13 +204,13 @@ def api_costs():
         return _api_costs_host(_app, host)
     ctx = _app._cost_ctx()
     cur = ctx["currency"]
-    rng = request.args.get("range", "7d")
-    span = _app.RANGES.get(rng, 604800)
+    win = _app.time_window(request.args, "7d")
     now = int(time.time())
     with _app.LOCK:
-        since = (costs_repo.min_ts_samples_1h(conn=_app.DB) or now) if span is None else now - span
-        bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
-        comp = costs_repo.samples_1h_comp_bucketed(since, bk, conn=_app.DB)
+        since = (costs_repo.min_ts_samples_1h(conn=_app.DB) or win.end) if win.since is None else win.since
+        hour_since = since if win.hour_since is None else win.hour_since
+        bk = _app.bucket_sec(hour_since, win.end)
+        comp = costs_repo.samples_1h_comp_bucketed(hour_since, bk, win.until, conn=_app.DB)
         # component energy + cost over the range (tariff-aware, one streaming pass).
         # wsec/cpu_wsec/dram_wsec are each column's own accumulator -- already
         # interval-correct -- so all three components are history-proof here, no
@@ -221,7 +218,7 @@ def api_costs():
         # three-component shape).
         comp_kwh = {"gpu": 0.0, "cpu": 0.0, "dram": 0.0}
         cost_range = 0.0
-        for ts, p, cp, dp, cnt_, wsec, cpu_wsec, dram_wsec in costs_repo.samples_1h_full_since(since, conn=_app.DB):
+        for ts, p, cp, dp, cnt_, wsec, cpu_wsec, dram_wsec in costs_repo.samples_1h_full_since(hour_since, win.until, conn=_app.DB):
             price = _app._price_at(ctx, ts)
             gpu_kwh = (wsec or 0) / 3_600_000.0
             cpu_kwh = (cpu_wsec or 0) / 3_600_000.0
@@ -245,14 +242,14 @@ def api_costs():
         # Each row now carries its OWN interval_sec, so accumulate wsec directly
         # instead of raw watts needing a later global multiply.
         acc = {}
-        for ts, kind, name, watts, interval_sec in costs_repo.power_proc_since(since, conn=_app.DB):
+        for ts, kind, name, watts, interval_sec in costs_repo.power_proc_since(since, win.until, conn=_app.DB):
             a = acc.setdefault((kind, name), [0.0, 0.0])
             wsec = watts * (interval_sec or _app.INTERVAL)
             if ctx["mode"] == "dual" and ctx["is_night"](ts):
                 a[1] += wsec
             else:
                 a[0] += wsec
-    hours = max(1e-9, (now - since) / 3600.0)
+    hours = max(1e-9, (win.end - since) / 3600.0)
     idle_w = ctx["idle_w"]
     labels = [int(r[0]) for r in comp]
     series = {"labels": labels,
@@ -271,7 +268,7 @@ def api_costs():
         energy = day_kwh + night_kwh
         cost = day_kwh * ctx["day"] + night_kwh * (ctx["night"] if ctx["night"] is not None else ctx["day"])
         # avg_w over the whole range: total watt-seconds back out over wall-clock
-        # seconds in [since, now] -- interval-correct, no per-tick averaging needed.
+        # seconds in the window -- interval-correct, no per-tick averaging needed.
         breakdown.append({"kind": kind, "name": name, "energy_kwh": round(energy, 4),
                           "cost": round(cost, 4),
                           "avg_w": round((day_wsec + night_wsec) / 3600.0 / max(1e-9, hours))})
@@ -294,13 +291,13 @@ def api_costs():
         # watt source are skipped — the fleet total only sums real numbers.
         for h in _app.list_hosts():
             try:
-                hm = _host_machine(_app, ctx, h["name"], since, now)
+                hm = _host_machine(_app, ctx, h["name"], hour_since, win.until, now)
                 if hm["measured"]:
                     machines.append(hm)
             except Exception as e:
                 print(f"fleet cost skip ({h.get('name')}):", e, flush=True)
     return jsonify({
-        "enabled": ctx["day"] > 0, "range": rng, "bucket_sec": bk, "currency": cur,
+        "enabled": ctx["day"] > 0, "range": win.range, "bucket_sec": bk, "currency": cur,
         "rapl_available": have_cpu,
         "tariff": {"mode": ctx["mode"], "price_day": ctx["day"], "price_night": ctx["night"],
                    "night_start": ctx["night_start"], "night_end": ctx["night_end"]},
@@ -547,17 +544,15 @@ def api_costs_entity():
     ctx = _app._cost_ctx()
     name = request.args.get("name", "")
     kind = request.args.get("kind", "")
-    rng = request.args.get("range", "7d")
-    span = _app.RANGES.get(rng, 604800)
-    now = int(time.time())
+    win = _app.time_window(request.args, "7d")
     with _app.LOCK:
-        since = (costs_repo.min_ts_power_proc(conn=_app.DB) or now) if span is None else now - span
-        bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
-        rows = costs_repo.power_proc_entity(name, since, bk, kind=kind, conn=_app.DB)
+        since = (costs_repo.min_ts_power_proc(conn=_app.DB) or win.end) if win.since is None else win.since
+        bk = _app.bucket_sec(since, win.end)
+        rows = costs_repo.power_proc_entity(name, since, bk, kind=kind, until=win.until, conn=_app.DB)
         # cumulative tariff-aware cost needs per-bucket price; classify by bucket start ts
         vram_peak = None
         if kind != "cpu":
-            vram_peak = costs_repo.max_vram_for_service(name, since, conn=_app.DB)
+            vram_peak = costs_repo.max_vram_for_service(name, since, win.until, conn=_app.DB)
     labels, watts, cost_cum, running, energy = [], [], [], 0.0, 0.0
     peak = 0.0
     # power_proc_entity now returns (bucket, wsec_sum, max_watts, avg_watts): the
@@ -573,7 +568,7 @@ def api_costs_entity():
         running += e * _app._price_at(ctx, int(b))
         cost_cum.append(round(running, 4))
     return jsonify({
-        "name": name, "kind": kind, "range": rng, "bucket_sec": bk, "currency": ctx["currency"],
+        "name": name, "kind": kind, "range": win.range, "bucket_sec": bk, "currency": ctx["currency"],
         "energy_kwh": round(energy, 4), "cost": round(running, 2),
         "avg_w": round(sum(watts) / len(watts)) if watts else 0, "peak_w": round(peak),
         "series": {"labels": labels, "watts": watts, "cost_cum": cost_cum},
