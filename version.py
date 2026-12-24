@@ -1,3 +1,3 @@
 """Canonical HomeLab Monitor application version."""
 
-VERSION = "0.40.8"
+VERSION = "0.41.0"

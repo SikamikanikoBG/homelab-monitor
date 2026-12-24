@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.41.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.41.0) — 2026-12-24 · **Exact chart dates, and a link to what you see**
 *Contributions in this release: [@tncraft2011-webdeveloper](https://github.com/tncraft2011-webdeveloper) (first PR). Thank you.*
 
 **Added**
