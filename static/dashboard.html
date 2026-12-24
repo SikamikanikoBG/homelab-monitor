@@ -4650,10 +4650,13 @@ function renderGpuCards(d){
 }
 let GPU_SEL_CARD = null;
 
-// The newest sample of a card that is still reporting, else null. A stopped
-// card's history ends on its last sample, so the last point alone isn't "now".
+// A card's live reading, or null when it or its host isn't reporting. Never the
+// last plotted point: that is a bucket up to hours wide, and a stopped card's
+// history simply ends on one.
 function gpuNow(d, card, metric){
-  const v = d.online && card.present ? (card.series[metric]||[]).at(-1) : null;
+  const n = d.online && card.now;
+  if(!n) return null;
+  const v = metric==='vram' ? n.mem_used : metric==='tflops' ? (n.compute||{}).fp32_now : n[metric];
   return Number.isFinite(v) ? v : null;
 }
 
@@ -4664,7 +4667,8 @@ function gpuChartSummary(id, title, datasets, format){
   canvas.setAttribute('aria-label', title);
   const lines = [];
   for(const series of datasets){
-    let peak = -Infinity;
+    // The live reading can be above every bucket average, and then it is the peak.
+    let peak = Number.isFinite(series.now) ? series.now : -Infinity;
     for(const v of series.data) if(Number.isFinite(v)) peak = Math.max(peak, v);
     if(!Number.isFinite(peak)) continue;
     let line = series.label + ': ' + I18N.t('col.peak','Peak') + ' ' + format(peak, series);
@@ -4749,11 +4753,7 @@ function renderGpuMetricChart(d){
 function renderGpuCombined(d){
   const labels = fmtLabels(d.labels);
   const vramNow = c=>{ const v = gpuNow(d, c, 'vram'); return v==null ? null : v/1024; };
-  // The plotted line is the hottest of every card in the bucket, stopped ones
-  // included, so its last point can't stand for the cards still running. A
-  // running card that skipped its newest sample could be the hottest: say nothing.
-  const tempsNow = (d.cards||[]).filter(c=>c.present && (c.series.temp_max||[]).some(Number.isFinite))
-    .map(c=>gpuNow(d, c, 'temp_max'));
+  const tempsNow = (d.cards||[]).map(c=>gpuNow(d, c, 'temp')).filter(v=>v!=null);
   const ds = (d.cards||[]).map((c,i)=>({
     label: `GPU ${c.idx} ${I18N.t('col.vram','VRAM')}`,
     data: (c.series.vram||[]).map(v=>v==null?null:v/1024),
@@ -4762,7 +4762,7 @@ function renderGpuCombined(d){
     fill:true, pointRadius:0, tension:.2, stack:'v', yAxisID:'y', borderWidth:1,
   }));
   ds.push({label: I18N.t('gpu.c_temp','Hottest card (°C)'),
-    data: d.combined.temp_max || [], now: tempsNow.length && !tempsNow.includes(null) ? Math.max(...tempsNow) : null,
+    data: d.combined.temp_max || [], now: tempsNow.length ? Math.max(...tempsNow) : null,
     borderColor: cv('--crit'), backgroundColor:'transparent',
     pointRadius:0, tension:.25, yAxisID:'y1', borderWidth:1.8, borderDash:[4,3], fill:false});
   const capGB = d.capacity_mb ? d.capacity_mb/1024 : null;

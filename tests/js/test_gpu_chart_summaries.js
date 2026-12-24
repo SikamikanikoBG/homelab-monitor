@@ -27,61 +27,67 @@ for (const name of ['gpuNow', 'gpuChartSummary', 'renderGpuMetricChart', 'render
   const start = html.indexOf('function ' + name + '(');
   vm.runInNewContext(html.slice(start, html.indexOf('\n}', start) + 2), ctx);
 }
-const d = {online: true, cards: [{idx: 2, present: true, series: {
-  temp: [null, -2, -5], util: [80, 0], vram: [2048, 1024], temp_max: [65, null],
+const line = (id, label) => nodes[id + '-summary'].textContent.split('. ').find(l => l.startsWith(label + ':'));
+const d = {online: true, cards: [{idx: 2, now: {temp: -5, util: 0, mem_used: 1024}, series: {
+  temp: [null, -2, -4], util: [80, 10], vram: [2048, 1536],
 }}], combined: {temp_max: [65, null]}};
 ctx.renderGpuMetricChart(d);
 assert.match(nodes.gpumetric['aria-label'], /Temp/);
-assert.match(nodes['gpumetric-summary'].textContent, /GPU 2.*Peak -2°.*Now -5°/);
+assert.equal(line('gpumetric', 'GPU 2'), 'GPU 2: Peak -2°, Now -5°');
 ctx.GPU_METRIC = 'util';
 ctx.renderGpuMetricChart(d);
 assert.match(nodes.gpumetric['aria-label'], /Util/);
-assert.match(nodes['gpumetric-summary'].textContent, /Peak 80%.*Now 0%/);
+assert.equal(line('gpumetric', 'GPU 2'), 'GPU 2: Peak 80%, Now 0%');
 ctx.renderGpuCombined(d);
 assert.match(nodes.gpucombined['aria-label'], /All cards combined/);
-const combined = nodes['gpucombined-summary'].textContent;
-assert.match(combined, /GPU 2 VRAM.*Peak 2.00 GB.*Now 1.00 GB/);
-assert.match(combined, /Hottest card.*Peak 65/);
-assert.doesNotMatch(combined, /Now 65/);
-// Every mix of two cards and a host. The second card is the hotter one, so a stopped
-// card's last sample would win if it were taken for a current one.
+assert.equal(line('gpucombined', 'GPU 2 VRAM'), 'GPU 2 VRAM: Peak 2.00 GB, Now 1.00 GB');
+assert.equal(line('gpucombined', 'Hottest card (°C)'), 'Hottest card (°C): Peak 65°C, Now -5°C');
+
+// "Now" is the live reading, never the last plotted point. Every mix of two cards
+// and a host: the second card's history is the hotter one and ends on a real sample.
 const states = {
-  running: {present: true, tail: true},
-  skipped: {present: true, tail: false},   // running, newest sample missing
-  stopped: {present: false, tail: true},   // history ends on its last sample
-  gone: {present: false, tail: false},     // history has gone on without it
+  running: {now: true},
+  warming: {now: true, over: 20},          // live reading above every bucket average
+  sensorless: {now: true, noTemp: true},   // reports, but has no temperature
+  stopped: {now: false},                   // history ends on its last sample
 };
-const line = (id, label) => nodes[id + '-summary'].textContent.split('. ').find(l => l.startsWith(label + ':'));
 ctx.GPU_METRIC = 'temp';
 for (const [a, first] of Object.entries(states)) for (const [b, second] of Object.entries(states)) {
   for (const online of [true, false]) {
     const where = `${a}, ${b}, online=${online}`;
-    const cards = [[first, 50], [second, 99]].map(([state, t], idx) => {
-      const end = v => [v, state.tail ? v : null];
-      return {idx, present: state.present, series: {temp: end(t), temp_max: end(t), vram: end(1024 * (idx + 1))}};
+    const want = [[first, 50, 30], [second, 99, 60]].map(([state, peak, cool]) => {
+      const live = state.over ? peak + state.over : cool;
+      const temp = online && state.now && !state.noTemp ? live : null;
+      return {state, peak: state.noTemp ? null : peak, live, temp, vram: online && state.now};
     });
-    const lasts = cards.map(c => c.series.temp_max[1]).filter(v => v != null);
-    const mix = {online, cards, combined: {temp_max: [99, lasts.length ? Math.max(...lasts) : null]}};
+    const cards = want.map((w, idx) => ({idx,
+      now: !w.state.now ? null : {mem_used: 512, ...(w.state.noTemp ? {} : {temp: w.live})},
+      series: {temp: [w.peak, w.peak], temp_max: [w.peak, w.peak], vram: [1024, 1024]}}));
+    const peaks = want.map(w => w.peak).filter(v => v != null);
+    const hottest = peaks.length ? Math.max(...peaks) : null;
+    const mix = {online, cards, combined: {temp_max: [hottest, hottest]}};
     ctx.renderGpuMetricChart(mix);
     ctx.renderGpuCombined(mix);
-    [[first, 50, '1.00'], [second, 99, '2.00']].forEach(([state, t, gb], idx) => {
-      const now = online && state.present && state.tail;
-      assert.equal(line('gpumetric', `GPU ${idx}`), `GPU ${idx}: Peak ${t}°` + (now ? `, Now ${t}°` : ''), where);
+    const text = (peak, now, unit) => `Peak ${Math.max(peak, now ?? peak)}${unit}` + (now == null ? '' : `, Now ${now}${unit}`);
+    want.forEach((w, idx) => {
+      assert.equal(line('gpumetric', `GPU ${idx}`), w.peak == null ? undefined : `GPU ${idx}: ${text(w.peak, w.temp, '°')}`, where);
       assert.equal(line('gpucombined', `GPU ${idx} VRAM`),
-        `GPU ${idx} VRAM: Peak ${gb} GB` + (now ? `, Now ${gb} GB` : ''), where);
+        `GPU ${idx} VRAM: Peak 1.00 GB` + (w.vram ? ', Now 0.50 GB' : ''), where);
     });
-    const on = [first, second].filter(s => s.present);
-    const known = online && on.length > 0 && on.every(s => s.tail);
-    assert.equal(line('gpucombined', 'Hottest card (°C)'),
-      'Hottest card (°C): Peak 99°C' + (known ? `, Now ${second.present ? 99 : 50}°C` : ''), where);
+    const temps = want.map(w => w.temp).filter(v => v != null);
+    assert.equal(line('gpucombined', 'Hottest card (°C)'), hottest == null ? undefined
+      : 'Hottest card (°C): ' + text(hottest, temps.length ? Math.max(...temps) : null, '°C'), where);
   }
 }
-// A running card that has never reported a temperature doesn't hide the others' reading.
-ctx.renderGpuCombined({online: true, combined: {temp_max: [50]}, cards: [
-  {idx: 0, present: true, series: {temp_max: [50], vram: [1024]}},
-  {idx: 1, present: true, series: {temp_max: [null], vram: [1024]}},
-]});
-assert.match(line('gpucombined', 'Hottest card (°C)'), /Now 50°C/);
+
+// Every metric the picker offers has a live reading behind it.
+const live = {util: 1, mem_used: 2, temp: 3, fan: 4, power: 5, mem_util: 6, clk_sm: 7, compute: {fp32_now: 8}};
+const metrics = html.slice(html.indexOf('const GPU_METRICS = {'), html.indexOf('\n};', html.indexOf('const GPU_METRICS = {')));
+const keys = [...metrics.matchAll(/key:'(\w+)'/g)].map(m => m[1]);
+assert.equal(keys.length, 8);
+for (const key of keys) assert.ok(ctx.gpuNow({online: true}, {now: live}, key) != null, key);
+assert.equal(ctx.gpuNow({online: true}, {now: {}}, 'tflops'), null);
+
 d.cards = [];
 d.combined.temp_max = [null];
 ctx.renderGpuMetricChart(d);
