@@ -80,6 +80,22 @@ for (const [a, first] of Object.entries(states)) for (const [b, second] of Objec
   }
 }
 
+// An exact window can lie in the past: today's hotter, fuller card must reach neither
+// its peak nor a "Now". The same data on a preset range has both.
+const past = {online: true, range: 'custom', combined: {temp_max: [45, 44]}, cards: [
+  {idx: 0, now: {temp: 81, mem_used: 7168}, series: {temp: [45, 44], vram: [1024, 512]}}]};
+for (const [range, temp, vram, hottest] of [
+  ['custom', 'Peak 45°', 'Peak 1.00 GB', 'Peak 45°C'],
+  ['24h', 'Peak 81°, Now 81°', 'Peak 7.00 GB, Now 7.00 GB', 'Peak 81°C, Now 81°C'],
+]) {
+  past.range = range;
+  ctx.renderGpuMetricChart(past);
+  ctx.renderGpuCombined(past);
+  assert.equal(line('gpumetric', 'GPU 0'), 'GPU 0: ' + temp, range);
+  assert.equal(line('gpucombined', 'GPU 0 VRAM'), 'GPU 0 VRAM: ' + vram, range);
+  assert.equal(line('gpucombined', 'Hottest card (°C)'), 'Hottest card (°C): ' + hottest, range);
+}
+
 // Every metric the picker offers has a live reading behind it.
 const live = {util: 1, mem_used: 2, temp: 3, fan: 4, power: 5, mem_util: 6, clk_sm: 7, compute: {fp32_now: 8}};
 const metrics = html.slice(html.indexOf('const GPU_METRICS = {'), html.indexOf('\n};', html.indexOf('const GPU_METRICS = {')));

@@ -4723,9 +4723,10 @@ let GPU_SEL_CARD = null;
 
 // A card's live reading, or null when it or its host isn't reporting. Never the
 // last plotted point: that is a bucket up to hours wide, and a stopped card's
-// history simply ends on one.
+// history simply ends on one. An exact window (range "custom") has none either:
+// it may have ended days ago, and card.now is today's.
 function gpuNow(d, card, metric){
-  const n = d.online && card.now;
+  const n = d.range!=='custom' && d.online && card.now;
   if(!n) return null;
   const v = metric==='vram' ? n.mem_used : metric==='tflops' ? (n.compute||{}).fp32_now : n[metric];
   return Number.isFinite(v) ? v : null;
