@@ -7,11 +7,13 @@ release notes.
 
 ## [Unreleased] — `next`
 
+*Contributions in this release: [@tncraft2011-webdeveloper](https://github.com/tncraft2011-webdeveloper) (first PR). Thank you.*
+
 **Added**
-- **Exact from/to dates on every ranged chart, and a link to what you see** ([#335](https://github.com/SikamikanikoBG/homelab-monitor/issues/335)). **Custom** next to the range buttons takes a start and an end, and the address bar carries the tab, host and range (`#gpu?host=lab1&from=…&to=…`), so a copied link opens the same chart. A label says how much time one point covers. The range endpoints accept `since` and `until` (epoch seconds) alongside `range`.
+- **Exact from/to dates on every ranged chart, and a link to what you see** ([#335](https://github.com/SikamikanikoBG/homelab-monitor/issues/335)). **Custom** next to the range buttons takes a start and an end, and the address bar carries the tab, host and range (`#gpu?host=lab1&from=…&to=…`), so a copied link opens the same chart. A label says how much time one point covers. The range endpoints accept `since` and `until` (epoch seconds) alongside `range` (#409, thanks [@tncraft2011-webdeveloper](https://github.com/tncraft2011-webdeveloper)).
 
 **Fixed**
-- **Hub charts reach past the raw samples.** Ranges older than the raw retention came back empty or cut short although the hourly history was kept; they are now drawn from it, one point per hour.
+- **Hub charts reach past the raw samples.** Ranges older than the raw retention came back empty or cut short although the hourly history was kept; they are now drawn from it, one point per hour (#409).
 
 ## [0.40.8](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.40.8) — 2026-12-23 · **A slow dashboard doesn't lock out MCP clients**
 *Contributions in this release: [@therajchhetri](https://github.com/therajchhetri) (first PR). Thank you.*
