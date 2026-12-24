@@ -4662,7 +4662,8 @@ function gpuChartSummary(id, title, datasets, format){
     if(!Number.isFinite(peak)) continue;
     const last = series.data[series.data.length-1];
     let line = series.label + ': ' + I18N.t('col.peak','Peak') + ' ' + format(peak, series);
-    if(Number.isFinite(last)) line += ', ' + I18N.t('col.now','Now') + ' ' + format(last, series);
+    // A stopped card's history ends on its last sample, with no trailing null.
+    if(series.live && Number.isFinite(last)) line += ', ' + I18N.t('col.now','Now') + ' ' + format(last, series);
     lines.push(line);
   }
   summary.textContent = lines.join('. ') || I18N.t('common.no_data','No data yet.');
@@ -4682,6 +4683,7 @@ function renderGpuMetricChart(d){
     return {
       label: `GPU ${c.idx}`,
       data: c.series[GPU_METRIC] || [],
+      live: !!(d.online && c.present),
       borderColor: gpuCardColor(i) + (on ? '' : '55'),
       backgroundColor: gpuCardColor(i)+'22',
       pointRadius: 0, tension: .25, spanGaps: false,
@@ -4744,11 +4746,12 @@ function renderGpuCombined(d){
   const ds = (d.cards||[]).map((c,i)=>({
     label: `GPU ${c.idx} ${I18N.t('col.vram','VRAM')}`,
     data: (c.series.vram||[]).map(v=>v==null?null:v/1024),
+    live: !!(d.online && c.present),
     backgroundColor: gpuCardColor(i)+'cc', borderColor: gpuCardColor(i),
     fill:true, pointRadius:0, tension:.2, stack:'v', yAxisID:'y', borderWidth:1,
   }));
   ds.push({label: I18N.t('gpu.c_temp','Hottest card (°C)'),
-    data: d.combined.temp_max || [], borderColor: cv('--crit'), backgroundColor:'transparent',
+    data: d.combined.temp_max || [], live: !!(d.online && (d.cards||[]).some(c=>c.present)), borderColor: cv('--crit'), backgroundColor:'transparent',
     pointRadius:0, tension:.25, yAxisID:'y1', borderWidth:1.8, borderDash:[4,3], fill:false});
   const capGB = d.capacity_mb ? d.capacity_mb/1024 : null;
   const capLine = capGB ? {
