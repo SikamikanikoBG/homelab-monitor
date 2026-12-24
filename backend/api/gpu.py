@@ -19,16 +19,14 @@ def api_sessions():
         price = float(s.get("kwh_price") or 0)
     except (TypeError, ValueError):
         price = 0.0
-    rng = request.args.get("range", "7d")
-    span = _app.RANGES.get(rng, 604800)
-    now = int(time.time())
+    win = _app.time_window(request.args, "7d")
     with _app.LOCK:
-        since = (samples_repo.min_ts(conn=_app.DB) or now) if span is None else now - span
-        rows = samples_repo.sessions_since(since, conn=_app.DB)
+        since = (samples_repo.min_ts(conn=_app.DB) or win.end) if win.since is None else win.since
+        rows = samples_repo.sessions_since(since, win.until, conn=_app.DB)
     sessions = _app._gpu_sessions(rows, _app.INTERVAL, price=price)[:50]
     tot_energy = round(sum(x["energy_kwh"] for x in sessions), 3)
     return jsonify({
-        "range": rng, "currency": s.get("currency") or "$",
+        "range": win.range, "currency": s.get("currency") or "$",
         "price": price, "kwh_price": price,
         "active_pct": _app._ACTIVE_UTIL,
         "sessions": sessions,
@@ -103,14 +101,10 @@ def api_models_hof():
     time and may add up past 100%: several models can sit in VRAM at once.
     total_loaded_sec covers every model; shown_loaded_sec only the returned top
     20, which is what the list is capped to."""
-    rng = request.args.get("range", "30d")
-    if rng not in _app.RANGES:
-        rng = "30d"                 # unknown range: echo the key actually used
-    span = _app.RANGES[rng]
-    now = int(time.time())
+    win = _app.time_window(request.args, "30d")
     with _app.LOCK:
-        since = (system_repo.min_ts_models(conn=_app.DB) or now) if span is None else now - span
-        rows = system_repo.query_model_hof(since, _app.INTERVAL, conn=_app.DB)
+        since = (system_repo.min_ts_models(conn=_app.DB) or win.end) if win.since is None else win.since
+        rows = system_repo.query_model_hof(since, _app.INTERVAL, win.until, conn=_app.DB)
     models = [{"model": m, "server": s,
                "loaded_for_sec": int(sec or 0),
                "peak_vram_mb": round(pk or 0),
@@ -123,7 +117,7 @@ def api_models_hof():
     shown = models[:20]
     # model_count is the *untruncated* total so the caption can say "N of M"
     # instead of pairing a capped list length with an all-models duration.
-    return jsonify({"range": rng, "total_loaded_sec": total,
+    return jsonify({"range": win.range, "total_loaded_sec": total,
                     "shown_loaded_sec": sum(x["loaded_for_sec"] for x in shown),
                     "model_count": len(models), "models": shown})
 

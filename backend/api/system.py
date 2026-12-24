@@ -98,12 +98,15 @@ def api_stream():
 @bp.route("/api/data")
 def api_data():
     import app as _app
-    rng = request.args.get("range", "6h")
-    span = _app.RANGES.get(rng, 21600); now = int(time.time())
+    win = _app.time_window(request.args, "6h")
+    until = win.until
     with _app.LOCK:
-        since = (system_repo.min_ts_samples(conn=_app.DB) or now) if span is None else now - span
-        bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
-        tot = system_repo.query_samples_bucketed(bk, since, conn=_app.DB)
+        since = (system_repo.min_ts_samples(conn=_app.DB) or win.end) if win.since is None else win.since
+        hourly = system_repo.use_rollup(since, conn=_app.DB)
+        if hourly and win.hour_since is not None:
+            since = win.hour_since
+        bk = _app.bucket_sec(since, win.end, hourly)
+        tot = system_repo.query_samples_bucketed(bk, since, until, hourly, conn=_app.DB)
         labels = [int(r[0]) for r in tot]
         idx = {b: i for i, b in enumerate(labels)}
         total = {"util": [round(r[1] or 0) for r in tot], "mem": [round(r[2] or 0) for r in tot],
@@ -112,7 +115,7 @@ def api_data():
                  "ram_used": [round(r[7] or 0) for r in tot], "ram_total": [round(r[8] or 0) for r in tot],
                  "load1": [round(r[9] or 0, 2) for r in tot], "ctemp": [round(r[10] or 0) for r in tot]}
         services = {}
-        for b, svc, mem in system_repo.query_proc_bucketed(bk, since, conn=_app.DB):
+        for b, svc, mem in system_repo.query_proc_bucketed(bk, since, until, conn=_app.DB):
             i = idx.get(int(b))
             if i is not None:
                 services.setdefault(svc, [0] * len(labels))[i] = round(mem or 0)
@@ -120,7 +123,7 @@ def api_data():
         # Per-device disk-I/O trend, same bucketing/labels as everything else on this
         # endpoint — feeds the Disk I/O tab's per-device sparklines.
         disk_io = {}
-        for b, dev, r, w, u in system_repo.query_disk_io_bucketed(bk, since, conn=_app.DB):
+        for b, dev, r, w, u in system_repo.query_disk_io_bucketed(bk, since, until, conn=_app.DB):
             i = idx.get(int(b))
             if i is None:
                 continue
@@ -130,17 +133,17 @@ def api_data():
             d["read_mb_s"][i]  = round(r or 0, 1)
             d["write_mb_s"][i] = round(w or 0, 1)
             d["util_pct"][i]   = round(u or 0, 1)
-        ticks = system_repo.count_samples_since(since, conn=_app.DB)
+        ticks = system_repo.count_samples_since(since, until, conn=_app.DB)
         summary = sorted(({"service": s, "peak": round(pk), "avg": round(av), "present": round(100 * cnt / ticks)}
-                          for s, pk, av, cnt in system_repo.query_proc_summary(since, conn=_app.DB)),
+                          for s, pk, av, cnt in system_repo.query_proc_summary(since, until, conn=_app.DB)),
                          key=lambda x: -x["peak"])
         # Load sessions ("runs") + RAM-spill split + per-model caller attribution —
         # all additive fields on the same model_summary rows the tab already draws.
         _run_gap = max(3 * _app.INTERVAL, 90)
         runs_by = {(s, m): (n or 0, sp or 0)
-                   for s, m, n, sp, _pr in system_repo.query_model_runs(since, _run_gap, conn=_app.DB)}
+                   for s, m, n, sp, _pr in system_repo.query_model_runs(since, _run_gap, until, conn=_app.DB)}
         used_by = {}
-        for s, m, caller, n in system_repo.query_model_callers(since, conn=_app.DB):
+        for s, m, caller, n in system_repo.query_model_callers(since, until, conn=_app.DB):
             used_by.setdefault((s, m), []).append(
                 {"caller": caller, "seconds": int((n or 0) * _app.INTERVAL)})
         for v in used_by.values():
@@ -150,13 +153,13 @@ def api_data():
                                  "runs": runs_by.get((s, m), (0, 0))[0],
                                  "runs_spilled": runs_by.get((s, m), (0, 0))[1],
                                  "used_by": used_by.get((s, m), [])[:4]}
-                                for s, m, pk, av, pram in system_repo.query_model_summary(since, conn=_app.DB)),
+                                for s, m, pk, av, pram in system_repo.query_model_summary(since, until, conn=_app.DB)),
                                key=lambda x: -x["peak"])
         callers = sorted(({"caller": c, "server": s, "seconds": int((tot or 0) * _app.INTERVAL), "samples": n}
-                          for c, s, tot, n in system_repo.query_edges_summary(since, conn=_app.DB)),
+                          for c, s, tot, n in system_repo.query_edges_summary(since, until, conn=_app.DB)),
                          key=lambda x: -x["seconds"])
         evs = [{"ts": t, "service": s, "kind": k, "detail": d}
-               for t, s, k, d in system_repo.query_events_range(since, conn=_app.DB)]
+               for t, s, k, d in system_repo.query_events_range(since, until, conn=_app.DB)]
         # OOM events alone feed memory-blame analysis; the public event list
         # below must retain every persisted event kind for MCP and dashboard clients.
         oom_evs = [e for e in evs if e["kind"] == "oom"]
@@ -204,7 +207,7 @@ def api_data():
     except Exception as e:
         print("uptime overview error:", e, flush=True)
         up_summary = {"total": 0, "up": 0, "down": 0, "unknown": 0, "worst_down": None}
-    return jsonify({"version": _app.VERSION, "range": rng, "bucket_sec": bk, "labels": labels, "total": total,
+    return jsonify({"version": _app.VERSION, "range": win.range, "bucket_sec": bk, "labels": labels, "total": total,
                     "services": services, "other": other, "summary": summary, "model_summary": model_summary,
                     "callers": callers, "events": evs, "insights": insights, "pressure_free_mb": _app.PRESSURE_MB,
                     "uptime_summary": up_summary, "disk_io": disk_io,
@@ -217,13 +220,14 @@ def api_network():
     """Host NIC throughput + per-container top talkers over a range (#30). Rates
     are derived from the cumulative byte counters in net_samples, so a missed
     sample or a counter reset (reboot) never invents a spike."""
-    rng = request.args.get("range", "1h")
-    span = _app.RANGES.get(rng, 3600)
+    win = _app.time_window(request.args, "1h")
     now = int(time.time())
     with _app.LOCK:
-        since = (system_repo.min_ts_net_samples(conn=_app.DB) or now) if span is None else now - span
-        rows = system_repo.query_net_samples(since, conn=_app.DB)
-    bk = max(_app.INTERVAL, round(max(1, now - since) / _app.MAX_POINTS))
+        since = (system_repo.min_ts_net_samples(conn=_app.DB) or win.end) if win.since is None else win.since
+        rows = system_repo.query_net_samples(since, win.until, conn=_app.DB)
+        # "Download now" stays about now when the charted window ended earlier.
+        live = system_repo.query_net_samples(now - 3 * _app.INTERVAL, conn=_app.DB) if win.end < now else None
+    bk = _app.bucket_sec(since, win.end)
     series = {}
     for ts, iface, bi, bo in rows:
         series.setdefault(iface, []).append((ts, bi, bo))
@@ -263,7 +267,17 @@ def api_network():
 
     cur_in  = sum(s["in"][-1] for s in ifaces_out) if labels else 0
     cur_out = sum(s["out"][-1] for s in ifaces_out) if labels else 0
-    return jsonify({"range": rng, "bucket_sec": bk, "labels": labels,
+    if live is not None:
+        latest = {}
+        for ts, iface, bi, bo in live:
+            if not iface.startswith("@") and not _app._HOST_NIC_SKIP.match(iface):
+                latest.setdefault(iface, []).append((ts, bi, bo))
+        cur_in = cur_out = 0
+        for samples in latest.values():
+            ain, aout = rate_buckets(samples[-2:])
+            cur_in  += round(sum(s for s, _ in ain.values()))
+            cur_out += round(sum(s for s, _ in aout.values()))
+    return jsonify({"range": win.range, "bucket_sec": bk, "labels": labels,
                     "ifaces": ifaces_out, "talkers": talkers[:10],
                     "current": {"in": cur_in, "out": cur_out}})
 

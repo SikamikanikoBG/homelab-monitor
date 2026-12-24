@@ -24,6 +24,9 @@ from backend.db.repos.schema import open_db_connection as _open_db_connection
 # looping back into this same module before it has finished defining `bp`.
 DB_PATH = os.environ.get("DB_PATH", "/data/gpu.db")
 
+# Upper bound for a repo query whose window is still open ("until now").
+NO_END = 1 << 62
+
 _local = threading.local()
 
 
