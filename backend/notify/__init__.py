@@ -574,6 +574,52 @@ def notify_remote_disks(s, rules, disk_thr):
                 _app._clear(key)
 
 
+def notify_ram(s, rules):
+    """RAM at or above the user's limit, on the hub and every online remote.
+    Off until a limit is set. Keyed ram:<host>, with "local" for the hub, like
+    the per-card GPU alerts. It has to last ram_sustain_s, so a short spike
+    stays quiet, and it clears 3 points below the limit, as per-card VRAM does."""
+    import app as _app
+    now = int(time.time())
+    lim = _gpu_setting_int(s, "ram_alert_pct", 0)
+    need = _gpu_setting_int(s, "ram_sustain_s", 300)
+    hosts = [("local", _app.LATEST.get("host") or {}, True)]
+    with _app.HOST_DATA_LOCK:
+        items = list(_app.HOST_DATA.items())
+    for name, entry in items:
+        if "data" in entry:
+            hosts.append((name, entry["data"].get("host") or {}, _app._host_is_online(entry)))
+    for host, h, online in hosts:
+        key = f"ram:{host}"
+        if not lim:
+            _sustained(key, False, need, now)
+            _app._clear(key)          # switched off: a later limit starts fresh
+            continue
+        total, used = h.get("ram_total") or 0, h.get("ram_used") or 0
+        if not online or not total:
+            # No current reading, so nothing to alert on and no proof it
+            # recovered. The clock restarts when readings come back.
+            _sustained(key, False, need, now)
+            continue
+        pct = used / total * 100
+        if _sustained(key, pct >= lim, need, now):
+            level = "critical" if pct >= 95 else "warning"
+            where = "" if host == "local" else f"{host}: "
+            _app._emit(s, key, level,
+                       f"{'🔴' if level == 'critical' else '🟠'} {where}RAM at {round(pct)}%",
+                       f"{used / 1024:.1f} GB / {total / 1024:.1f} GB used ({round(pct)}%). "
+                       f"Your limit is {lim}%.", rules=rules)
+        elif pct < lim - 3:
+            _app._clear(key)
+
+
+def _vram_free_limit(s):
+    """Free MB below which a host's pooled VRAM counts as under pressure for
+    alerting: the saved setting, else PRESSURE_FREE_MB. 0 never fires."""
+    import app as _app
+    return _gpu_setting_int(s, "gpu_vram_free_alert_mb", _app.PRESSURE_MB)
+
+
 def notify_remote_vram(s, rules):
     """VRAM-pressure alerts for every registered remote — mirrors the hub
     block, keyed gpu:vram_pressure:<host> (suffix, since there is no
@@ -599,7 +645,7 @@ def notify_remote_vram(s, rules):
             _app._clear(key)
             continue
         free = mem_total - mem_used
-        if free < _app.PRESSURE_MB:
+        if free < _vram_free_limit(s):
             _app._emit(s, key, "warning", f"🟠 {host}: GPU VRAM pressure",
                   f"Only {round(free)} MB free of {round(mem_total)} MB "
                   f"({round(100*mem_used/mem_total)}% used).", rules=rules)
@@ -663,7 +709,7 @@ def notify_scan():
     if mem_total:
         free = mem_total - mem_used
         key  = "gpu:vram_pressure"
-        if free < _app.PRESSURE_MB:
+        if free < _vram_free_limit(s):
             _app._emit(s, key, "warning", "🟠 GPU VRAM pressure",
                   f"Only {round(free)} MB free of {round(mem_total)} MB "
                   f"({round(100*mem_used/mem_total)}% used).", rules=rules)
@@ -707,6 +753,12 @@ def notify_scan():
         notify_remote_disks(s, rules, disk_thr)
     except Exception as e:
         print("notify_scan remote disk error:", e, flush=True)
+
+    # ── RAM at or above the user's limit, hub and remotes ────────────────────
+    try:
+        notify_ram(s, rules)
+    except Exception as e:
+        print("notify_scan ram error:", e, flush=True)
 
     # ── GPU OOM events from the _app.DB (each event_ts notified at most once) ─────
     try:

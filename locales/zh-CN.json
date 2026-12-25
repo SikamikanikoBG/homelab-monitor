@@ -47,7 +47,7 @@
       "agent.ch.webhook",
       "login.title"
     ],
-    "coverage": 0.971
+    "coverage": 0.9711
   },
   "nav.group.monitoring": "监控",
   "nav.group.ai": "AI",
@@ -214,6 +214,8 @@
   "set.webhook_cap": "以 JSON 形式 POST <code>{level, title, detail, host}</code> — 适用于 Teams、Gotify、n8n…",
   "set.min_severity": "最低级别",
   "set.disk_threshold": "磁盘告警阈值 (%)",
+  "set.ram_threshold": "内存告警阈值 (%)",
+  "set.ram_threshold_cap": "已用百分比，适用于本机和所有主机。留空则不发送内存告警。",
   "set.country_label": "不清楚电价？选择你的国家",
   "set.tariff": "计价方式",
   "set.price_kwh": "电价（每 kWh）",
@@ -649,7 +651,7 @@
   "alerts.enabled_label": "<b>启用告警</b> — 在下方填好某个渠道后即可打开通知器。",
   "alerts.ntfy_cap": "主题为必填；服务器默认为 <code>https://ntfy.sh</code>。自建 ntfy 同样可用。",
   "alerts.telegram_cap": "需与机器人令牌一起使用。先给你的机器人发一条消息，然后从 <code>getUpdates</code> 中读取 <code>chat.id</code>。",
-  "alerts.triggers": "触发条件：容器不健康/非零退出/死亡、systemd 单元失败、GPU VRAM 压力（剩余 &lt; <code>PRESSURE_FREE_MB</code>）、GPU OOM 事件，以及磁盘超过上方阈值。",
+  "alerts.triggers": "触发条件：容器不健康/非零退出/死亡、systemd 单元失败、GPU VRAM 压力（剩余显存低于上方限值）、GPU OOM 事件，以及磁盘或内存超过上方阈值。",
   "costset.intro": "设置你的电价，仪表盘即可在 <b>💰 费用</b> 页面把功耗换算成金额。不清楚电价？选择你的国家以获得典型且可编辑的估算。",
   "costset.elec_cost": "💰 电费",
   "intg.intro": "从 Jupyter、Colab 或 Kaggle 推送运行/会话数据（或镜像 MLflow）— 每次运行返回时会附带该时段内整机 GPU 的能耗，而非针对单次运行的测量值——GPU 无法按进程计量。写入需要 API 密钥；仪表盘读取在你的局域网内开放。",
@@ -892,6 +894,8 @@
   "set.gpu_temp_sustain": "…持续时长（秒）",
   "set.gpu_throttle_sustain": "降频持续时长（秒）",
   "set.gpu_vram": "单卡显存告警（%）",
+  "set.gpu_vram_free": "每台主机剩余显存告警（MB）",
+  "set.gpu_vram_free_cap": "当一台主机所有显卡的剩余显存合计低于此值时告警。留空则使用 PRESSURE_FREE_MB 的值，0 表示不告警。",
   "set.gpu_overrides": "按主机覆盖温度阈值",
   "set.gpu_overrides_cap": "JSON，主机名到 °C。采用人为调低功耗上限的机器本来就更热 — 为它单独设置阈值，而不是放宽整个集群。",
   "set.gpu_fanstall": "当温热显卡的风扇读数为 0% 时告警",

@@ -4593,6 +4593,9 @@ SETTING_DEFAULTS = {
     "webhook_url":         "",
     "alert_min_level":     "warning",  # "warning" or "critical"
     "disk_alert_pct":      "90",       # disk usage % that trips an alert
+    # RAM is off until someone picks a limit: a busy box can sit at 90% by design.
+    "ram_alert_pct":       "",         # blank = off; RAM usage % that trips an alert
+    "ram_sustain_s":       "300",      # ...only after this many seconds at or above it
     # ── GPU thermal / throttle alerting (the GPU cockpit) ─────────────────────
     # Every threshold is paired with a SUSTAIN window, because the whole
     # difference between a useful GPU alert and a noisy one is duration: a card
@@ -4603,6 +4606,7 @@ SETTING_DEFAULTS = {
     "gpu_throttle_sustain_s": "120",   # thermal throttling sustained this long
     "gpu_vram_alert_pct":    "95",     # per-card VRAM %
     "gpu_vram_sustain_s":    "300",
+    "gpu_vram_free_alert_mb": "",      # free MB for the VRAM pressure alert; blank = PRESSURE_FREE_MB, 0 = off
     "gpu_fanstall_alerts":   "1",      # fan reading 0% on a warm card that HAS a fan
     "gpu_missing_alerts":    "1",      # a card that was reporting stops reporting
     "gpu_idle_watts":        "",       # blank = off; W drawn while idle before warning
@@ -4805,6 +4809,28 @@ def _validate_retention_settings(updates):
         return "Retention days must be a whole number."
     if days < 1 or days > 3650:
         return "Retention days must be between 1 and 3650."
+    return None
+
+def _validate_alert_limit_settings(updates):
+    """Return an error string if a disk, RAM or free-VRAM alert limit is invalid,
+    else None. Rejected on save because the alert scan falls back to the default
+    for a value it can't read, so a typo would look like a limit that is in force.
+    Blank is allowed: the default for disk and free VRAM, off for RAM."""
+    for key, lo, hi, what in (("disk_alert_pct", 0, 100, "Disk alert threshold"),
+                              ("ram_alert_pct", 10, 100, "RAM alert threshold"),
+                              ("ram_sustain_s", 0, 3600, "RAM sustain"),
+                              ("gpu_vram_free_alert_mb", 0, 1048576, "Free VRAM alert")):
+        if updates.get(key) is None:
+            continue
+        val = str(updates[key]).strip()      # an API client may send a JSON number
+        if not val:
+            continue
+        try:
+            n = int(val)
+        except ValueError:
+            return f"{what} must be a whole number."
+        if not (lo <= n <= hi):
+            return f"{what} must be between {lo} and {hi}."
     return None
 
 def _validate_gpu_alert_settings(updates):
