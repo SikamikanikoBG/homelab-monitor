@@ -1834,11 +1834,11 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
 </form>
 <span class="rangeres" id="rangeres" hidden></span>
 <span class="ctrl-spring"></span>
-<button class="sharebtn" id="dispbtn" type="button" data-i18n-attr="title:dp.button_title" title="Full-screen wall display — fits the screen, no scrolling. Esc to leave.">
+<button class="sharebtn" id="dispbtn" type="button" data-i18n-attr="title:dp.button_title;aria-label:dp.button" aria-label="Display" title="Full-screen wall display — fits the screen, no scrolling. Esc to leave.">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
   <span data-i18n="dp.button">Display</span></button>
 <div class="sharewrap" id="sharewrap">
-  <button class="sharebtn" id="sharebtn" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-attr="title:share.button_title" title="Snapshot or share this view">
+  <button class="sharebtn" id="sharebtn" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-attr="title:share.button_title;aria-label:share.button" aria-label="Share" title="Snapshot or share this view">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.3 1.1l-6.8-3.9a3 3 0 0 0 0-2.4l6.8-3.9A3 3 0 1 0 15 4l-.1.5-6.8 3.9a3 3 0 1 0 0 5.2l6.8 3.9.1.5A3 3 0 1 0 18 16z"/></svg>
     <span data-i18n="share.button">Share</span><span class="caret">▾</span>
   </button>
@@ -10622,7 +10622,7 @@ function gsMarkup(){
     + `<svg class="gs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`
     + `<input id="gs-in" type="search" autocomplete="off" spellcheck="false" placeholder="${I18N.t('search.placeholder','Search containers, services, hosts…')}" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder" aria-label="${I18N.t('search.placeholder','Search containers, services, hosts…')}">`
     + `<span class="gs-count" id="gs-count"></span><kbd>/</kbd>`
-    + `<button type="button" class="gs-x" id="gs-x" title="${I18N.t('search.clear','Clear')}" data-i18n-attr="title:search.clear">×</button>`
+    + `<button type="button" class="gs-x" id="gs-x" aria-label="${I18N.t('search.clear','Clear')}" title="${I18N.t('search.clear','Clear')}" data-i18n-attr="title:search.clear;aria-label:search.clear">×</button>`
     + `</div><div class="gs-pop" id="gs-pop" hidden role="listbox"></div></div>`;
 }
 // Everything searchable, rebuilt per keystroke from the payloads already in
