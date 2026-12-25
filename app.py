@@ -4812,12 +4812,11 @@ def _validate_retention_settings(updates):
     return None
 
 def _validate_alert_limit_settings(updates):
-    """Return an error string if a disk, RAM or free-VRAM alert limit is invalid,
-    else None. Rejected on save because the alert scan falls back to the default
-    for a value it can't read, so a typo would look like a limit that is in force.
-    Blank is allowed: the default for disk and free VRAM, off for RAM."""
-    for key, lo, hi, what in (("disk_alert_pct", 0, 100, "Disk alert threshold"),
-                              ("ram_alert_pct", 10, 100, "RAM alert threshold"),
+    """Return an error string if a RAM or free-VRAM alert limit is invalid, else
+    None. Rejected on save because the alert scan falls back to the default for a
+    value it can't read, so a typo would look like a limit that is in force.
+    Blank is allowed: RAM off, PRESSURE_FREE_MB for free VRAM."""
+    for key, lo, hi, what in (("ram_alert_pct", 10, 100, "RAM alert threshold"),
                               ("ram_sustain_s", 0, 3600, "RAM sustain"),
                               ("gpu_vram_free_alert_mb", 0, 1048576, "Free VRAM alert")):
         if updates.get(key) is None:

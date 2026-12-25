@@ -139,7 +139,7 @@ class TestFreeVramLimit(_LimitCase):
 
 
 class TestSavingLimits(unittest.TestCase):
-    KEYS = ("disk_alert_pct", "ram_alert_pct", "ram_sustain_s", "gpu_vram_free_alert_mb")
+    KEYS = ("ram_alert_pct", "ram_sustain_s", "gpu_vram_free_alert_mb")
 
     def setUp(self):
         import app
@@ -157,23 +157,21 @@ class TestSavingLimits(unittest.TestCase):
         return self.client.post("/api/settings", json=body)
 
     def test_unusable_values_are_refused_and_not_saved(self):
-        self.post(disk_alert_pct="90", ram_alert_pct="80")
-        for body in ({"disk_alert_pct": "ninety"}, {"disk_alert_pct": "101"}, {"disk_alert_pct": "-1"},
-                     {"ram_alert_pct": "85.5"}, {"ram_alert_pct": "0"}, {"ram_alert_pct": "101"},
+        self.post(ram_alert_pct="80")
+        for body in ({"ram_alert_pct": "ninety"}, {"ram_alert_pct": "85.5"}, {"ram_alert_pct": "0"}, {"ram_alert_pct": "101"},
                      {"ram_alert_pct": True}, {"ram_alert_pct": [80]}, {"ram_sustain_s": "-5"},
                      {"ram_sustain_s": "3601"}, {"gpu_vram_free_alert_mb": "2 GB"},
                      {"gpu_vram_free_alert_mb": "-1"}):
             r = self.post(**body)
             self.assertEqual(r.status_code, 400, body)
             self.assertIn("must be", r.get_json()["error"])
-        s = self.app.get_settings()
-        self.assertEqual((s["disk_alert_pct"], s["ram_alert_pct"]), ("90", "80"))
+        self.assertEqual(self.app.get_settings()["ram_alert_pct"], "80")
 
     def test_usable_values_are_saved(self):
-        for body in ({"disk_alert_pct": "85", "ram_alert_pct": "100", "gpu_vram_free_alert_mb": "0"},
-                     {"disk_alert_pct": 70, "ram_alert_pct": 10},      # JSON numbers
-                     {"disk_alert_pct": "", "ram_alert_pct": "", "gpu_vram_free_alert_mb": ""},
-                     {"disk_alert_pct": None, "ram_alert_pct": None}):
+        for body in ({"ram_alert_pct": "100", "ram_sustain_s": "0", "gpu_vram_free_alert_mb": "0"},
+                     {"ram_alert_pct": 10, "gpu_vram_free_alert_mb": 512},      # JSON numbers
+                     {"ram_alert_pct": "", "gpu_vram_free_alert_mb": ""},
+                     {"ram_alert_pct": None}):
             self.assertEqual(self.post(**body).status_code, 200, body)
             s = self.app.get_settings()
             self.assertEqual({k: s[k] for k in body}, {k: "" if v is None else str(v) for k, v in body.items()})
