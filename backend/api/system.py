@@ -428,24 +428,29 @@ def api_health():
     import app as _app
     """Current state of the status monitors (Docker + systemd) plus a light GPU/host
     snapshot. Cheap and _app.DB-free, so the dashboard can poll it often."""
-    gpu_avail = _app.LATEST.get("gpu_avail")
-    now = {"gpu": {"util": _app.LATEST["util"], "mem_used": _app.LATEST["mem_used"],
-                   "mem_total": (_app.LATEST["mem_total"] or 24576) if gpu_avail else 0,
-                   "power": _app.LATEST["power"], "temp": _app.LATEST["temp"],
+    # Until the first scan after a restart these are the last known values, and
+    # `stale` says so (#322). Live from then on.
+    latest_stale = _app.last_readings.latest_is_stale()
+    stale = _app.last_readings.local_is_stale()
+    latest, health = _app.last_readings.latest(), _app.last_readings.health()
+    gpu_avail = latest.get("gpu_avail")
+    now = {"gpu": {"util": latest["util"], "mem_used": latest["mem_used"],
+                   "mem_total": (latest["mem_total"] or 24576) if gpu_avail else 0,
+                   "power": latest["power"], "temp": latest["temp"],
                    "available": bool(gpu_avail),
-                   "gpus": _app.LATEST.get("gpus") or [],    # per-card detail (issue #95)
-                   "extra": _app.LATEST.get("gpu_extra") or {},  # mem-bw/clocks/throttle (telemetry)
+                   "gpus": latest.get("gpus") or [],    # per-card detail (issue #95)
+                   "extra": latest.get("gpu_extra") or {},  # mem-bw/clocks/throttle (telemetry)
                    # None while the cards are there. When the hub HAD cards and
                    # its nvidia-smi stopped answering, this carries the tool's
                    # own error — and the UI must keep the GPU tab reachable so
                    # the loss is visible, rather than hiding the tab as "no GPU".
-                   "telemetry": _app.gpu_telemetry("local", _app.LATEST)},
-           "host": _app.enrich_os_upgrade(_app.LATEST["host"])}
-    docker  = _app.HEALTH["docker"]  or {"available": False, "reason": "warming up…",
+                   "telemetry": None if latest_stale else _app.gpu_telemetry("local", _app.LATEST)},
+           "host": _app.enrich_os_upgrade(latest["host"])}
+    docker  = health["docker"]  or {"available": False, "reason": "warming up…",
                                     "containers": [], "summary": {"total": 0, "running": 0, "problems": 0}}
-    systemd = _app.HEALTH["systemd"] or {"available": False, "reason": "warming up…",
+    systemd = health["systemd"] or {"available": False, "reason": "warming up…",
                                     "services": [], "summary": {}}
-    update  = dict(_app.HEALTH["update"] or {"available": False, "current": _app.VERSION})
+    update  = dict(health["update"] or {"available": False, "current": _app.VERSION})
     # Let the frontend decide whether to show the one-click "Update now" button.
     # Set here (not baked into the cached _app.collect_update payload) so toggling the
     # env flag takes effect on restart without waiting for the update cache.
@@ -455,20 +460,20 @@ def api_health():
     # buttons at all (see ENABLE_CONTROLS).
     docker = dict(docker); docker["controls_enabled"] = _app.ENABLE_CONTROLS
     systemd = dict(systemd); systemd["controls_enabled"] = _app.ENABLE_CONTROLS
-    disk_io = dict(_app.HEALTH.get("disk_io") or {"available": False, "warming_up": True,
+    disk_io = dict(health.get("disk_io") or {"available": False, "warming_up": True,
                                               "summary": {"total_read_mb_s": 0.0, "total_write_mb_s": 0.0},
                                               "items": []})
     # Per-process I/O attribution (Top writer/reader) — attach ONLY to this authed
     # payload. Carries process comm (never cmdline/argv) and NEVER appears on the
     # public status surface (build_public_status doesn't read processes/disk_io).
-    _pio = (_app.HEALTH.get("processes") or {}).get("io")
+    _pio = (health.get("processes") or {}).get("io")
     if _pio and _pio.get("available"):
         disk_io["attribution"] = _pio
     if _app._diskio_anom_latest:
         disk_io["anomalies"] = dict(_app._diskio_anom_latest)
-    return jsonify({"version": _app.VERSION, "updated": _app.HEALTH["at"], "now": now,
+    return jsonify({"version": _app.VERSION, "updated": health["at"], "stale": stale, "now": now,
                     "docker": docker, "systemd": systemd, "update": update,
-                    "processes": _app.HEALTH["processes"],
+                    "processes": health["processes"],
                     "disk_io": disk_io,
                     "os_updates": _app.os_updates_summary(),
                     "diagnostics": _app.local_diagnostics(),

@@ -792,7 +792,7 @@
     ],
     "read": [
       {
-        "description": "Start here. Every host: online, CPU, RAM, disks, containers; plus `attention`, the active events the dashboard's Overview shows. One call covers the fleet.",
+        "description": "Start here. Every host: online, CPU, RAM, disks, containers; plus `attention`, the active events the dashboard's Overview shows. One call covers the fleet. `stale`: last known, not current.",
         "host_scope": "fleet",
         "kind": "read",
         "name": "list_hosts",

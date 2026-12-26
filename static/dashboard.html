@@ -1343,6 +1343,7 @@ body.mc-customizing .mc-whide:hover{ color:var(--crit); border-color:var(--crit)
 .mc-host-os{ font-size:10px; color:var(--mut); margin-left:auto; font-family:var(--mono) }
 .mc-host-badge{ font-size:9px; font-weight:700; padding:2px 6px; border-radius:5px; letter-spacing:.02em; border:1px solid transparent }
 .mc-b-upd{ background:transparent; color:var(--info); border-color:var(--info) }
+.mc-b-stale{ background:transparent; color:var(--mut); border-color:var(--mut) }
 .mc-b-warn{ background:transparent; color:var(--crit); border-color:var(--crit) }
 .mc-b-gpu{ background:transparent; color:var(--accent); border-color:var(--accent) }
 .mc-microbars{ display:flex; gap:10px; align-items:center; margin-bottom:6px }
@@ -7849,7 +7850,12 @@ function fmtAge(at){
   return Math.round(s/3600)+'h';
 }
 
+// The values on show are the ones the hub kept from before its restart (#322).
+function isStale(r){ return !!(r && r.stale); }
+function isOffline(r){ return !r.is_local && !r.online && !isStale(r); }
+function staleLabel(r){ return I18N.tf('host.last_known','last known · {age}',{age:fmtAge(r.at)}); }
 function statusOfFleetRow(r){
+  if(isStale(r)) return 'stale';
   if(!r.online) return 'offline';
   const summary = (r.last_check && r.last_check.summary) || {};
   if(summary.overall==='warn') return 'warn';
@@ -7897,6 +7903,9 @@ function applyFleet(j){
     refreshLocalOnlyNotices();
   }
   loadAiFleetHosts();   // the "Runs on" picker mirrors the pill bar
+  // The hub was read for the first time since it restarted: replace the last
+  // known health too, or its old values would stay up without their mark (#322).
+  if(HH && HH.stale && j.hosts.some(h => h.is_local && !isStale(h))) loadHealth();
   if(TAB==='overview'){ renderFleet(); renderMissionControl(); }
   // The Host tab renders a remote entirely from FLEET, so a push refreshes a
   // remote box's KPIs as soon as its poll lands. renderGpuTab is deliberately
@@ -7915,11 +7924,12 @@ function renderHostBar(){
   // If CURRENT_HOST no longer exists (was deleted), fall back to local.
   if(!hosts.some(h => h.name === CURRENT_HOST)) CURRENT_HOST = 'local';
   bar.innerHTML = `<span class="label">${I18N.t('header.host_label','Host:')}</span>` + hosts.map(h => {
-    const dot = h.is_local ? 'ok' : statusOfFleetRow(h)==='online' ? 'ok' :
+    const stale = isStale(h);
+    const dot = stale ? '' : h.is_local ? 'ok' : statusOfFleetRow(h)==='online' ? 'ok' :
                 statusOfFleetRow(h)==='warn' ? 'warn' : 'fail';
     const label = h.is_local ? (h.label || I18N.t('host.local','Local')) : h.name;
     return `<button class="hpill ${h.name===CURRENT_HOST?'on':''}" data-h="${esc(h.name)}"${teleLost(h)?` title="${esc(teleTitle(h))}"`:''}>
-      <span class="pdot ${dot}"></span><span>${esc(label)}</span>${teleLight(h)}</button>`;
+      <span class="pdot ${dot}"></span><span>${esc(label)}</span>${stale?`<span class="muted">${esc(staleLabel(h))}</span>`:''}${teleLight(h)}</button>`;
   }).join('') + `<button class="hpill add" id="hpill_add" title="${I18N.t('hostbar.manage','Manage hosts')}">${I18N.t('hostbar.add','+ Add host')}</button>`;
   bar.querySelectorAll('.hpill[data-h]').forEach(b => b.onclick = () => setHost(b.dataset.h));
   document.getElementById('hpill_add').onclick = () => showTab('hosts');
@@ -8158,7 +8168,7 @@ function renderFleet(){
           `<div style="font-size:12px;margin:1px 0">${esc(d.mount)} · ${d.pct}% ` +
           `<span style="color:var(--mut)">(${d.used} / ${d.total} GB)</span></div>`).join('')
       : '<span class="muted">—</span>';
-    const stale = r.online ? '' : (r.error
+    const stale = isStale(r) ? `<div class="stale">${esc(staleLabel(r))}</div>` : r.online ? '' : (r.error
       ? `<div class="stale" title="${esc(r.error)}">${esc(r.error.length>40?r.error.slice(0,40)+'…':r.error)}</div>`
       : `<div class="stale">no data yet</div>`);
     const subline = r.is_local ? 'hub' : (r.ssh_target || '');
@@ -8319,7 +8329,7 @@ function mcInitTriToggle(){
 // Whole-homelab aggregate: avg GPU/CPU util across hosts, summed VRAM/RAM.
 function mcPaintTriFleet($){
   const hosts=(FLEET&&FLEET.hosts)||[];
-  const online=hosts.filter(h=>h.is_local||h.online);
+  const online=hosts.filter(h=>!isOffline(h));   // last known values count until they are replaced
   $('mc-engine-title').textContent=I18N.t('mc.engine',"The Lab's Engine");
   const hostEl=$('mc-engine-host'); if(hostEl) hostEl.textContent=I18N.tf('mc.whole_fleet','Whole fleet · {n} hosts',{n:online.length});
   const roleEl=$('mc-engine-role'); if(roleEl){ roleEl.textContent=I18N.t('mc.role_fleet','fleet'); roleEl.className='mc-erole mc-erole-fleet'; }
@@ -8364,14 +8374,14 @@ function mcPaintTri($){
     host=(D&&D.now&&D.now.host)||(fh&&fh.host)||{};
     gpu=(HH&&HH.now&&HH.now.gpu)||{available:false};
     hostLabel=(fh&&fh.label)||host.hostname||I18N.t('mc.hub','Hub'); role='hub';
-  } else if(fh && fh.online && fh.host){
+  } else if(fh && !isOffline(fh) && fh.host){
     host=fh.host; gpu=host.gpu?Object.assign({available:true},host.gpu):{available:false};
     hostLabel=fh.label||fh.name; role='remote';
   } else {
     offline=true; host={}; gpu={available:false}; hostLabel=(fh&&(fh.label||fh.name))||focus; role='remote';
   }
   const titleEl=$('mc-engine-title'); if(titleEl) titleEl.textContent=I18N.t('mc.engine',"The Lab's Engine");
-  const hostEl=$('mc-engine-host'); if(hostEl) hostEl.textContent=hostLabel;
+  const hostEl=$('mc-engine-host'); if(hostEl) hostEl.textContent=hostLabel+(isStale(fh)?' · '+staleLabel(fh):'');
   const roleEl=$('mc-engine-role'); if(roleEl){ roleEl.textContent=role; roleEl.className='mc-erole '+(role==='hub'?'mc-erole-hub':'mc-erole-remote'); }
   mcSetIc('mc-ic-engine', gpu.available?'🎮':'🖥');
   const tagEl=$('mc-engine-tag');
@@ -8773,21 +8783,24 @@ function mcPaintLeaderboard($, cost, machine, measured, cur){
 }
 function mcAttentionCount(){
   // total fleet/workload issues — drives the single fleet-bar rollup (detail lives in the feed)
-  const hosts=(FLEET&&FLEET.hosts)||[];
-  let n=hosts.filter(h=>!h.is_local && !h.online).length;
+  // Last known values raise nothing: they say how things were, not how they are.
+  const all=(FLEET&&FLEET.hosts)||[], hosts=all.filter(h=>!h.stale), hub=(HH&&!HH.stale)?HH:{};
+  let n=all.filter(isOffline).length;
   n+=hosts.filter(h=>((h.host&&h.host.disks)||[]).some(d=>d.pct>=90)).length;
   if(hosts.reduce((a,h)=>a+(((h.host&&h.host.sec&&h.host.sec.updates)||{}).count||0),0)>0) n++;
-  const dk=(HH&&HH.docker)||{}; if((dk.containers||[]).some(c=>(c.state&&c.state!=='running')||(c.status&&c.status!=='ok'))) n++;
-  const gx=(HH&&HH.now&&HH.now.gpu&&HH.now.gpu.extra)||{};
-  if((HH&&HH.now&&HH.now.gpu&&HH.now.gpu.temp||0)>=84 || (gx.throttle||[]).some(r=>/therm|temp|hot|hw[\s_]?slow/i.test(r))) n++;
+  const dk=hub.docker||{}; if((dk.containers||[]).some(c=>(c.state&&c.state!=='running')||(c.status&&c.status!=='ok'))) n++;
+  const g=(hub.now&&hub.now.gpu)||{}, gx=g.extra||{};
+  if((g.temp||0)>=84 || (gx.throttle||[]).some(r=>/therm|temp|hot|hw[\s_]?slow/i.test(r))) n++;
   n+=hosts.filter(h=>teleLost(h)).length;
   return n;
 }
 function mcDeriveInsights(skipAllGood){
   // The detailed alert feed (the fleet bar only shows a rollup count, never this detail).
   const out=[];
-  const hosts=(FLEET&&FLEET.hosts)||[];
-  const off=hosts.filter(h=>!h.is_local && !h.online);
+  // Same rule as mcAttentionCount: last known values raise nothing.
+  const all=(FLEET&&FLEET.hosts)||[], hosts=all.filter(h=>!h.stale), hub=(HH&&!HH.stale)?HH:{};
+  const off=all.filter(isOffline), waiting=all.filter(isStale);
+  if(waiting.length) out.push({level:'info',title:I18N.tf('mc.di_stale','{n} host(s) not read yet since the hub restarted',{n:waiting.length}),detail:I18N.tf('mc.di_stale_d','Showing last known values: {h}',{h:waiting.map(h=>h.label||h.name).join(', ')})});
   if(off.length) out.push({level:'critical',title:I18N.tf('mc.di_offline','{n} host(s) offline',{n:off.length}),detail:off.map(h=>esc(h.label||h.name)).join(', ')});
   hosts.forEach(h=>{ const d=((h.host&&h.host.disks)||[]).find(d=>d.pct>=90);
     if(d) out.push({level:'warning',title:I18N.tf('mc.di_disk','{h} disk {m} at {p}%',{h:esc(h.label||h.name),m:esc(d.mount),p:d.pct}),detail:I18N.t('mc.di_disk_d','Worth a clean-up before writes start failing.')}); });
@@ -8796,9 +8809,9 @@ function mcDeriveInsights(skipAllGood){
   hosts.filter(h=>teleLost(h)).forEach(h=>out.push({level:'critical',
     title:I18N.tf('mc.di_tele','GPU telemetry lost on {h}',{h:esc(h.label||h.name)}),
     detail:esc(teleTitle(h))}));
-  const gx=(HH&&HH.now&&HH.now.gpu&&HH.now.gpu.extra)||{};
-  if((HH&&HH.now&&HH.now.gpu&&HH.now.gpu.temp||0)>=84 || (gx.throttle||[]).some(r=>/therm|temp|hot|hw[\s_]?slow/i.test(r))) out.push({level:'critical',title:I18N.t('mc.di_throttle','GPU thermal throttling'),detail:(gx.throttle||[]).join(', ')||I18N.t('mc.di_throttle_d','Clocks reduced by heat — check cooling.')});
-  const dk=(HH&&HH.docker)||{}; const probs=(dk.containers||[]).filter(c=>(c.state&&c.state!=='running')||(c.status&&c.status!=='ok'));
+  const g=(hub.now&&hub.now.gpu)||{}, gx=g.extra||{};
+  if((g.temp||0)>=84 || (gx.throttle||[]).some(r=>/therm|temp|hot|hw[\s_]?slow/i.test(r))) out.push({level:'critical',title:I18N.t('mc.di_throttle','GPU thermal throttling'),detail:(gx.throttle||[]).join(', ')||I18N.t('mc.di_throttle_d','Clocks reduced by heat — check cooling.')});
+  const dk=hub.docker||{}; const probs=(dk.containers||[]).filter(c=>(c.state&&c.state!=='running')||(c.status&&c.status!=='ok'));
   if(probs.length) out.push({level:'warning',title:I18N.tf('mc.di_ctprob','{n} container(s) need attention',{n:probs.length}),detail:probs.slice(0,3).map(p=>esc(p.name)).join(', ')});
   const upd=hosts.reduce((a,h)=>a+(((h.host&&h.host.sec&&h.host.sec.updates)||{}).count||0),0);
   if(upd>0) out.push({level:'info',title:I18N.tf('mc.di_upd','{n} package updates pending',{n:upd}),detail:I18N.t('mc.di_upd_d','Across the fleet — a good time to patch.')});
@@ -8996,9 +9009,10 @@ function lpStatus(it){
   if(!it.container) return null;
   const hostName=it.host||'local';
   let list=null;
-  if(hostName==='local') list=((HH&&HH.docker)||{}).containers;
+  if(hostName==='local') list=((HH&&!HH.stale&&HH.docker)||{}).containers;
   else{
     const h=(FLEET&&(FLEET.hosts||[]).find(x=>x.name===hostName));
+    if(isStale(h)) return null;
     if(h && !h.is_local && !h.online) return {cls:'off', t:I18N.tf('lp.host_offline','{h} is offline',{h:hostName})};
     list=((h&&h.host&&h.host.docker)||{}).containers;
   }
@@ -9338,10 +9352,11 @@ function mcPaintFleetBar($){
   const bar=$('mc-fleetbar'); if(!bar) return;
   const hosts=(FLEET&&FLEET.hosts)||[];
   const total=hosts.length;
-  const online=hosts.filter(h=>h.is_local||h.online).length;
-  const off=hosts.filter(h=>!h.is_local && !h.online);
-  const diskHosts=hosts.filter(h=>((h.host&&h.host.disks)||[]).some(d=>d.pct>=90));
-  const updates=hosts.reduce((a,h)=>a+(((h.host&&h.host.sec&&h.host.sec.updates)||{}).count||0),0);
+  const waiting=hosts.filter(isStale).length;
+  const online=hosts.filter(h=>(h.is_local||h.online)&&!isStale(h)).length;
+  const off=hosts.filter(isOffline);
+  const diskHosts=hosts.filter(h=>!h.stale&&((h.host&&h.host.disks)||[]).some(d=>d.pct>=90));
+  const updates=hosts.filter(h=>!h.stale).reduce((a,h)=>a+(((h.host&&h.host.sec&&h.host.sec.updates)||{}).count||0),0);
   let ramU=0, ramT=0; hosts.forEach(h=>{ const hh=h.host||{}; ramU+=hh.ram_used||0; ramT+=hh.ram_total||0; });
   const dk=(HH&&HH.docker)||{};
   const cRun=(dk.summary&&dk.summary.running!=null)?dk.summary.running:((dk.containers||[]).filter(c=>c.state==='running').length);
@@ -9352,6 +9367,7 @@ function mcPaintFleetBar($){
   const att=(typeof mcAttentionCount==='function')?mcAttentionCount():0;
   const chips=[ att>0
     ? `<span class="mc-fb-chip ${off.length?'mc-crit':'mc-warn'}" data-go="attention">⚠ ${att} ${I18N.t('mc.need_attn','need attention')}</span>`
+    : waiting ? `<span class="mc-fb-chip">◷ ${I18N.tf('mc.fb_stale','{n} showing last known values',{n:waiting})}</span>`
     : `<span class="mc-fb-chip mc-ok">✓ ${I18N.t('mc.all_healthy_lc','all healthy')}</span>` ];
   // Uptime rollup — always present once any check exists, so the Overview shows the
   // health of your endpoints at a glance (red the moment one is down).
@@ -9376,13 +9392,12 @@ function mcPaintFleetBar($){
 function mcPaintFleet($){
   const wrap=$('mc-fleet');
   const hosts=(FLEET&&FLEET.hosts)||[];
-  const onlineN=hosts.filter(h=>h.is_local||h.online).length;
+  const onlineN=hosts.filter(h=>(h.is_local||h.online)&&!isStale(h)).length;
   $('mc-fleet-tag').textContent=I18N.tf('mc.fleet_tag','{on} / {tot} online',{on:onlineN,tot:hosts.length});
   if(!hosts.length){ wrap.innerHTML='<div style="font-size:11px;color:var(--mut);padding:6px 4px">'+I18N.t('mc.no_hosts','No hosts registered.')+'</div>'; return; }
   wrap.innerHTML = hosts.map(h=>{
     const label=esc(h.is_local ? (h.label||I18N.t('host.local','Local')) : (h.label||h.name));
-    const online = h.is_local || h.online;
-    if(!online){
+    if(isOffline(h)){
       return `<div class="mc-host mc-off" data-h="${esc(h.name)}">
         <div class="mc-host-top"><span class="mc-sdot mc-offdot"></span><span class="mc-host-label">${label}</span></div>
         <div class="mc-off-msg">⚠ OFFLINE${h.error?' · '+esc(h.error.length>34?h.error.slice(0,34)+'…':h.error):''}</div></div>`;
@@ -9393,8 +9408,9 @@ function mcPaintFleet($){
     const cores=hh.cores||0, temp=hh.ctemp!=null?Math.round(hh.ctemp):null, up=fmtUpShort(hh.uptime);
     const os=hh.os||{}, osname=os.pretty||os.id||'';
     const st=statusOfFleetRow(h);
-    const sd = st==='warn' ? 'mc-warn' : st==='offline' ? 'mc-offdot' : 'mc-on';
+    const sd = st==='stale' ? '' : st==='warn' ? 'mc-warn' : st==='offline' ? 'mc-offdot' : 'mc-on';
     const badges=[];
+    if(st==='stale') badges.push(`<span class="mc-host-badge mc-b-stale">${esc(staleLabel(h))}</span>`);
     const updc=((hh.sec&&hh.sec.updates)||{}).count;
     if(updc) badges.push(`<span class="mc-host-badge mc-b-upd">${updc} upd</span>`);
     const worstDisk=((hh.disks||[]).find(d=>d.pct>=90));
@@ -9598,7 +9614,7 @@ async function renderDisksTab(){
     // scan needs POSIX du — so say which of the two is missing rather than
     // drawing a Scan button that will fail.
     if(!HOST_DATA || !HOST_DATA.online){
-      _dskNotice(root, I18N.t('disks.host_offline','Host is offline'),
+      _dskNotice(root, isStale(HOST_DATA) ? staleLabel(HOST_DATA) : I18N.t('disks.host_offline','Host is offline'),
         I18N.tf('disks.host_offline_d','A disk scan runs live over SSH, so <b>{host}</b> has to be reachable. It will be available again once the host is back.',{host:esc(host)}));
       return;
     }
@@ -9706,7 +9722,7 @@ async function renderHostTab(){
   const h = (HOST_DATA && HOST_DATA.host) || {};
   const hk = document.getElementById('hostkpis');
   const dk = document.getElementById('disks');
-  if(!HOST_DATA || !HOST_DATA.online){
+  if(!hostHasData()){
     renderHostChart();   // still draw whatever history the host left behind
     paintKpis(hk, []);
     const err = HOST_DATA && HOST_DATA.error ? esc(HOST_DATA.error) : I18N.t('host.no_data','no data yet');
@@ -9806,9 +9822,11 @@ function currentHostBlock(){
   if(CURRENT_HOST === 'local') return (D && D.now && D.now.host) || (HH && HH.now && HH.now.host) || {};
   return (HOST_DATA && HOST_DATA.host) || {};
 }
+// A remote whose values can be painted: online, or last known from before a restart.
+function hostHasData(){ return !!(HOST_DATA && (HOST_DATA.online || isStale(HOST_DATA))); }
 function waitingHostMsg(){
   if(CURRENT_HOST === 'local') return null;
-  if(!HOST_DATA || !HOST_DATA.online){
+  if(!hostHasData()){
     const err = HOST_DATA && HOST_DATA.error ? esc(HOST_DATA.error) : I18N.t('host.no_data','no data yet');
     return I18N.tf('host.probe_wait','<div class="muted" style="padding:12px 2px">⏳ <b>{host}</b> — {err}. Probes run every {i}s; new hosts take one cycle to populate.</div>',{host:esc(CURRENT_HOST),err,i:(FLEET ? (FLEET.interval||10) : 10)});
   }
@@ -10334,7 +10352,8 @@ function renderRemoteContainers(sec, rc){
       <td><b>${anyVram?fmtBytes(tVram):'—'}</b></td>
       <td data-col="disk"><b>${anyDisk?fmtBytes(tDisk):'—'}</b></td>
       <td></td><td></td><td data-col="ctl"></td></tr>` : '';
-  const stale = rc.online ? '' : ` · <span style="color:var(--warn)">${I18N.t('rgpu.stale','host offline — showing last snapshot')}</span>`;
+  const row = (FLEET.hosts||[]).find(x => x.name === CURRENT_HOST);
+  const stale = rc.online ? '' : isStale(row) ? ` · ${esc(staleLabel(row))}` : ` · <span style="color:var(--warn)">${I18N.t('rgpu.stale','host offline — showing last snapshot')}</span>`;
   box.innerHTML =
     `<div class="card"><h2>📦 ${I18N.tf('rct.title','Containers on {host}',{host:esc(CURRENT_HOST)})}</h2>
       <div class="grid">${kpis}</div>
@@ -10641,7 +10660,8 @@ function gsIndex(){
     text:[s.name, s.desc, s.active, s.sub].filter(Boolean).join(' ') }));
   if(HH){ addDocker(HH.docker, 'local'); addSystemd(HH.systemd, 'local'); }
   ((FLEET&&FLEET.hosts)||[]).forEach(h => {
-    const st = h.is_local ? 'ok' : statusOfFleetRow(h)==='online' ? 'ok' : statusOfFleetRow(h)==='warn' ? 'warn' : 'crit';
+    const row = statusOfFleetRow(h);
+    const st = h.is_local || row==='online' ? 'ok' : row==='warn' || row==='stale' ? 'warn' : 'crit';
     out.push({ kind:'host', name:h.name, host:null, status:st,
       sub:[h.is_local ? I18N.t('host.local','Local') : h.ssh_target, (h.host&&h.host.os&&h.host.os.label)||''].filter(Boolean).join(' · '),
       text:[h.name, h.label, h.ssh_target, h.host&&h.host.hostname].filter(Boolean).join(' ') });
@@ -11549,6 +11569,8 @@ function applyLive(j){
   // /api/data doesn't carry the sampler interval but the live frame does, and the
   // tail needs it to judge how much of the open bucket the server already averaged.
   if(j.interval) D.interval = j.interval;
+  // Last known values were not measured now, so they never extend a chart.
+  if(j.now.stale){ renderLive({live:true}); return; }
   // An exact window stays where it was put; folding "now" in would slide it along.
   if(!exactRange(R)){ mergeLiveTail(j.now); mergeGpuTail(j.now); }
   renderLive({live:true});
