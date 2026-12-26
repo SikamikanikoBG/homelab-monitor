@@ -2023,14 +2023,16 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
     </div>
     <div id="pergpu"></div>
     <div id="gpu-metric-wrap" hidden>
-      <div class="chartbox"><canvas id="gpumetric"></canvas></div>
+      <div class="chartbox"><canvas id="gpumetric" role="img" aria-describedby="gpumetric-summary"></canvas></div>
+      <span hidden id="gpumetric-summary"></span>
       <div class="gpu-legend" id="gpu-metric-legend"></div>
     </div>
     <p class="cap" id="pergpu_cap" data-i18n="gpu.pergpu_cap">Live per-card utilisation, VRAM, power and temperature. The cards above pool VRAM and power across all GPUs.</p>
   </div>
   <div class="card" id="gpu-combined-card">
     <h2 data-i18n="gpu.combined_title">📊 All cards combined</h2>
-    <div class="chartbox short"><canvas id="gpucombined"></canvas></div>
+    <div class="chartbox short"><canvas id="gpucombined" role="img" aria-describedby="gpucombined-summary"></canvas></div>
+    <span hidden id="gpucombined-summary"></span>
     <p class="cap" id="gpu_combined_cap"></p>
   </div>
   <div class="card"><h2 data-i18n="gpu.vram_title">📊 VRAM by service over time</h2>
@@ -2438,6 +2440,15 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
           <input type="number" id="al_disk" min="50" max="99" step="1"
                  class="field">
         </div>
+        <div>
+          <div class="flabel" data-i18n="set.ram_threshold">RAM alert threshold (%)</div>
+          <input type="number" id="al_ram" min="10" max="100" step="1" class="field">
+          <div class="cap" data-i18n="set.ram_threshold_cap">Percent used, on this hub and every host. Leave blank for no RAM alert.</div>
+        </div>
+        <div>
+          <div class="flabel" data-i18n="set.gpu_temp_sustain">…sustained for (seconds)</div>
+          <input type="number" id="al_ram_sustain" min="0" max="3600" step="30" class="field">
+        </div>
       </div>
 
       <!-- GPU thermal alerting. Each threshold is paired with a sustain window,
@@ -2460,6 +2471,11 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
           <div class="flabel" data-i18n="set.gpu_vram">VRAM alert per card (%)</div>
           <input type="number" id="al_gpu_vram" min="50" max="100" step="1" class="field">
         </div>
+        <div>
+          <div class="flabel" data-i18n="set.gpu_vram_free">Free VRAM alert per host (MB)</div>
+          <input type="number" id="al_gpu_vram_free" min="0" step="256" class="field">
+          <div class="cap" data-i18n="set.gpu_vram_free_cap">Alerts when a host's cards together have less than this free. Leave blank for the PRESSURE_FREE_MB value, 0 for no alert.</div>
+        </div>
       </div>
       <div style="margin-top:10px">
         <div class="flabel" data-i18n="set.gpu_overrides">Per-host temperature overrides</div>
@@ -2478,7 +2494,7 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
         <button class="rb"    id="al_test" data-i18n="btn.test_alert">Send test alert</button>
       </div>
       <p class="cap" style="margin-top:6px" data-i18n-html="alerts.triggers">Triggers: container unhealthy/exited non-zero/dead, systemd unit failed,
-        GPU VRAM pressure (free &lt; <code>PRESSURE_FREE_MB</code>), GPU OOM events, and disks crossing the threshold above.</p>
+        GPU VRAM pressure (free VRAM below its limit above), GPU OOM events, and disks or RAM crossing the thresholds above.</p>
 
       <!-- ── Routing rules ── -->
       <div style="margin-top:24px;border-top:1px solid var(--bd);padding-top:16px;max-width:800px">
@@ -4719,6 +4735,35 @@ function renderGpuCards(d){
 }
 let GPU_SEL_CARD = null;
 
+// A card's live reading, or null when it or its host isn't reporting. Never the
+// last plotted point: that is a bucket up to hours wide, and a stopped card's
+// history simply ends on one. An exact window (range "custom") has none either:
+// it may have ended days ago, and card.now is today's.
+function gpuNow(d, card, metric){
+  const n = d.range!=='custom' && d.online && card.now;
+  if(!n) return null;
+  const v = metric==='vram' ? n.mem_used : metric==='tflops' ? (n.compute||{}).fp32_now : n[metric];
+  return Number.isFinite(v) ? v : null;
+}
+
+function gpuChartSummary(id, title, datasets, format){
+  const canvas = document.getElementById(id);
+  const summary = document.getElementById(id+'-summary');
+  if(!canvas || !summary) return;
+  canvas.setAttribute('aria-label', title);
+  const lines = [];
+  for(const series of datasets){
+    // The live reading can be above every bucket average, and then it is the peak.
+    let peak = Number.isFinite(series.now) ? series.now : -Infinity;
+    for(const v of series.data) if(Number.isFinite(v)) peak = Math.max(peak, v);
+    if(!Number.isFinite(peak)) continue;
+    let line = series.label + ': ' + I18N.t('col.peak','Peak') + ' ' + format(peak, series);
+    if(Number.isFinite(series.now)) line += ', ' + I18N.t('col.now','Now') + ' ' + format(series.now, series);
+    lines.push(line);
+  }
+  summary.textContent = lines.join('. ') || I18N.t('common.no_data','No data yet.');
+}
+
 function renderGpuMetricChart(d){
   const def = GPU_METRICS[GPU_METRIC];
   const labels = fmtLabels(d.labels);
@@ -4733,6 +4778,7 @@ function renderGpuMetricChart(d){
     return {
       label: `GPU ${c.idx}`,
       data: c.series[GPU_METRIC] || [],
+      now: gpuNow(d, c, GPU_METRIC),
       borderColor: gpuCardColor(i) + (on ? '' : '55'),
       backgroundColor: gpuCardColor(i)+'22',
       pointRadius: 0, tension: .25, spanGaps: false,
@@ -4770,6 +4816,7 @@ function renderGpuMetricChart(d){
       g.restore();
     }
   };
+  gpuChartSummary('gpumetric', 'GPU '+def.label(), ds, def.fmt);
   mk('gpumetric', {type:'line', data:{labels, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       scales:{x:{grid:{color:cv('--free')}, ticks:{color:cv('--mut'), maxTicksLimit:10, autoSkip:true}},
@@ -4791,14 +4838,18 @@ function renderGpuMetricChart(d){
 // draw against the pooled cap, and the hottest card on its own axis.
 function renderGpuCombined(d){
   const labels = fmtLabels(d.labels);
+  const vramNow = c=>{ const v = gpuNow(d, c, 'vram'); return v==null ? null : v/1024; };
+  const tempsNow = (d.cards||[]).map(c=>gpuNow(d, c, 'temp')).filter(v=>v!=null);
   const ds = (d.cards||[]).map((c,i)=>({
     label: `GPU ${c.idx} ${I18N.t('col.vram','VRAM')}`,
     data: (c.series.vram||[]).map(v=>v==null?null:v/1024),
+    now: vramNow(c),
     backgroundColor: gpuCardColor(i)+'cc', borderColor: gpuCardColor(i),
     fill:true, pointRadius:0, tension:.2, stack:'v', yAxisID:'y', borderWidth:1,
   }));
   ds.push({label: I18N.t('gpu.c_temp','Hottest card (°C)'),
-    data: d.combined.temp_max || [], borderColor: cv('--crit'), backgroundColor:'transparent',
+    data: d.combined.temp_max || [], now: tempsNow.length ? Math.max(...tempsNow) : null,
+    borderColor: cv('--crit'), backgroundColor:'transparent',
     pointRadius:0, tension:.25, yAxisID:'y1', borderWidth:1.8, borderDash:[4,3], fill:false});
   const capGB = d.capacity_mb ? d.capacity_mb/1024 : null;
   const capLine = capGB ? {
@@ -4814,6 +4865,8 @@ function renderGpuCombined(d){
       g.restore();
     }
   } : null;
+  gpuChartSummary('gpucombined', I18N.t('gpu.combined_title','📊 All cards combined'), ds,
+    (v, series)=>series.yAxisID==='y1' ? Math.round(v)+'°C' : v.toFixed(2)+' GB');
   mk('gpucombined', {type:'line', data:{labels, datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
       scales:{x:{grid:{color:cv('--free')}, ticks:{color:cv('--mut'), maxTicksLimit:10, autoSkip:true}},
@@ -6731,6 +6784,9 @@ async function loadAlerts(){
   document.getElementById('al_email_user').value  = s.email_username||'';
   document.getElementById('al_minlevel').value    = s.alert_min_level||'warning';
   document.getElementById('al_disk').value        = s.disk_alert_pct||'90';
+  document.getElementById('al_ram').value         = s.ram_alert_pct||'';
+  document.getElementById('al_ram_sustain').value = s.ram_sustain_s||'300';
+  document.getElementById('al_gpu_vram_free').value = s.gpu_vram_free_alert_mb||'';
   document.getElementById('al_gpu_temp').value         = s.gpu_temp_alert_c||'84';
   document.getElementById('al_gpu_temp_sustain').value = s.gpu_temp_sustain_s||'180';
   document.getElementById('al_gpu_thr_sustain').value  = s.gpu_throttle_sustain_s||'120';
@@ -6912,6 +6968,11 @@ function collectSettingsBody(){
     email_username:   document.getElementById('al_email_user').value.trim(),
     alert_min_level:  document.getElementById('al_minlevel').value,
     disk_alert_pct:   (v=>{const n=parseInt(v,10);return String(isNaN(n)?90:Math.max(0,Math.min(99,n)));})(document.getElementById('al_disk').value),
+    // Sent as typed: blank has a meaning here (RAM off, default free-VRAM limit)
+    // and the hub answers an out-of-range value with an error to show.
+    ram_alert_pct:    document.getElementById('al_ram').value.trim(),
+    gpu_vram_free_alert_mb: document.getElementById('al_gpu_vram_free').value.trim(),
+    ram_sustain_s:    (v=>{const n=parseInt(v,10);return String(isNaN(n)?300:Math.max(0,Math.min(3600,n)));})(document.getElementById('al_ram_sustain').value),
     // Clamped rather than trusted: a threshold typed as 0 (or as junk) would
     // otherwise turn a thermal alert into a permanent one.
     gpu_temp_alert_c:       (v=>{const n=parseInt(v,10);return String(isNaN(n)?84:Math.max(50,Math.min(110,n)));})(document.getElementById('al_gpu_temp').value),
@@ -7013,6 +7074,7 @@ async function autoSaveSettings(){
 const AUTOSAVE_IDS=['al_enabled','al_ntfy_topic','al_ntfy_server','al_telegram_chat_id',
   'al_telegram_token','al_email_host','al_email_port','al_email_tls','al_email_from','al_email_to',
   'al_email_user','al_email_pass','al_discord','al_slack','al_webhook','al_minlevel','al_disk',
+  'al_ram','al_ram_sustain','al_gpu_vram_free',
   'al_kwh','al_currency','al_kwh_night','al_night_start','al_night_end','al_idle_w','al_mlflow_uri',
   'al_mlflow_token','al_country','al_brief_enabled','al_brief_time','al_brief_channel','al_brief_theme',
   'al_public_status_enabled','al_retention_days','al_reduced_motion','al_icon_pack','al_fast_interval_s'];

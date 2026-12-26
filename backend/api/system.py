@@ -735,6 +735,7 @@ def api_settings():
             updates["custom_ai_servers"] = json.dumps(updates["custom_ai_servers"])
         err = (_app._validate_url_settings(updates) or _app._validate_email_settings(updates)
                or _app._validate_brief_settings(updates) or _app._validate_retention_settings(updates)
+               or _app._validate_alert_limit_settings(updates)
                or _app._validate_gpu_alert_settings(updates) or _app._validate_custom_ai_servers(updates)
                or _app._validate_home_shortcuts(updates)
                or _app._validate_fast_interval_settings(updates))
