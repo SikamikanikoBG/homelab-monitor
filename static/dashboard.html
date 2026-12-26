@@ -2440,6 +2440,15 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
           <input type="number" id="al_disk" min="50" max="99" step="1"
                  class="field">
         </div>
+        <div>
+          <div class="flabel" data-i18n="set.ram_threshold">RAM alert threshold (%)</div>
+          <input type="number" id="al_ram" min="10" max="100" step="1" class="field">
+          <div class="cap" data-i18n="set.ram_threshold_cap">Percent used, on this hub and every host. Leave blank for no RAM alert.</div>
+        </div>
+        <div>
+          <div class="flabel" data-i18n="set.gpu_temp_sustain">…sustained for (seconds)</div>
+          <input type="number" id="al_ram_sustain" min="0" max="3600" step="30" class="field">
+        </div>
       </div>
 
       <!-- GPU thermal alerting. Each threshold is paired with a sustain window,
@@ -2462,6 +2471,11 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
           <div class="flabel" data-i18n="set.gpu_vram">VRAM alert per card (%)</div>
           <input type="number" id="al_gpu_vram" min="50" max="100" step="1" class="field">
         </div>
+        <div>
+          <div class="flabel" data-i18n="set.gpu_vram_free">Free VRAM alert per host (MB)</div>
+          <input type="number" id="al_gpu_vram_free" min="0" step="256" class="field">
+          <div class="cap" data-i18n="set.gpu_vram_free_cap">Alerts when a host's cards together have less than this free. Leave blank for the PRESSURE_FREE_MB value, 0 for no alert.</div>
+        </div>
       </div>
       <div style="margin-top:10px">
         <div class="flabel" data-i18n="set.gpu_overrides">Per-host temperature overrides</div>
@@ -2480,7 +2494,7 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
         <button class="rb"    id="al_test" data-i18n="btn.test_alert">Send test alert</button>
       </div>
       <p class="cap" style="margin-top:6px" data-i18n-html="alerts.triggers">Triggers: container unhealthy/exited non-zero/dead, systemd unit failed,
-        GPU VRAM pressure (free &lt; <code>PRESSURE_FREE_MB</code>), GPU OOM events, and disks crossing the threshold above.</p>
+        GPU VRAM pressure (free VRAM below its limit above), GPU OOM events, and disks or RAM crossing the thresholds above.</p>
 
       <!-- ── Routing rules ── -->
       <div style="margin-top:24px;border-top:1px solid var(--bd);padding-top:16px;max-width:800px">
@@ -6770,6 +6784,9 @@ async function loadAlerts(){
   document.getElementById('al_email_user').value  = s.email_username||'';
   document.getElementById('al_minlevel').value    = s.alert_min_level||'warning';
   document.getElementById('al_disk').value        = s.disk_alert_pct||'90';
+  document.getElementById('al_ram').value         = s.ram_alert_pct||'';
+  document.getElementById('al_ram_sustain').value = s.ram_sustain_s||'300';
+  document.getElementById('al_gpu_vram_free').value = s.gpu_vram_free_alert_mb||'';
   document.getElementById('al_gpu_temp').value         = s.gpu_temp_alert_c||'84';
   document.getElementById('al_gpu_temp_sustain').value = s.gpu_temp_sustain_s||'180';
   document.getElementById('al_gpu_thr_sustain').value  = s.gpu_throttle_sustain_s||'120';
@@ -6951,6 +6968,11 @@ function collectSettingsBody(){
     email_username:   document.getElementById('al_email_user').value.trim(),
     alert_min_level:  document.getElementById('al_minlevel').value,
     disk_alert_pct:   (v=>{const n=parseInt(v,10);return String(isNaN(n)?90:Math.max(0,Math.min(99,n)));})(document.getElementById('al_disk').value),
+    // Sent as typed: blank has a meaning here (RAM off, default free-VRAM limit)
+    // and the hub answers an out-of-range value with an error to show.
+    ram_alert_pct:    document.getElementById('al_ram').value.trim(),
+    gpu_vram_free_alert_mb: document.getElementById('al_gpu_vram_free').value.trim(),
+    ram_sustain_s:    (v=>{const n=parseInt(v,10);return String(isNaN(n)?300:Math.max(0,Math.min(3600,n)));})(document.getElementById('al_ram_sustain').value),
     // Clamped rather than trusted: a threshold typed as 0 (or as junk) would
     // otherwise turn a thermal alert into a permanent one.
     gpu_temp_alert_c:       (v=>{const n=parseInt(v,10);return String(isNaN(n)?84:Math.max(50,Math.min(110,n)));})(document.getElementById('al_gpu_temp').value),
@@ -7052,6 +7074,7 @@ async function autoSaveSettings(){
 const AUTOSAVE_IDS=['al_enabled','al_ntfy_topic','al_ntfy_server','al_telegram_chat_id',
   'al_telegram_token','al_email_host','al_email_port','al_email_tls','al_email_from','al_email_to',
   'al_email_user','al_email_pass','al_discord','al_slack','al_webhook','al_minlevel','al_disk',
+  'al_ram','al_ram_sustain','al_gpu_vram_free',
   'al_kwh','al_currency','al_kwh_night','al_night_start','al_night_end','al_idle_w','al_mlflow_uri',
   'al_mlflow_token','al_country','al_brief_enabled','al_brief_time','al_brief_channel','al_brief_theme',
   'al_public_status_enabled','al_retention_days','al_reduced_motion','al_icon_pack','al_fast_interval_s'];

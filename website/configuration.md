@@ -146,6 +146,9 @@ Then set:
 
 - **Minimum severity** — `warning` or `critical only`
 - **Disk alert threshold** — fires when any real filesystem crosses this %
+- **RAM alert threshold** — fires when RAM use on the hub or a remote host stays at or above this % for the time beside it (300 seconds by default). Blank, the default, means no RAM alert
+- **VRAM alert per card** — fires when one card stays at or above this %
+- **Free VRAM alert per host** — fires when a host's cards together have less than this many MB free. Blank uses `PRESSURE_FREE_MB`; `0` turns this alert off
 
 Alerts are **edge-triggered**: one ping per state change, not a flood. Each
 alert key is remembered until the underlying condition recovers, then the
@@ -157,9 +160,9 @@ Built-in triggers (no config needed beyond enabling alerts):
 
 - Container goes unhealthy / exits non-zero / is dead
 - systemd unit fails
-- GPU VRAM pressure (free below `PRESSURE_FREE_MB`)
+- GPU VRAM pressure (free VRAM below its limit above)
 - GPU OOM events scraped from container logs
-- Disk usage crossing the threshold above
+- Disk or RAM usage crossing the thresholds above
 
 Add your own by extending `dispatch_alert` in `app.py`.
 
