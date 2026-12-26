@@ -6,7 +6,9 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
-*Contributions so far: [@dirtyvanity](https://github.com/dirtyvanity) (first PR). Thank you.*
+
+## [0.42.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.42.0) — 2026-12-26 · **Your own RAM and VRAM alert limits**
+*Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity) (first PR). Thank you.*
 
 **Added**
 - **Screen readers can read the GPU charts** ([#287](https://github.com/SikamikanikoBG/homelab-monitor/issues/287)). The per-GPU metric chart and the combined chart now have a name and a short text summary: the peak of each line, and its current reading when the card is reporting (#411, thanks [@dirtyvanity](https://github.com/dirtyvanity)).
