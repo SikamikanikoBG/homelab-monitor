@@ -16,7 +16,7 @@ from login_guard import LoginGuard  # noqa: E402
 
 try:
     import uvicorn
-    from mcp.server.fastmcp import FastMCP  # noqa: F401
+    from mcp.server.mcpserver import MCPServer  # noqa: F401
 except ImportError:                    # the SDK needs Python 3.10+
     uvicorn = None
 
