@@ -6088,9 +6088,9 @@ function renderHealth(){
     const rp = c.restart_policy && c.restart_policy.name;
     const ctl = dk.controls_enabled ? `
       <div class="ctlbtns">
-        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} title="${I18N.t('ct.start','Start')}">▶</button>
-        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} title="${I18N.t('ct.stop','Stop')}">⏸</button>
-        <button type="button" class="btn-mini ct-act" data-act="restart" title="${I18N.t('ct.restart','Restart')}">↻</button>
+        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">▶</button>
+        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">⏸</button>
+        <button type="button" class="btn-mini ct-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">↻</button>
         <button type="button" class="btn-mini ct-pin${lpIsPinned(c.name,'local')?' on':''}" data-pin="1" title="${lpIsPinned(c.name,'local')?I18N.t('lp.pinned','On the Overview launchpad'):I18N.t('lp.pin_this','Pin to the Overview launchpad')}">${lpIsPinned(c.name,'local')?'★':'☆'}</button>
       </div>
       <div class="ctl-policy"><select class="field ct-policy" title="${I18N.t('ct.restart_policy','Restart policy')}">
@@ -6193,9 +6193,9 @@ function renderServicesBlock(sd){
     const isUp = s.active === 'active';
     const ctl = controlsEnabled ? `
       <div class="ctlbtns">
-        <button type="button" class="btn-mini svc-act" data-act="start" ${isUp?'disabled':''} title="${I18N.t('ct.start','Start')}">▶</button>
-        <button type="button" class="btn-mini danger svc-act" data-act="stop" ${!isUp?'disabled':''} title="${I18N.t('ct.stop','Stop')}">⏸</button>
-        <button type="button" class="btn-mini svc-act" data-act="restart" title="${I18N.t('ct.restart','Restart')}">↻</button>
+        <button type="button" class="btn-mini svc-act" data-act="start" ${isUp?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">▶</button>
+        <button type="button" class="btn-mini danger svc-act" data-act="stop" ${!isUp?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">⏸</button>
+        <button type="button" class="btn-mini svc-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">↻</button>
       </div>` : `<span class="ctl-locked">🔒</span>`;
     return `<tr data-svc="${esc(s.name)}"><td><span class="sdot" style="background:${SC[s.status]}"></span>${svcLogo(s.name,s.desc)}${copyable(s.name)}
        ${s.admin?'<span class="pill">yours</span>':''}${s.watched?'<span class="pill">watched</span>':''}</td>
@@ -10307,9 +10307,9 @@ function renderRemoteContainers(sec, rc){
     const rp = c.restart_policy || '';
     const ctl = RCT_CONTROLS ? `
       <div class="ctlbtns">
-        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} title="${I18N.t('ct.start','Start')}">▶</button>
-        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} title="${I18N.t('ct.stop','Stop')}">⏸</button>
-        <button type="button" class="btn-mini ct-act" data-act="restart" title="${I18N.t('ct.restart','Restart')}">↻</button>
+        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">▶</button>
+        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">⏸</button>
+        <button type="button" class="btn-mini ct-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">↻</button>
         <button type="button" class="btn-mini ct-pin${lpIsPinned(c.name,CURRENT_HOST)?' on':''}" data-pin="1" title="${lpIsPinned(c.name,CURRENT_HOST)?I18N.t('lp.pinned','On the Overview launchpad'):I18N.t('lp.pin_this','Pin to the Overview launchpad')}">${lpIsPinned(c.name,CURRENT_HOST)?'★':'☆'}</button>
       </div>
       ${rp?`<div class="ctl-policy"><select class="field ct-policy" title="${I18N.t('ct.restart_policy','Restart policy')}">
@@ -10622,7 +10622,7 @@ function gsMarkup(){
     + `<svg class="gs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`
     + `<input id="gs-in" type="search" autocomplete="off" spellcheck="false" placeholder="${I18N.t('search.placeholder','Search containers, services, hosts…')}" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder" aria-label="${I18N.t('search.placeholder','Search containers, services, hosts…')}">`
     + `<span class="gs-count" id="gs-count"></span><kbd>/</kbd>`
-    + `<button type="button" class="gs-x" id="gs-x" title="${I18N.t('search.clear','Clear')}" data-i18n-attr="title:search.clear">×</button>`
+    + `<button type="button" class="gs-x" id="gs-x" aria-label="${I18N.t('search.clear','Clear')}" title="${I18N.t('search.clear','Clear')}" data-i18n-attr="title:search.clear;aria-label:search.clear">×</button>`
     + `</div><div class="gs-pop" id="gs-pop" hidden role="listbox"></div></div>`;
 }
 // Everything searchable, rebuilt per keystroke from the payloads already in

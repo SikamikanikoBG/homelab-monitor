@@ -13,6 +13,7 @@ release notes.
 **Added**
 - **Screen readers can read the GPU charts** ([#287](https://github.com/SikamikanikoBG/homelab-monitor/issues/287)). The per-GPU metric chart and the combined chart now have a name and a short text summary: the peak of each line, and its current reading when the card is reporting (#411, thanks [@dirtyvanity](https://github.com/dirtyvanity)).
 - **Set your own RAM and free-VRAM alert limits** ([#304](https://github.com/SikamikanikoBG/homelab-monitor/issues/304)). Settings → Alerts has a RAM threshold for the hub and every remote host, off until you fill it in, with a time it has to last. The VRAM pressure alert can have its own limit instead of `PRESSURE_FREE_MB` (#413, thanks [@dirtyvanity](https://github.com/dirtyvanity)).
+- **Screen readers can name icon-only dashboard buttons** ([#287](https://github.com/SikamikanikoBG/homelab-monitor/issues/287)). The search-clear button and the container/service start, stop, and restart buttons now expose a label (#412, thanks [@xcloud-xd](https://github.com/xcloud-xd)).
 
 ## [0.41.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.41.0) — 2026-12-24 · **Exact chart dates, and a link to what you see**
 *Contributions in this release: [@tncraft2011-webdeveloper](https://github.com/tncraft2011-webdeveloper) (first PR). Thank you.*
