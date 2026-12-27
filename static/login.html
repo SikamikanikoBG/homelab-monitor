@@ -4,22 +4,19 @@
 <title>HomeLab Monitor — log in</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#ffffff;--card:#ffffff;--bd:#d0d7de;--tx:#1f2328;--mut:#636c76;--crit:#cf222e;--ok:#1a7f37;--info:#0969da;
---canvas:#f6f8fa;--inset:#f6f8fa;--critbg:#cf222e14;--onaccent:#1a1100;--accentbtn:#d29922;
+:root{--bg:#f5f6f8;--card:#fff;--bd:#dde1e6;--tx:#16191d;--mut:#5a626d;--crit:#b3261e;--ok:#17693a;--info:#0b5cad;--canvas:#f5f6f8;--inset:#f7f8fa;--critbg:#fdeae8;--btn:#22262b;--btnt:#fff;
 --sans:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--card:#161b22;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;
---crit:#f85149;--ok:#3fb950;--info:#58a6ff;--canvas:#0a0e14;--inset:#0d1117;--critbg:#f8514918;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d1117;--card:#161b22;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;--crit:#f85149;--ok:#3fb950;--info:#58a6ff;
---canvas:#0a0e14;--inset:#0d1117;--critbg:#f8514918;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#191d22;--bd:#2d333b;--tx:#eceff2;--mut:#a3acb7;--crit:#ff9a92;--ok:#6fd896;--info:#86bdf7;--canvas:#111418;--inset:#14181d;--critbg:#3c1c1a;--btn:#e9ecef;--btnt:#16191d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111418;--card:#191d22;--bd:#2d333b;--tx:#eceff2;--mut:#a3acb7;--crit:#ff9a92;--ok:#6fd896;--info:#86bdf7;--canvas:#111418;--inset:#14181d;--critbg:#3c1c1a;--btn:#e9ecef;--btnt:#16191d;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--canvas);color:var(--tx);
 font:14px/1.5 var(--sans);padding:16px}
-.box{width:min(360px,100%);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;display:grid;gap:12px}
+.box{width:min(360px,100%);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:24px;display:grid;gap:12px}
 h1{font-size:18px;margin:0;display:flex;gap:8px;align-items:center}
 p{margin:0;color:var(--mut);font-size:13px}
 input{width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--inset);color:var(--tx);font:14px var(--sans);padding:9px 10px}
 input:focus-visible,button:focus-visible{outline:2px solid var(--info);outline-offset:1px}
-button{border:1px solid var(--accentbtn);background:var(--accentbtn);color:var(--onaccent);border-radius:8px;padding:9px;font:600 14px var(--sans);cursor:pointer}
+button{border:1px solid var(--btn);background:var(--btn);color:var(--btnt);border-radius:7px;padding:10px;font:600 14px var(--sans);cursor:pointer}
 button[disabled]{opacity:.6;cursor:default}
 .err{border:1px solid var(--crit);background:var(--critbg);color:var(--crit);border-radius:8px;padding:7px 10px;font-size:13px}
 code{font-size:12px}

@@ -176,10 +176,10 @@
 .ag-tpl .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
 .ag-tpl.on{border-color:var(--ok)}
 /* dialogs and the setup wizard */
-.ag-scrim{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9000}
-.ag-dialog{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;width:min(580px,100%);display:grid;gap:14px;max-height:100%;overflow:auto;box-shadow:0 30px 70px -30px #000c}
-.ag-dialog h3{margin:0;font-size:17px}
-.ag-fld{display:grid;gap:6px}
+.ag-scrim{position:fixed;inset:0;background:rgba(10,12,15,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:8300}
+.ag-dialog{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:20px;width:min(580px,100%);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-height:100%;overflow:auto;box-shadow:0 12px 32px -8px rgba(10,12,15,.35)}
+.ag-dialog h3{margin:0;font-size:16px;font-weight:600}
+.ag-fld{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .ag-fld label,.ag-fld .lbl{font-size:12.5px;color:var(--mut);font-weight:600}
 .ag-checks{display:flex;flex-wrap:wrap;gap:8px}
 .ag-checks label{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--tx);cursor:pointer;background:var(--inset)}
@@ -263,7 +263,7 @@ body.display .ag-home{display:none!important}
 /* floating Ask widget */
 .ag-fab{position:fixed;right:20px;bottom:20px;z-index:45;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:700 14px inherit;font-family:inherit;padding:11px 18px;cursor:pointer;box-shadow:0 10px 28px -12px #000a;display:inline-flex;gap:7px;align-items:center}
 .ag-fab .ag-badge{margin-left:2px;background:var(--bg);color:var(--accent)}
-.ag-panel{position:fixed;right:20px;bottom:76px;z-index:8001;width:min(460px,calc(100vw - 32px));height:min(660px,calc(100vh - 110px));background:var(--bg);border:1px solid var(--bd);border-radius:16px;box-shadow:0 22px 50px -24px #000c;display:flex;flex-direction:column;overflow:hidden}
+.ag-panel{position:fixed;right:20px;bottom:76px;z-index:8001;width:min(460px,calc(100vw - 32px));height:min(660px,calc(100vh - 110px));background:var(--bg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(10,12,15,.35);display:flex;flex-direction:column;overflow:hidden}
 .ag-panel .ag-ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bd);background:var(--card)}
 .ag-panel .ag-msgs{padding:16px}
 .ag-panel .ag-composer{padding:10px 12px 12px}
