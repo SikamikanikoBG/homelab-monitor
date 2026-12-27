@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.1) — 2026-12-27 · **Every pop-up in the same clothes**
 **Changed**
 - **Every pop-up looks like the rest of the app.** What's new, updates, the Launchpad and Display dialogs, Share, MCP, container logs, the agent's dialogs and the short messages in the corner now share one frame, one close button and one kind of main button. The gold header, gold buttons and confetti from the old look are gone. The login page and the public status page use the same colours as the dashboard.
 - **"Are you sure?" is asked in the app** instead of in a browser box. The button says what will happen (Restart, Delete, Revoke), and for anything that deletes or stops, Cancel is preselected.
