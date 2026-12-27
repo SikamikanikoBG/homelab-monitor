@@ -536,13 +536,12 @@ def approvals_expire(now_ts=None):
     return rows
 
 
-def approvals_expire_all(reason):
+def approvals_expire_all(reason, conn=None):
     t = now()
-    with ports.db() as c:
+    with _on(conn) as c:
         rows = _rows(c.execute("SELECT id, run_id FROM agent_approvals WHERE status='pending'"))
         c.execute("UPDATE agent_approvals SET status='expired', decided_at=?, decided_by=? WHERE status='pending'",
                   (t, reason))
-        c.commit()
     return rows
 
 

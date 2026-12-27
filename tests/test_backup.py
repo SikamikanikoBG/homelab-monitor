@@ -1,6 +1,7 @@
 """Unit tests for database backup and restore (issue #86)."""
 import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -125,6 +126,40 @@ class TestBackupApi(unittest.TestCase):
 
         self.assertEqual(rv.status_code, 400)
         self.assertFalse(rv.get_json()["ok"])
+
+    def test_app_answers_after_a_restore(self):
+        """A real restore, in a process of its own: a freeze can't be undone in
+        this one, whose database the other tests share."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            env = dict(os.environ, DB_PATH=os.path.join(tmpdir, "gpu.db"),
+                       SSH_DIR=os.path.join(tmpdir, "ssh"))
+            try:
+                done = subprocess.run([sys.executable, "-c", _RESTORE], env=env, cwd=os.path.dirname(app.__file__),
+                                      capture_output=True, text=True, timeout=60)
+            except subprocess.TimeoutExpired:
+                self.fail("the app stopped answering during or after the restore")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
+# Backs up a database that has a pending agent approval, and restores it.
+_RESTORE = """
+import io, os
+import app
+from backend.agent import store
+
+approval, _ = store.approval_propose("run", None, "call", "container.restart", "lab1", {"name": "web"},
+                                     "low", None, False, 1, 3600)
+client = app.app.test_client()
+backup = client.get("/api/backup").get_data()
+answer = client.post("/api/backup/restore", data={"backup": (io.BytesIO(backup), "b.db")},
+                     content_type="multipart/form-data")
+assert answer.status_code == 200, answer.get_data(as_text=True)
+assert client.get("/healthz").status_code == 200
+assert store.approval_get(approval)["status"] == "expired"
+assert [e["kind"] for e in store.admin_log_list()] == ["restore"]
+assert not app._DB_MAINTENANCE
+os._exit(0)
+"""
 
 
 if __name__ == "__main__":

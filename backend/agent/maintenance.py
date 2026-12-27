@@ -49,17 +49,20 @@ def refuse_payload(what):
                        "Agent tab, or send force=true to cancel it and %s anyway." % (reason, what)}
 
 
-def after_restore():
-    """Called once the restored database is open."""
+def after_restore(conn):
+    """Called once the restored database is open, by the restore, which still
+    holds app.LOCK. So everything here runs on `conn` and must not take it."""
     from backend.auth import sessions, store as auth_store
     auth_store.reset()
     schema.reset()
     sessions.invalidate()
     print(json.dumps({"event": "agent_audit", "kind": "restore",
                       "message": "audit history replaced by restore"}), flush=True)
-    if not _has_tables():
+    if not schema.exists(conn):
         return
+    schema.ensure(conn)
     from backend.agent import store
-    expired = store.approvals_expire_all("restore")
+    expired = store.approvals_expire_all("restore", conn=conn)
     store.admin_log("restore", "database", {"message": "audit history replaced by restore",
-                                            "approvals_expired": len(expired)})
+                                            "approvals_expired": len(expired)}, conn=conn)
+    conn.commit()
