@@ -128,7 +128,8 @@ function agMarkdown(text) {
 function agLinkLabel(href) {
   const l = agDeepLink(href);
   if (!l) return href;
-  const name = agT('nav.' + l.tab, l.tab.charAt(0).toUpperCase() + l.tab.slice(1));
+  const tab = typeof TABS !== 'undefined' ? TABS.find(t => t.id === l.tab) : null;   // the menu's own name for it
+  const name = agT('nav.' + l.tab, (tab && tab.label) || l.tab.charAt(0).toUpperCase() + l.tab.slice(1));
   return l.host ? name + ' · ' + l.host : name;
 }
 
@@ -141,7 +142,8 @@ function agUiLang() {
 function agContext() {
   const tab = (typeof TAB !== 'undefined') ? TAB : null;
   const host = (typeof CURRENT_HOST !== 'undefined') ? CURRENT_HOST : null;
-  return { tab: tab === 'agent' ? null : tab, host: host };
+  // Home is about the whole fleet, whichever host was opened last.
+  return { tab: tab === 'agent' ? null : tab, host: tab === 'overview' ? null : host };
 }
 
 /** Whether the floating Ask button shows. */
@@ -1327,7 +1329,7 @@ function agMountWidget() {
   fab.setAttribute('aria-label', agT('agent.ask_aria', 'Ask the AI agent'));
   fab.innerHTML = '✦ ' + agEsc(agT('agent.ask', 'Ask')) + '<span class="ag-badge" hidden></span>';
   fab.onclick = () => (AG.widgetOpen ? agCloseWidget() : agOpenWidget());
-  (document.getElementById('askslot') || document.body).appendChild(fab);   // the page head has a place for it
+  document.body.appendChild(fab);
   agSyncFab();
 }
 
@@ -1515,8 +1517,16 @@ function agHomeMount() {
   el.id = 'ag-home';
   el.className = 'ag-root ag-home';
   el.setAttribute('aria-label', agT('agent.title_short', 'Agent'));
-  document.querySelector('#mc-cockpit .mc-grid').after(el);   // hosts first, the agent under them
+  document.querySelector('#mc-cockpit .mc-grid').after(el);
   return el;
+}
+
+/** Set up: the ask bar leads the page. Not set up: the invitation stays under the hosts. */
+function agHomePlace(el, state) {
+  const grid = document.querySelector('#mc-cockpit .mc-grid');
+  if (!grid) return;
+  if (state === 'ask') { if (grid.previousElementSibling !== el) grid.before(el); }
+  else if (grid.nextElementSibling !== el) grid.after(el);
 }
 
 /** The dashboard holds "What's new" back while the invitation is up; show it now. */
@@ -1594,6 +1604,7 @@ function agRenderHome() {
   if (!el) return;
   const state = agHomeState(AG.setup, agHomePref());
   el.dataset.state = state;
+  agHomePlace(el, state);
   if (state === 'none') { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   if (state === 'invite') {
@@ -1610,8 +1621,11 @@ function agRenderHome() {
       '<button type="button" class="ag-x" id="agh-hide" aria-label="' + agEsc(agT('agent.hide', 'Hide')) + '">✕</button></div>';
     el.querySelector('#agh-hide').onclick = () => { agHomePref('hidden'); agRenderHome(); };
   } else {
+    const old = document.getElementById('agh-q'), typed = old ? old.value : '', focused = !!old && document.activeElement === old;
     el.innerHTML = agAskCardHtml();
     agWireAskCard(el);
+    const q = document.getElementById('agh-q');
+    if (q) { q.value = typed; if (focused) q.focus(); }
   }
   el.querySelectorAll('[data-agsetup]').forEach(b => b.onclick = () => agSetupOpen());
 }
@@ -1622,33 +1636,28 @@ function agModelLine(o) {
   return m.model + (m.provider ? ' · ' + m.provider : '') + ' · ' + (m.local ? agT('agent.local_free', 'local · free') : agT('agent.cloud', 'cloud'));
 }
 
+/** The ask bar on Home: one line to type in, and below it only what needs a look. */
 function agAskCardHtml() {
   const o = AG.overview || { waiting: [], lately: [], pending_count: 0 };
   const dot = st => st === 'done' ? 'ok' : st === 'waiting_approval' ? 'warn' : st === 'failed' || st === 'refused' ? 'crit' : 'info';
-  const waiting = o.waiting.length ? o.waiting.map(a => '<div class="ag-wait"><div class="ag-grow"><div class="t">' + agEsc(agT('agent.act.' + (a.action || ''), a.title)) +
+  const waiting = o.waiting.map(a => '<div class="ag-wait"><div class="ag-grow"><div class="t">' + agEsc(agT('agent.act.' + (a.action || ''), a.title)) +
       (a.params && Object.keys(a.params).length ? ' ' + agEsc(Object.values(a.params).join(' ')) : '') + ' · ' + agEsc(a.host) + '</div>' +
-      '<div class="s">' + agEsc((a.task ? agTf('agent.from_task', 'From “{t}”', { t: a.task }) + ' · ' : '') + agWhen(a.created_at) + ' · ' + ({ low: agT('agent.risk.low', 'low risk'), medium: agT('agent.risk.medium', 'medium risk'), high: agT('agent.risk.high', 'high risk') }[a.risk] || a.risk)) + '</div></div>' +
+      '<div class="s">' + agEsc(agT('agent.waiting_you', 'Waiting for you') + ' · ' + (a.task ? agTf('agent.from_task', 'From “{t}”', { t: a.task }) + ' · ' : '') + agWhen(a.created_at) + ' · ' + ({ low: agT('agent.risk.low', 'low risk'), medium: agT('agent.risk.medium', 'medium risk'), high: agT('agent.risk.high', 'high risk') }[a.risk] || a.risk)) + '</div></div>' +
       '<a class="ag-btn sm outline" href="#agent/approvals">' + agEsc(agT('agent.review', 'Review')) + '</a></div>').join('') +
-      (o.pending_count > o.waiting.length ? '<a class="ag-small" href="#agent/approvals">' + agEsc(agTf('agent.more_waiting', '+{n} more', { n: o.pending_count - o.waiting.length })) + '</a>' : '')
-    : '<p class="ag-mut ag-small">' + agEsc(agT('agent.nothing_waits', 'Nothing waits for you.')) + '</p>';
-  const lately = o.lately.length ? o.lately.map(r => '<a class="ag-late" href="#agent/run/' + agEsc(r.run_id) + '"><span class="ag-dot ' + dot(r.status) + '"></span><span class="ag-grow">' +
-      (r.task ? '<b>' + agEsc(r.task) + ':</b> ' : '') + agEsc(r.line || agStatusLabel(r.status)) + '</span><span class="ag-mono ag-mut">' + agEsc(agWhen(r.at)) + '</span></a>').join('')
-    : '<p class="ag-mut ag-small">' + agEsc(o.next && o.next.length ? agTf('agent.next_first', 'No routine has run yet. Next: {t}, {when}.', { t: o.next[0].task, when: agWhen(o.next[0].at) })
-      : o.routines ? agT('agent.no_lately', 'No routine ran in the last day and a half.') : agT('agent.no_routines', 'No routines yet — switch one on under Routines.')) + '</p>';
-  return '<div class="ag-homecard ag-ask"><div class="ag-ask-l"><div class="ag-titlerow">' + AG_ICON + '<h2>' + agEsc(agT('agent.hello', 'Ask your lab')) + '</h2>' +
-    '<span class="ag-mut ag-small">' + agEsc(agModelLine(o)) + '</span></div>' +
-    '<form class="ag-askform" id="agh-form"><label class="ag-vh" for="agh-q">' + agEsc(agT('agent.hello', 'Ask your lab')) + '</label>' +
-    '<input id="agh-q" autocomplete="off" placeholder="' + agEsc(agT('agent.home_ph', 'How are my disks? What is using the GPU? Is anything wrong?')) + '">' +
+    (o.pending_count > o.waiting.length ? '<a class="ag-small" href="#agent/approvals">' + agEsc(agTf('agent.more_waiting', '+{n} more', { n: o.pending_count - o.waiting.length })) + '</a>' : '');
+  const lately = o.lately.slice(0, 1).map(r => '<a class="ag-late" href="#agent/run/' + agEsc(r.run_id) + '"><span class="ag-dot ' + dot(r.status) + '"></span><span class="ag-grow">' +
+      (r.task ? '<b>' + agEsc(r.task) + ':</b> ' : '') + agEsc(r.line || agStatusLabel(r.status)) + '</span><span class="ag-mut">' + agEsc(agWhen(r.at)) + '</span></a>').join('');
+  return '<div class="ag-homecard ag-askbar">' +
+    '<form class="ag-askform" id="agh-form">' + AG_ICON + '<label class="ag-vh" for="agh-q">' + agEsc(agT('agent.hello', 'Ask your lab')) + '</label>' +
+    '<input id="agh-q" autocomplete="off" title="' + agEsc(agModelLine(o)) + '" placeholder="' + agEsc(agT('agent.home_ph', 'How are my disks? What is using the GPU? Is anything wrong?')) + '">' +
     '<button class="ag-btn pri lg" type="submit">' + agEsc(agT('agent.ask', 'Ask')) + '</button></form>' +
-    '<div class="ag-sugs">' + agSuggestChips() + '</div></div>' +
-    '<div class="ag-ask-r"><div class="ag-kicker">' + agEsc(agT('agent.waiting_you', 'Waiting for you')) + '</div>' + waiting +
-    '<div class="ag-kicker" style="margin-top:8px">' + agEsc(agT('agent.lately', 'Lately')) + '</div>' + lately +
-    '<a class="ag-small" href="#agent">' + agEsc(agT('agent.open_agent', 'Open the agent →')) + '</a></div></div>';
+    '<div class="ag-askrow"><div class="ag-sugs">' + agSuggestChips() + '</div>' +
+    '<a class="ag-small" href="#agent">' + agEsc(agT('agent.open_agent', 'Open the agent →')) + '</a></div>' + waiting + lately + '</div>';
 }
 
 function agWireAskCard(el) {
   const form = el.querySelector('#agh-form');
-  form.onsubmit = e => { e.preventDefault(); const q = el.querySelector('#agh-q').value.trim(); if (q) agAskInWidget(q); };
+  form.onsubmit = e => { e.preventDefault(); const q = el.querySelector('#agh-q').value.trim(); if (q) { el.querySelector('#agh-q').value = ''; agAskInWidget(q); } };
   el.querySelectorAll('[data-sug]').forEach(b => b.onclick = () => agAskInWidget(b.dataset.sug));
 }
 

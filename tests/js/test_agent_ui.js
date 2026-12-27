@@ -375,4 +375,34 @@ check('the UI language goes with every question (the fallback reply language)', 
   assert.ok(SRC.includes('context: Object.assign({}, getContext() || {}, { lang: agUiLang() })'));
 });
 
+check('Home: the ask bar leads the page once set up, the invitation stays under the hosts', () => {
+  const kids = [];
+  const node = name => ({ name,
+    before(el) { put(el, kids.indexOf(this)); }, after(el) { put(el, kids.indexOf(this) + 1); },
+    get previousElementSibling() { return kids[kids.indexOf(this) - 1] || null; },
+    get nextElementSibling() { return kids[kids.indexOf(this) + 1] || null; } });
+  let moves = 0;
+  const put = (el, at) => { moves++; const i = kids.indexOf(el); if (i >= 0) { kids.splice(i, 1); if (i < at) at--; } kids.splice(at, 0, el); };
+  const grid = node('grid'), home = node('home');
+  kids.push(node('fleetbar'), grid, home, node('strip'));
+  const c = { document: { querySelector: () => grid } };
+  vm.createContext(c); vm.runInContext(take('agHomePlace'), c);
+  const order = () => kids.map(k => k.name).join(' ');
+  c.agHomePlace(home, 'invite');
+  assert.strictEqual(order(), 'fleetbar grid home strip');
+  c.agHomePlace(home, 'ask');
+  assert.strictEqual(order(), 'fleetbar home grid strip');
+  const before = moves; c.agHomePlace(home, 'ask');
+  assert.strictEqual(moves, before, 'a refresh does not move it again (that would drop the focus)');
+  c.agHomePlace(home, 'strip');
+  assert.strictEqual(order(), 'fleetbar grid home strip');
+});
+
+check('a question from Home is about the fleet, not the host opened last', () => {
+  ctx.TAB = 'overview';
+  assert.deepStrictEqual(plain(ctx.agContext()), { tab: 'overview', host: null });
+  ctx.TAB = 'gpu';
+  assert.deepStrictEqual(plain(ctx.agContext()), { tab: 'gpu', host: 'lab1' });
+});
+
 console.log('\n' + n + ' agent UI checks passed');
