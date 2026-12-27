@@ -46,6 +46,7 @@ const ctx = {
   document: { getElementById: $ },
   I18N: { t: (k, d) => d, tf: (k, d, v) => fill(d, v) },
   esc: String, sev: () => '', fmtMBshort: String, fmtUpShort: () => '1d',
+  svgIc: () => '', NAV_ICON: {}, HOME_ST: '', HOME_SORT: 'added', paintHostTiles() {},
   D: { now: {} }, HOST_DATA: null, HH: null, FLEET: null, R: '6h', LIVE_REV_SEEN: -1, exactRange: () => false,
   TAB: 'overview', CURRENT_HOST: 'local', applyGpuNavTabs() {}, renderHostBar() {}, loadAiFleetHosts() {},
   renderFleet() {}, renderMissionControl() {}, loadHealth: () => { healthLoads++; },
@@ -53,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(['fmtAge', 'isStale', 'isOffline', 'staleLabel', 'statusOfFleetRow', 'teleLost', 'teleTitle',
-  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData']
+  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'setHTML', 'hostCards', 'hostMeters', 'hostFigures', 'homeWarn', 'homeIs', 'homeKind', 'homeSort', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData']
   .map(takeFunction).join('\n'), ctx);
 
 const at = Math.round(Date.now() / 1000) - 180;
@@ -74,7 +75,7 @@ const test = (name, fn) => { fn(); n++; console.log('  ok ' + name); };
 test('right after a restart the last values are on screen with their age', () => {
   const p = paint([hub({ stale: true }), nas()], health(true));
   assert.ok(p.tiles.includes('41%') && p.tiles.includes('last known · 3m'));
-  assert.ok(!p.tiles.includes('OFFLINE'));
+  assert.ok(!p.tiles.includes('Offline'));
 });
 
 test('nothing old is raised, and nothing is called online or healthy', () => {
@@ -87,7 +88,7 @@ test('nothing old is raised, and nothing is called online or healthy', () => {
 
 test('a host the server no longer calls stale is offline', () => {
   const p = paint([hub(), nas({ stale: false, host: null, error: 'Connection refused' })], { now: {} });
-  assert.ok(p.tiles.includes('OFFLINE') && p.tiles.includes('Connection refused'));
+  assert.ok(p.tiles.includes('Offline') && p.tiles.includes('Connection refused'));
   assert.strictEqual(p.count, 1);
   assert.strictEqual(p.levels, 'critical');
 });
@@ -113,6 +114,30 @@ test('health is fetched again as soon as the hub is no longer stale', () => {
   assert.strictEqual(loads(health(true), hub()), 1);
   assert.strictEqual(loads(health(false), hub()), 0);
   assert.strictEqual(loads(null, hub()), 0);
+});
+
+test('every reading with a full mark is a bar, and a watt without a limit is not', () => {
+  const gpu = { idx: 0, name: 'NVIDIA GeForce RTX 3090', util: 54, mem_used: 13312, mem_total: 24576, temp: 86, power: 40 };
+  const row = c => hub({ gpus: [c], host: { cpu: 7, cores: 56, load1: 2.35, ram_used: 43, ram_total: 63, ctemp: 52,
+    disks: [{ mount: '/', pct: 74, used: 74, total: 100 }, { mount: '/data', pct: 91, used: 91, total: 100 }] } });
+  const m = Object.fromEntries(ctx.hostMeters(row(Object.assign({ power_limit: 350 }, gpu))).map(x => [x.k, x]));
+  assert.deepStrictEqual(Object.keys(m), ['CPU', 'RAM', 'CPU temp', 'GPU', 'GPU VRAM', 'GPU temp', 'GPU power', 'Disk /data', 'Disk /']);
+  assert.deepStrictEqual([m['GPU VRAM'].pct, m['GPU temp'].v, m['GPU temp'].c, m['GPU power'].pct], [54, '86°C', 'crit', 11]);
+  assert.strictEqual(m['Disk /data'].c, 'crit');
+  const bare = ctx.hostMeters(row(gpu));
+  assert.ok(!bare.some(x => x.k === 'GPU power') && bare.find(x => x.k === 'GPU').s.includes('40 W'));
+  assert.deepStrictEqual(ctx.hostMeters(hub()).length, 0);          // nothing read, no bars at zero
+});
+
+test('Home sorts by health and by load, and filters by the strip', () => {
+  const hosts = [hub({ host: { cpu: 5 } }), nas({ stale: false, host: null }), Object.assign(nas({ stale: false, online: true }), { name: 'gpu-box' })];
+  const by = k => ctx.homeSort(hosts, k).map(h => h.name);
+  assert.deepStrictEqual([...by('added')], ['local', 'nas', 'gpu-box']);
+  assert.strictEqual(by('health')[0], 'nas');
+  assert.strictEqual(by('busy')[0], 'gpu-box');
+  ctx.HOME_ST = 'off';
+  const p = paint(hosts, health(false)); ctx.HOME_ST = '';
+  assert.ok(p.tiles.includes('data-h="nas"') && !p.tiles.includes('data-h="local"'));
 });
 
 test('a frame of last known values stays out of the chart', () => {

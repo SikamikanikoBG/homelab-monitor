@@ -1327,7 +1327,7 @@ function agMountWidget() {
   fab.setAttribute('aria-label', agT('agent.ask_aria', 'Ask the AI agent'));
   fab.innerHTML = '✦ ' + agEsc(agT('agent.ask', 'Ask')) + '<span class="ag-badge" hidden></span>';
   fab.onclick = () => (AG.widgetOpen ? agCloseWidget() : agOpenWidget());
-  document.body.appendChild(fab);
+  (document.getElementById('askslot') || document.body).appendChild(fab);   // the page head has a place for it
   agSyncFab();
 }
 
@@ -1510,13 +1510,12 @@ function agHomeSoon() {
 function agHomeMount() {
   let el = document.getElementById('ag-home');
   if (el) return el;
-  const bar = document.getElementById('mc-fleetbar');
-  if (!bar) return null;
+  if (!document.querySelector('#mc-cockpit .mc-grid')) return null;
   el = document.createElement('section');
   el.id = 'ag-home';
   el.className = 'ag-root ag-home';
   el.setAttribute('aria-label', agT('agent.title_short', 'Agent'));
-  bar.after(el);
+  document.querySelector('#mc-cockpit .mc-grid').after(el);   // hosts first, the agent under them
   return el;
 }
 
