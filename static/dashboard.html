@@ -1803,6 +1803,214 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
    minmax(auto,1fr)) so a wide child — chiefly the chart canvas — can't pin the
    track and push the whole page wider than the viewport. */
 @media(max-width:1180px){ .mc-grid{ grid-template-columns:minmax(0,1fr) } .mc-strip{ grid-template-columns:minmax(0,1fr) } }
+/* ═══════════ hosts-first layout (0.44.0) ═══════════
+   Last layer on purpose: it re-tokens the page and lays out the shell, and
+   everything above it keeps its own rules. Home lists the hosts, a host opens
+   its own menu in the sidebar, and a phone gets a bottom bar. */
+:root,[data-theme="dark"]{--bg:#111418;--canvas:#111418;--card:#191d22;--inset:#14181d;--hover:#22272e;--sel:#2b313a;--free:#2d333b;--bd:#2d333b;
+  --tx:#eceff2;--mut:#a3acb7;--accent:#86bdf7;--info:#86bdf7;--ok:#6fd896;--warn:#f0bd5c;--crit:#ff9a92;
+  --okbg:#17331f;--warnbg:#372a10;--critbg:#3c1c1a;--ok-ink:var(--ok);--warn-ink:var(--warn);--btn:#e9ecef;--btnt:#16191d}
+[data-theme="light"]{--bg:#f5f6f8;--canvas:#f5f6f8;--card:#fff;--inset:#f7f8fa;--hover:#f1f3f5;--sel:#e7ebf0;--free:#e6e9ed;--bd:#dde1e6;
+  --tx:#16191d;--mut:#5a626d;--accent:#0b5cad;--info:#0b5cad;--ok:#17693a;--warn:#855000;--crit:#b3261e;
+  --okbg:#e3f5e9;--warnbg:#fdf1d8;--critbg:#fdeae8;--ok-ink:var(--ok);--warn-ink:var(--warn);--btn:#22262b;--btnt:#fff}
+.card{border-radius:10px;padding:18px;margin-bottom:16px}
+h2,.ag-root h2{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--tx)}
+.kpi{border-radius:8px}.kpi .v,.mc-fb-big,.mc-fb-roll b{font-family:inherit}
+.content{padding:4px 28px 32px}.content th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.badge{font-size:12px;text-transform:none}
+
+/* sidebar: dark in both themes, so its tokens are re-set right here */
+.app{grid-template-columns:248px minmax(0,1fr)}
+.side{--sb:#22262b;--bg:#22262b;--card:#2d3239;--inset:#2d3239;--hover:#343a42;--sel:#454c56;--bd:#3a414a;--tx:#fff;--mut:#ccd2d9;--accent:#fff;--ok:#5fd08a;--warn:#f0bd5c;--crit:#ff9a92;
+  background:var(--sb);color:var(--tx);border-right:0}
+.sbrand{border-bottom:0;padding:18px 20px 10px;flex-wrap:nowrap}.sbrand .nm{font-size:15px;font-weight:700}
+.sbrand .ver{border:0;background:none;padding:0}
+.navlist{padding:4px 14px 12px}
+.nrow{min-height:35px;padding:6px 12px;gap:12px;font-size:14px;color:#e4e7ea}
+.nrow.on{font-weight:500}.nrow .tdot{border-radius:50%}
+.navgroup{border:0;opacity:1;color:#aab2bb;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;margin:0;padding:14px 12px 4px}
+.hostbox{background:#2d3239;border-radius:8px;padding:6px;margin:10px 0 2px}
+.hostbox .nrow{padding:6px 10px;min-height:34px}
+.hostbox-h{display:flex;align-items:center;gap:9px;padding:2px 2px 6px 10px;font-weight:600;font-size:14px}
+.hostbox-h span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hostbox-x{width:30px;height:30px;border:0;border-radius:6px;background:none;color:#e4e7ea;font-size:18px;line-height:1;cursor:pointer}
+.hostbox-x:hover{background:var(--sel)}
+.hdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}.hdot.ok{background:#2f9e5b}.hdot.warn{background:#d99a1c}.hdot.fail{background:#d9443a}
+.side .ghbox{order:9;flex-direction:row;flex-wrap:wrap;gap:4px 14px;padding:10px 20px 4px;border:0;border-top:1px solid var(--bd)}
+.side .star-cta,.side .ghlinks a:first-child,.side .themeswitch,.side .soc svg,.side .ghlinks svg,.side .ghstar svg,.side .ghstar .sparkles{display:none}
+.side .ghlinks,.side .social{display:contents}
+.side .ghstar,.side .ghlinks a,.side .social .soc{all:unset;cursor:pointer;color:var(--mut);font-size:12px;line-height:20px}
+.side .ghbox a:hover{color:#fff;text-decoration:underline}.side .ghbox a:focus-visible{outline:2px solid #86bdf7;outline-offset:2px}
+.side .ghstar .cnt{all:unset;margin-left:5px}
+.foot{order:10;border:0;padding:6px 18px 14px}.footrow{justify-content:flex-start;gap:4px 12px}
+
+/* page head */
+.topbar{background:var(--bg);border-bottom:0;padding:16px 28px 14px;gap:10px;position:static}
+.pagehead{flex:1 1 200px;min-width:0}
+.pagehead h1{margin:0;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:0;display:block}
+#hostbar{display:flex;gap:6px;align-items:center;min-height:22px;font-size:12px;color:var(--mut);flex-wrap:wrap}
+#hostbar button{border:0;background:none;padding:0;font:inherit;color:var(--mut);cursor:pointer}#hostbar button:hover{color:var(--tx);text-decoration:underline}
+#hostsel{border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;padding:2px 6px;max-width:220px}
+.topbar .live{margin-left:0;font-family:inherit;color:var(--mut)}
+.gsearch{margin-left:0;flex:0 1 260px}.gsearch .gs-box,.topbar .sharebtn,.headbtn,#askslot .ag-fab{height:36px;box-sizing:border-box;border:1px solid var(--bd);border-radius:7px;background:var(--card);color:var(--tx)}
+#controls{display:flex;gap:8px}#controls[hidden]{display:none}
+.headbtn{display:inline-flex;align-items:center;gap:7px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.headbtn svg{width:16px;height:16px}.headbtn b{color:var(--crit)}.headbtn:hover,#askslot .ag-fab:hover{border-color:var(--mut)}
+#askslot:empty{display:none}
+#askslot .ag-fab{position:static;box-shadow:none;padding:0 14px;font-weight:500;font-size:13px}
+#askslot .ag-fab .ag-badge{background:var(--crit);color:var(--card)}
+.ag-panel{bottom:20px;height:min(660px,calc(100vh - 40px))}
+#rangebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;margin:0 0 12px}#rangebar[hidden]{display:none}
+#rangebar .ranges{display:inline-flex;align-items:center;gap:0;border:1px solid var(--bd);border-radius:7px;overflow:hidden;background:var(--card)}
+#rangebar .rb{min-height:32px;background:none;font-family:inherit;font-size:13px;padding:0 12px}#rangebar .rb.on{background:var(--sel)}
+#rangebar .spacer{display:none}#rangebar .tg{padding:0 12px;font-size:12px;border-left:1px solid var(--bd)}
+
+/* Home. The wall display (body.display) keeps its own three-column board, so
+   every rule about which panels show is scoped away from it. */
+#mc-cockpit::before{display:none}
+.mc-panel,.mc-fleetbar{background:var(--card);box-shadow:none;border-radius:10px;border:1px solid var(--bd)}
+.mc-ph{padding:16px 18px 10px}
+.mc-ph h3{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--tx)}
+.mc-tag{font-family:inherit}
+.mc-ins{background:none;border:0;border-top:1px solid var(--bd);border-radius:0;padding:10px 0}
+.mc-feed{gap:0;padding:0 18px 12px}.mc-ins-t{font-size:13px}.mc-ins-d{font-size:12px}
+.mc-ins-ic{border-radius:50%;width:22px;height:22px}
+.mc-lp .lp-grid{padding:0 18px 16px;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.mc-more-row{font-family:inherit;font-size:12px}
+body:not(.display) #mc-cockpit .mc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+body:not(.display) #mc-cockpit .mc-col{display:contents}
+body:not(.display) #mc-w-fleet{grid-column:1/-1;order:1}
+body:not(.display) #ag-home{margin:16px 0 0}
+body:not(.display) #mc-w-feed{order:2}
+body:not(.display) #lp-panel{order:3}
+body:not(.display) :is(#mc-w-burn,#mc-w-engine,#mc-w-cost){display:none}
+body:not(.display) .mc-fleetbar{border:0;background:none;padding:0;margin:0 0 12px;gap:8px 18px}
+.mc-fb-chip{font-family:inherit;font-size:12px;border-radius:6px;border-color:transparent!important}
+.mc-fb-cost{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--mut);cursor:pointer}.mc-fb-cost b{color:var(--tx);font-size:13px}.mc-fb-cost:hover{text-decoration:underline}
+.hc-tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}body.display .hc-tools{display:none}
+.hc-tools input,.hc-tools select{height:36px;box-sizing:border-box;border:1px solid var(--bd);border-radius:7px;padding:0 10px;font:inherit;font-size:13px;background:var(--card)!important}
+.hc-tools input{width:210px}
+.hc-pri{height:36px;border:0;border-radius:7px;padding:0 14px;background:var(--btn);color:var(--btnt);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.hc-pri:hover{opacity:.88}
+.mc-fleet{container-type:inline-size;gap:12px;padding:4px 18px 18px}
+.mc-host.hcard{display:flex;gap:18px;align-items:center;border:1px solid var(--bd);border-radius:8px;background:none;padding:14px 16px;box-shadow:none;cursor:default}
+.mc-host.hcard:hover{transform:none;border-color:var(--mut)}
+.hc-ic{flex:none;color:var(--info)}.hc-ic svg{width:38px;height:38px;stroke-width:1.4;opacity:1}.mc-off .hc-ic{color:var(--mut)}
+.hc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.hc-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;font-size:12px;color:var(--mut)}
+.hc-name{border:0;background:none;padding:0;font:inherit;font-size:15px;font-weight:600;color:var(--tx);cursor:pointer;text-align:left;overflow-wrap:anywhere}.hc-name:hover{text-decoration:underline}
+.hc-st{font-weight:600;border-radius:5px;padding:2px 8px;background:var(--hover);color:var(--mut)}
+.hc-st.ok{background:var(--okbg);color:var(--ok)}.hc-st.warn{background:var(--warnbg);color:var(--warn)}.hc-st.crit{background:var(--critbg);color:var(--crit)}
+.hc-err{font-size:13px;color:var(--crit);overflow-wrap:anywhere}
+.hc-meters{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px 20px}
+.hm{font-size:12px;min-width:0}.hm-t{display:flex;justify-content:space-between;gap:6px;color:var(--mut)}
+.hm-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-t b{color:var(--tx);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hm-b{height:6px;border-radius:3px;background:var(--free);overflow:hidden;margin:5px 0 4px}.hm-b i{display:block;height:100%;border-radius:3px;background:var(--info)}
+.hm-b i.ok{background:var(--ok)}.hm-b i.warn{background:var(--warn)}.hm-b i.crit{background:var(--crit)}
+.hm-s{color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-act{flex:0 0 104px;display:flex;flex-direction:column;gap:6px}.hc-act button{height:34px}
+.hc-sec{border:1px solid var(--bd);border-radius:7px;background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}.hc-sec:hover{background:var(--hover)}
+body.display :is(.hc-act,.hc-ic,.hm-s,.hc-meta,.hm[data-x]){display:none}
+/* on the wall every host has to fit, so a card is its name and the live bars */
+body.display .mc-host.hcard{flex:none;padding:10px 14px}body.display .hc-main{gap:6px!important}body.display .hc-top{flex:1 1 100%;min-height:0;padding:0}
+body.display .hc-meters{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}body.display .hm-b{margin:3px 0 2px}
+body.display .mc-fleet,body.display .mc-feed{justify-content:flex-start;align-content:start;grid-auto-rows:max-content}body.display .mc-ins{flex:none}
+@container (max-width:640px){.hc-ic{display:none}.hcard{position:relative}.hc-act{position:absolute;top:10px;right:10px;flex:none}.hc-act .hc-sec{display:none}
+  .hc-act button{min-width:76px;height:44px}.hc-top{flex:1 1 100%;padding-right:88px;min-height:44px}.hc-meters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}}
+
+/* strip of totals that filters, sort order, and each host's plain figures */
+.hc-stats{display:flex;border-bottom:1px solid var(--bd);overflow:hidden;border-radius:10px 10px 0 0}body.display :is(.hc-stats,.hc-sort,.hc-figs){display:none}
+.hc-stats button{display:flex;align-items:center;gap:9px;padding:14px 26px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font:inherit;font-size:13px;cursor:pointer}
+.hc-stats button:hover{background:var(--hover)}.hc-stats button.on{background:var(--sel);border-bottom-color:var(--info);color:var(--tx)}
+.hc-stats b{font-size:22px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
+.hc-sort{display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:var(--hover);border-radius:7px;padding:3px;font-size:12px;color:var(--mut)}
+.hc-sort span{padding:0 8px}.hc-sort button{min-height:30px;border:0;border-radius:5px;background:none;color:var(--mut);padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.hc-sort button:hover{color:var(--tx)}.hc-sort button.on{background:var(--card);color:var(--tx);font-weight:500;box-shadow:0 1px 2px #0002}
+.hc-main{flex-flow:row wrap!important;align-items:center;gap:12px 20px!important}.hc-top{flex:1 1 300px}.hc-meters,.hc-err{flex:1 1 100%}
+.hc-figs{display:flex;flex-wrap:wrap;gap:8px 28px}.hc-figs>div{display:flex;align-items:center;gap:10px}.hc-figs svg{width:22px;height:22px;stroke-width:1.6;opacity:1}
+.hc-figs span{font-size:12px;color:var(--mut);line-height:1.3}.hc-figs b{display:block;font-size:16px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}.hc-figs em{font-style:normal;color:var(--crit);margin-left:6px}
+
+/* host dashboard tiles */
+#hosttiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}#hosttiles:empty{display:none}
+.htile{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);padding:14px 16px;font:inherit;font-size:13px;cursor:pointer;min-width:0}
+.htile:hover{border-color:var(--mut)}.htile svg{width:26px;height:26px;color:var(--info);opacity:1;stroke-width:1.6}
+.htile b{display:block;font-size:20px;font-weight:600;line-height:1.3}.htile small{display:block;font-size:12px;color:var(--mut)}.htile small.warn{color:var(--warn)}.htile small.crit{color:var(--crit)}
+
+/* container and service tables: words on the buttons, the rare actions folded */
+.ct-seg{display:flex;flex-wrap:wrap;gap:6px}
+.ct-seg button{min-height:34px;padding:0 12px;border:1px solid var(--bd);border-radius:7px;background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.ct-seg button.on{background:var(--sel)}.ct-seg b{font-weight:600;margin-left:4px}
+section[data-ctf="run"] tr.ctrow:not([data-run="1"]),section[data-ctf="stop"] tr.ctrow[data-run="1"],section[data-ctf="bad"] tr.ctrow:not([data-bad="1"]){display:none}
+.ctlbtns{display:flex;flex-wrap:nowrap;gap:6px}
+.ctlbtns .btn-mini,.ct-extra .btn-mini{width:auto;min-height:30px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;background:none;color:var(--tx);font-size:12px}
+.ctlbtns .btn-mini:hover,.ct-extra .btn-mini:hover{background:var(--hover)}
+.ctlbtns .ct-act:disabled,.ctlbtns .svc-act:disabled{display:none}
+.ct-extra{display:none;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}.ct-open .ct-extra{display:flex}
+.ct-extra .ctl-policy{margin:0}
+
+#hostbar[hidden]{display:none}
+.topbar .updbadge,.topbar .osupdbadge,#osupdbadge,#updbadge{font-size:12px;padding:0 10px;min-height:34px;border-radius:7px}
+.gsearch{flex:0 1 210px}.topbar .live{font-size:12px}
+.mc-ph h3{margin-right:auto}@media(min-width:861px){body:not(.display) #mc-w-fleet .mc-ph h3{margin-right:0}}
+.hm-b i.ok{background:#2f9e5b}.hm-b i.warn{background:#d99a1c}.hm-b i.crit{background:#d9443a}
+#host{scroll-margin-top:100vh}
+/* the strip of totals already says how many hosts are up and need attention */
+body:not(.display) .mc-fleetbar :is(.mc-fb-seg:first-child,[data-go="attention"],.mc-fb-chip.mc-ok:not([data-go])){display:none}
+body:not(.display) .mc-fleetbar .mc-fb-div{border:0;padding-left:0}
+
+/* phone */
+#botbar{display:none}
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .side{position:static;height:auto;display:block;overflow:visible;border:0}
+  .sbrand{border:0;padding:12px 16px}.sbrand .ver{margin-left:8px}
+  .side .navlist,.side .ghbox,.side .foot{display:none}
+  body.menu-open .side{display:flex;flex-flow:column nowrap;align-items:stretch;min-height:calc(100vh - 68px);padding-bottom:80px;box-sizing:border-box}
+  body.menu-open .main{display:none}
+  body.menu-open .side .navlist{display:block;flex:none;overflow:visible;padding:0 12px 12px}
+  body.menu-open .side .ghbox{display:flex}
+  body.menu-open .side .foot{display:flex;margin:0;padding:8px 18px 14px}
+  .side .foot .langswitch{display:flex}
+  .side .navgroup{display:block}
+  .side .nrow{width:100%;min-height:44px}.side .nrow .tdot{margin-left:auto}
+  .thtoggle{min-height:44px}
+  .topbar{padding:12px 14px;gap:8px}.content{padding:0 12px 20px}
+  .pagehead{flex:1 1 60%}#askslot,.topbar .bell,#dispbtn,.topbar .live .mcp-pill{display:none}
+  #hostsel{height:36px;font-size:16px}
+  .gsearch{flex:1 1 100%;order:9}.gsearch .gs-box{height:44px}#gs-in{font-size:16px}.gsearch kbd{display:none}
+  .content input:not([type=checkbox]):not([type=radio]),.content select{font-size:16px;min-height:44px}
+  #rangebar{justify-content:stretch}#rangebar .ranges{display:flex;flex:1 1 100%;flex-wrap:wrap}#rangebar .rb{flex:1;min-height:44px;padding:0 6px}#rangebar .tg{flex:1 1 100%;min-height:40px;display:flex;align-items:center;margin:0;border-left:0;border-top:1px solid var(--bd)}
+  body:not(.display) #mc-cockpit .mc-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .mc-ph{flex-wrap:wrap;padding:14px 12px 10px}.mc-fleet{padding:0 12px 12px}.mc-feed{padding:0 12px 8px}.mc-lp .lp-grid{padding:0 12px 14px}
+  .mc-ph .btn-mini{min-height:40px;padding:0 12px}
+  .hc-tools{flex:1 1 100%;margin:0}.hc-tools input{flex:1 1 140px;width:auto;min-width:0;height:44px}.hc-tools select,.hc-tools .hc-pri{height:44px}
+  .hc-stats button{flex:1;flex-direction:column;gap:1px;padding:10px 4px;font-size:12px;position:relative;min-width:0}.hc-stats .hdot{position:absolute;top:10px;right:10px}
+  .hc-sort{flex:1 1 100%}.hc-sort span{display:none}.hc-sort button{flex:1;min-height:44px;padding:0 4px}.hc-figs{gap:8px 18px}.hc-figs svg{display:none}
+  .card{padding:14px 12px;margin-bottom:12px}
+  #hosttiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.htile{padding:12px}.htile svg{display:none}.htile b{font-size:18px}
+  .ct-seg button{flex:1 1 40%;min-height:44px}
+  .ctlbtns .btn-mini,.ct-extra .btn-mini{min-height:44px;flex:1;font-size:13px}.ctlbtns .ct-more{flex:0 0 48px}
+  .subtabs{overflow-x:auto}.subtab{white-space:nowrap;min-height:44px}
+  #botbar{display:flex;position:sticky;bottom:0;z-index:7000;grid-column:1/-1;background:#22262b;border-top:1px solid #3a414a;padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
+  #botbar button{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:8px;background:none;color:#ccd2d9;font:inherit;font-size:12px;cursor:pointer}
+  #botbar button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #botbar button.on{background:#454c56;color:#fff}#botbar svg{width:20px;height:20px;opacity:1}
+  #botbar .bb-ask,body.ag-fab-on #botbar .bb-up{display:none}body.ag-fab-on #botbar .bb-ask{display:flex}
+  .ag-panel{right:8px;left:8px;width:auto;bottom:76px;height:calc(100vh - 100px)}
+  /* A table reads as a list: one block per row, each value next to its column name. */
+  .content table.mlist{display:block;overflow:visible;white-space:normal;min-width:0}
+  .mlist thead{display:none}.mlist tbody{display:block}
+  .mlist tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;padding:12px 2px;border-top:1px solid var(--bd)}
+  .mlist tr[hidden],.mlist .gs-hide{display:none!important}
+  .mlist td{display:block;border:0;padding:0;min-width:0;max-width:none!important;overflow-wrap:anywhere;font-size:13px;text-align:left}
+  .mlist td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut)}
+  .mlist td:first-child,.mlist td[colspan],.mlist td[data-col="ctl"],.mlist td[data-col="image"]{grid-column:1/-1}
+  .mlist td:first-child{font-weight:600;font-size:14px}.mlist td:first-child::before,.mlist td[data-col="ctl"]::before{display:none}
+  .mlist .mdet:not(.open),.mlist td.mnone{display:none}
+  .ctrow:not(.ct-open) td:is([data-l="Image"],[data-col="image"],[data-col="status"]),.mlist .cttot{display:none}
+  section[data-tab="models"] .card>div{flex-wrap:wrap}.content .card .grid,#gpukpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .content .mlist tr:hover td,.content .mlist td{background:none;box-shadow:none;position:static}#mc-w-fleet .mc-ph h3{margin-right:auto}
+}
 </style></head><body><div class="app"><aside class="side" id="sidebar"></aside><main class="main"><div class="topbar" id="topbar"></div><div class="content">
 <header><h1><img class="brandlogo" src="/static/logo.svg" alt="" width="26" height="26"> HomeLab Monitor</h1><span class="ver" id="ver">v…</span>
 <button type="button" class="upd" id="updbadge" data-i18n-attr="title:header.update_title" title="A newer release is available — click for details">⬆ <span id="updlatest">v…</span> <span data-i18n="header.update_available">available</span></button>
@@ -1897,7 +2105,13 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
       <!-- ───── LEFT: fleet rail — every host at a glance ───── -->
       <div class="mc-col">
         <div class="mc-panel" id="mc-w-fleet">
-          <div class="mc-ph"><span class="mc-hic" id="mc-ic-fleet"></span><h3 data-i18n="mc.fleet">Fleet</h3><span class="mc-tag" id="mc-fleet-tag" style="margin-left:auto">—</span></div>
+          <div class="hc-stats" id="hc-stats"></div>
+          <div class="mc-ph"><span class="mc-hic" id="mc-ic-fleet"></span><h3 data-i18n="nav.hosts">Hosts</h3><span class="mc-tag" id="mc-fleet-tag">—</span>
+            <div class="hc-sort" id="hc-sort"></div>
+            <div class="hc-tools">
+              <input type="search" id="hc-q" autocomplete="off" data-i18n-attr="placeholder:home.search;aria-label:home.search" placeholder="Search hosts" aria-label="Search hosts">
+              <button type="button" class="hc-pri" id="hc-add" data-i18n="btn.add_host">Add host</button>
+            </div></div>
           <div class="mc-fleet" id="mc-fleet"></div>
         </div>
       </div>
@@ -1978,7 +2192,7 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
       <!-- ───── RIGHT: insight feed · cost leaderboard ───── -->
       <div class="mc-col">
         <div class="mc-panel" id="mc-w-feed">
-          <div class="mc-ph"><span class="mc-hic" id="mc-ic-feed"></span><h3 data-i18n="mc.feed">Event &amp; Insight Feed</h3><span class="mc-tag" id="mc-ins-tag" style="margin-left:auto"></span></div>
+          <div class="mc-ph"><span class="mc-hic" id="mc-ic-feed"></span><h3 data-i18n="mc.feed">Needs attention</h3><span class="mc-tag" id="mc-ins-tag" style="margin-left:auto"></span></div>
           <div class="mc-feed" id="mc-feed"></div>
         </div>
         <div class="mc-panel" id="mc-w-cost">
@@ -2281,7 +2495,7 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
 <section data-tab="containers" hidden>
   <div class="card"><h2 data-i18n="containers.title">📦 Docker containers</h2>
     <div id="ct-ctl-notice"></div>
-    <div class="grid" id="ctkpis"></div>
+    <div id="ctkpis"></div>
     <table style="margin-top:14px"><thead><tr>
       <th data-i18n="col.container">Container</th><th data-i18n="col.state">State</th>
       <th data-col="image" data-i18n="col.image">Image</th>
@@ -2866,6 +3080,7 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
 
 <!-- ───────── System (host detail) ───────── -->
 <section data-tab="host" hidden>
+  <div id="hosttiles"></div>
   <div class="card"><h2 data-i18n="host.title">🖥️ System</h2>
     <div class="grid" id="hostkpis"></div>
     <div id="disks" style="margin-top:14px"></div>
@@ -3264,19 +3479,19 @@ function buildLangSwitch(){
 // ── Tab registry. Add a monitor: append one entry here + a matching <section
 //    data-tab="..."> above + a render in renderData()/renderHealth(). ──────────
 const TABS = [
-  {id:'overview',   label:'Overview',   charts:false, zone:'monitoring'},
-  {id:'gpu',        label:'GPU',        charts:true,  zone:'monitoring'},
+  {id:'overview',   label:'Home',       charts:false, zone:'home'},
+  {id:'host',       label:'Dashboard',  charts:true,  zone:'host'},
+  {id:'containers', label:'Containers', charts:false, zone:'host'},
+  {id:'services',   label:'Services',   charts:false, zone:'host'},
+  {id:'gpu',        label:'GPU',        charts:true,  zone:'host'},
+  {id:'disks',      label:'Disks',      charts:false, zone:'host'},
+  {id:'diskio',     label:'Disk I/O',   charts:false, zone:'host'},
+  {id:'network',    label:'Network',    charts:false, zone:'host'},
+  {id:'security',   label:'Security',   charts:false, zone:'host'},
   {id:'costs',      label:'Costs',      charts:true,  zone:'monitoring'},
-  {id:'containers', label:'Containers', charts:false, zone:'monitoring'},
-  {id:'services',   label:'Services',   charts:false, zone:'monitoring'},
-  {id:'host',       label:'System',     charts:true,  zone:'monitoring'},
-  {id:'disks',      label:'Disks',      charts:false, zone:'monitoring'},
-  {id:'diskio',     label:'Disk I/O',   charts:false, zone:'monitoring'},
-  {id:'network',    label:'Network',    charts:false, zone:'monitoring'},
-  {id:'security',   label:'Security',   charts:false, zone:'monitoring'},
   {id:'uptime',     label:'Uptime',     charts:false, zone:'monitoring'},
   {id:'models',     label:'AI Models',  charts:false, zone:'ai'},
-  {id:'hof',        label:'🏆 Hall of Fame', charts:false, zone:'ai'},
+  {id:'hof',        label:'Hall of Fame', charts:false, zone:'ai'},
   {id:'benchmarks', label:'Benchmarks', charts:false, zone:'ai'},
   {id:'experiments',label:'Experiments', charts:false, zone:'ai'},
   {id:'hosts',      label:'Hosts',      charts:false, settings:true, zone:'settings'},
@@ -3623,6 +3838,7 @@ function fmtLabels(L){ if(!L.length)return[]; const end=L[L.length-1], md=(end-L
 // matches what you land on. The four tabs with no existing header icon get a
 // small dedicated glyph in the same stroke family.
 const NAV_ICON = {
+  hof:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3M8 20h8M9.5 17h5"/>',
   overview:    '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   gpu:         ICONS['🎮'],
   costs:       ICONS['💰'],
@@ -3649,7 +3865,7 @@ const isSettingsTab = id => !!(TABS.find(t=>t.id===id)||{}).settings;
 // brand-new zone needs no change here. Hidden tabs stay reachable by URL hash
 // and global search — hiding declutters the nav, it doesn't lock anything away.
 const NAV_ORDER_KEY = 'hl_tab_order', NAV_HIDDEN_KEY = 'hl_tab_hidden';
-const NAV_ZONE_LABEL = {monitoring:'Monitoring', ai:'AI', settings:'Settings'};
+const NAV_ZONE_LABEL = {home:'Home', host:'Host', monitoring:'Fleet', ai:'AI', settings:'Administration'};
 let NAV_EDITING = false, NAV_DRAG = null;
 function navLoad(key){
   try{ const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; }catch(e){ return []; }
@@ -3659,7 +3875,8 @@ function navStore(key, ids){
 }
 function tabZone(t){ return t.zone || 'monitoring'; }
 // Settings-zone tabs can move but not hide: they hold the config, and the reset.
-function navHideable(t){ return tabZone(t) !== 'settings'; }
+// Home cannot hide either: it is the way back to the hosts.
+function navHideable(t){ return !['home','settings'].includes(tabZone(t)); }
 function navZones(){ return [...new Set(TABS.map(tabZone))]; }
 function navHiddenSet(){
   const ids = navLoad(NAV_HIDDEN_KEY);
@@ -3746,13 +3963,109 @@ function buildNav(){
     const l = eb.querySelector('.nelabel'); if(l) l.textContent = NAV_EDITING ? I18N.t('nav.edit_done', 'Done') : I18N.t('nav.edit', 'Customize'); }
   nl.innerHTML = head + navZones().map(z => {
     const rows = navOrdered(z).filter(t => NAV_EDITING || !hidden.has(t.id));
-    if(!rows.length) return '';
+    if(!rows.length || (z === 'host' && !NAV_EDITING && !navHostOpen())) return '';
+    const items = rows.map(t => NAV_EDITING ? navEditRow(t, hidden.has(t.id)) : tabBtn(t)).join('');
+    if(z === 'home') return items;
+    if(z === 'host') return `<div class="hostbox">${navHostHead()}${items}</div>`;
     const label = I18N.t('nav.group.'+z, NAV_ZONE_LABEL[z] || z.charAt(0).toUpperCase() + z.slice(1));
-    return `<div class="navgroup">${label}</div>` + rows.map(t => NAV_EDITING ? navEditRow(t, hidden.has(t.id)) : tabBtn(t)).join('');
+    return `<div class="navgroup">${label}</div>` + items;
   }).join('');
   if(NAV_EDITING) navWireEdit(nl);
   else nl.querySelectorAll('.nrow').forEach(b => b.onclick = () => showTab(b.dataset.t));
   const on = nl.querySelector(`.nrow[data-t="${TAB}"]`); if(on) on.classList.add('on');
+  const x = nl.querySelector('.hostbox-x'); if(x) x.onclick = () => { showTab('overview'); navSetHostOpen(false); };
+}
+// The host whose menu is open in the sidebar. Opening any host page opens it;
+// × closes it. With a single machine there is nothing to pick, so it stays open.
+let HOST_OPEN = localStorage.getItem('hl_host_open') === '1';
+function navHostOpen(){ return HOST_OPEN || (!!FLEET && (FLEET.hosts||[]).length === 1); }
+function navSetHostOpen(on){ HOST_OPEN = on; localStorage.setItem('hl_host_open', on ? '1' : '0'); paintShell(TAB); }
+function hostRow(){ return ((FLEET && FLEET.hosts) || []).find(h => h.name === CURRENT_HOST) || null; }
+function hostLabel(h){ return h ? (h.label || h.name) : CURRENT_HOST === 'local' ? I18N.t('host.local','Local') : CURRENT_HOST; }
+function hostDot(h){ const s = h ? statusOfFleetRow(h) : ''; return {online:'ok', warn:'warn', offline:'fail'}[s] || ''; }
+function navHostHead(){
+  const h = hostRow(), one = FLEET && (FLEET.hosts||[]).length === 1;
+  return `<div class="hostbox-h"><span class="hdot ${hostDot(h)}"></span><span title="${esc(hostLabel(h))}">${esc(hostLabel(h))}</span>`
+    + (one ? '' : `<button type="button" class="hostbox-x" aria-label="${I18N.t('home.close_host','Close host')}" title="${I18N.t('home.close_host','Close host')}">×</button>`) + '</div>';
+}
+// Attention dots come from the hub's own health, so they say nothing about a remote.
+function paintNavDots(){
+  ((HH && HH.overview) || []).forEach(c => {
+    const d = document.getElementById('ndot-'+c.key); if(!d) return;
+    const t = TABS.find(x => x.id === c.key), other = t && tabZone(t) === 'host' && CURRENT_HOST !== 'local';
+    const bad = !other && (c.status === 'crit' || c.status === 'warn');
+    d.style.display = bad ? 'inline-block' : 'none'; d.style.background = SC[c.status];
+  });
+}
+// Everything around the page that depends on the tab and the host: title, range
+// bar, the host's menu and the phone's bottom bar.
+const HOST_SCOPED = new Set(['host','containers','services','gpu','disks','diskio','network','security','costs','models','hof','experiments']);
+let NAV_SIG = null;
+function paintShell(id){
+  const tab = TABS.find(t => t.id === id), zone = tab && tabZone(tab);
+  if(zone === 'host' && !HOST_OPEN){ HOST_OPEN = true; localStorage.setItem('hl_host_open', '1'); }
+  const title = document.getElementById('pagetitle');
+  if(title && tab) title.textContent = I18N.t('nav.'+tab.id, tab.label);
+  const hb = document.getElementById('hostbar'); if(hb) hb.hidden = !HOST_SCOPED.has(id);
+  const rb = document.getElementById('rangebar'); if(rb) rb.hidden = !RANGE_TABS.has(id);
+  const h = hostRow(), sig = [navHostOpen(), CURRENT_HOST, hostLabel(h), hostDot(h)].join('|');
+  if(sig !== NAV_SIG){ NAV_SIG = sig; if(!NAV_EDITING){ buildNav(); paintNavDots(); applyGpuNavTabs(); } }
+  paintBotbar(id, zone);
+}
+const BB_ICON = {bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20h4"/>', ask:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>', menu:'<path d="M4 7h16M4 12h16M4 17h16"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>'};
+function setMenu(on){ document.body.classList.toggle('menu-open', on); if(on) scrollTo(0,0); paintShell(TAB); }
+function paintBotbar(id, zone){
+  const bar = document.getElementById('botbar'); if(!bar) return;
+  const open = document.body.classList.contains('menu-open'), n = mcAttentionCount(), inHost = zone === 'host';
+  const b = (go, icon, label, on, cls) => `<button type="button" data-go="${go}" class="${cls||''}${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''}>${svgIc(icon)}<span>${esc(label)}</span></button>`;
+  const tab = (t, d, label) => b(t, NAV_ICON[t], label || I18N.t('nav.'+t, d), !open && id === t);
+  setHTML(bar, tab('overview','Home')
+    + (inHost ? tab('host','Dashboard', hostLabel(hostRow())) : b('alerts-list', BB_ICON.bell, I18N.t('home.alerts','Alerts') + (n ? ` (${n})` : ''), false))
+    + (inHost ? tab('containers','Containers') : tab('costs','Costs'))
+    + b('ask', BB_ICON.ask, I18N.t('agent.ask','Ask'), false, 'bb-ask') + b('uptime', NAV_ICON.uptime, I18N.t('nav.uptime','Uptime'), !open && id === 'uptime', 'bb-up')
+    + b('menu', open ? BB_ICON.x : BB_ICON.menu, open ? I18N.t('share.close','Close') : I18N.t('home.menu','Menu'), open));
+  const bell = document.getElementById('bellbtn');
+  if(bell) setHTML(bell, svgIc(BB_ICON.bell) + (n ? `<b>${n}</b>` : ''));
+}
+function goAlerts(){
+  if(TAB !== 'overview') showTab('overview');
+  const w = document.getElementById('mc-w-feed'); if(w) w.scrollIntoView({behavior: MC_RM ? 'auto' : 'smooth', block:'center'});
+}
+function initShell(){
+  document.addEventListener('hl:tab', e => { document.body.classList.remove('menu-open'); paintShell(e.detail); });
+  document.getElementById('bellbtn').onclick = goAlerts;
+  document.getElementById('botbar').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return; const go = b.dataset.go;
+    if(go === 'menu'){ setMenu(!document.body.classList.contains('menu-open')); return; }
+    if(document.body.classList.contains('menu-open')) setMenu(false);
+    if(go === 'ask'){ const f = document.querySelector('.ag-fab'); if(f) f.click(); }
+    else if(go === 'alerts-list') goAlerts();
+    else { showTab(go); scrollTo(0,0); }
+  };
+  const repaint = () => paintMissionControl();
+  document.getElementById('hc-q').oninput = repaint;
+  document.getElementById('hc-stats').onclick = e => { const b = e.target.closest('[data-st]'); if(b){ HOME_ST = b.dataset.st; repaint(); } };
+  document.getElementById('hc-sort').onclick = e => { const b = e.target.closest('[data-sort-by]'); if(b){ HOME_SORT = b.dataset.sortBy; localStorage.setItem('hl_home_sort', HOME_SORT); repaint(); } };
+  document.getElementById('hc-add').onclick = () => showTab('hosts');
+  document.querySelector('section[data-tab="containers"]').addEventListener('click', e => {
+    const f = e.target.closest('[data-ctf-set]'); if(f){ ctSetFilter(f.dataset.ctfSet); return; }
+  });
+  // Phone: a table becomes a list, so each cell carries its column's name.
+  const mq = matchMedia('(max-width:860px)'); let raf = 0;
+  const label = () => { raf = 0; if(mq.matches) document.querySelectorAll('.content table').forEach(labelTable); };
+  const later = () => { if(!raf && mq.matches) raf = requestAnimationFrame(label); };
+  new MutationObserver(later).observe(document.querySelector('.content'), {childList:true, subtree:true});
+  mq.addEventListener('change', later); later();
+}
+// Tables that sort by their header, and the heat map, stay tables and scroll sideways.
+function labelTable(t){
+  const heads = t.tHead && t.tHead.rows[0] ? [...t.tHead.rows[0].cells] : [];
+  if(heads.length < 3 || t.matches('.heat-grid,.bench-table') || t.closest('.ag-tbl') || heads.some(h => h.onclick || h.dataset.sort)) return;
+  t.classList.add('mlist');
+  [...t.tBodies].forEach(b => [...b.rows].forEach(r => {
+    if(r.cells.length !== heads.length) return;
+    [...r.cells].forEach((c, i) => { const l = heads[i].textContent.trim(); if(l && c.dataset.l !== l) c.dataset.l = l; c.classList.toggle('mnone', /^[—–-]?$/.test(c.textContent.trim()) && !c.querySelector('button,input,svg,img')); });
+  }));
 }
 // Drawer is gone; keep the name as a no-op so showTab() needn't change shape.
 function setSettingsMode(on){ SETTINGS_OPEN = on; }
@@ -3791,12 +4104,19 @@ function mountShell(){
   const homeBrand = document.getElementById('homeBrand'); if(homeBrand) homeBrand.addEventListener('click', () => showTab('overview'));
   const ver = document.getElementById('ver'); if(ver) document.querySelector('.sbrand').appendChild(ver);
   const tb = document.getElementById('topbar');
-  const hb = document.getElementById('hostbar'); if(hb) tb.appendChild(hb);
+  tb.insertAdjacentHTML('afterbegin', '<div class="pagehead"><h1 id="pagetitle"></h1></div>');
+  const hb = document.getElementById('hostbar'); if(hb) tb.querySelector('.pagehead').prepend(hb);
+  // The time range sits with the charts it drives, not in the page head.
+  const rbar = document.createElement('div'); rbar.id = 'rangebar'; rbar.hidden = true;
+  ['.ranges', '#rangeform', '#rangeres'].forEach(q => { const el = document.querySelector('#controls ' + q); if(el) rbar.appendChild(el); });
+  document.querySelector('.content').insertBefore(rbar, document.getElementById('diagbanner'));
   const ctr = document.getElementById('controls'); if(ctr) tb.appendChild(ctr);
   const upd = document.getElementById('updbadge'); if(upd) tb.appendChild(upd);
   const osupd = document.getElementById('osupdbadge'); if(osupd) tb.appendChild(osupd);
   const live = document.querySelector('header .live'); if(live) tb.appendChild(live);
-  tb.insertAdjacentHTML('beforeend', gsMarkup());   // global search, last so it right-aligns
+  tb.insertAdjacentHTML('beforeend', gsMarkup());
+  tb.insertAdjacentHTML('beforeend', '<span id="askslot"></span><button type="button" class="headbtn bell" id="bellbtn" aria-label="'+I18N.t('mc.feed','Needs attention')+'" title="'+I18N.t('mc.feed','Needs attention')+'"></button>');
+  document.querySelector('.app').insertAdjacentHTML('beforeend', '<nav id="botbar" aria-label="'+I18N.t('home.menu','Menu')+'"></nav>');
   const foot = document.getElementById('foot');
   foot.insertAdjacentHTML('beforeend',
     '<div class="footrow">'
@@ -5970,6 +6290,27 @@ function applyGpuNavTabs(){
   // user isn't stranded on a dead tab.
   if((TAB==='gpu' || TAB==='models') && !show[TAB]) showTab('overview');
 }
+// Containers page: which rows show, and which row has its extra actions open.
+// Both outlive the repaint that follows every poll.
+let CT_FILTER = 'all', CT_OPEN = '';
+function ctSeg(total, running, bad){
+  return '<div class="ct-seg">' + [['all',I18N.t('home.all','All'),total],['run',I18N.t('kpi.running','Running'),running],
+    ['bad',I18N.t('kpi.need_attention','Need attention'),bad],['stop',I18N.t('kpi.stopped','Stopped'),total-running]]
+    .map(([k,l,n]) => `<button type="button" data-ctf-set="${k}" class="${k===CT_FILTER?'on':''}" aria-pressed="${k===CT_FILTER}">${l}<b>${n}</b></button>`).join('') + '</div>';
+}
+function ctSetFilter(k){
+  CT_FILTER = k;
+  const sec = document.querySelector('section[data-tab="containers"]'); sec.dataset.ctf = k;
+  sec.querySelectorAll('[data-ctf-set]').forEach(b => { b.classList.toggle('on', b.dataset.ctfSet===k); b.setAttribute('aria-pressed', b.dataset.ctfSet===k); });
+}
+function ctToggleMore(e, host){
+  const b = e.target.closest('.ct-more'); if(!b) return false;
+  const tr = b.closest('.ctrow'), key = host + '/' + tr.dataset.ct;
+  CT_OPEN = CT_OPEN === key ? '' : key;
+  tr.parentNode.querySelectorAll('.ct-open').forEach(x => x.classList.remove('ct-open'));
+  tr.classList.toggle('ct-open', CT_OPEN === key);
+  return true;
+}
 function renderHealth(){
   if(!HH) return;
   setVer(HH.version);
@@ -6058,19 +6399,15 @@ function renderHealth(){
        <div class="m">${esc(c.metric)}</div><div class="d">${esc(c.detail)}</div></button>`).join('');
     document.querySelectorAll('.ov').forEach(b=>b.onclick=()=>showTab(b.dataset.go));
   }
-  // nav dots flag any subsystem needing attention
-  (HH.overview||[]).forEach(c=>{const d=document.getElementById('ndot-'+c.key);
-    if(d){const bad=c.status==='crit'||c.status==='warn'; d.style.display=bad?'inline-block':'none'; d.style.background=SC[c.status];}});
+  paintNavDots();   // flag any subsystem needing attention
+  paintShell(TAB);
 
   // Containers
   const dk=HH.docker||{}, ds=dk.summary||{};
   document.getElementById('ct-ctl-notice').innerHTML = (dk.available && !dk.controls_enabled)
     ? `<div class="ins info"><div class="ic">🔒</div><div><div class="t">${I18N.t('ct.controls_off_title','Container controls are off')}</div><div class="d">${I18N.t('ct.controls_off_body','Someone set ENABLE_CONTROLS=0 (or dropped docker-compose.readonly.yml) on this box — unset it to start, stop, restart containers and change their restart policy from here. See website/configuration.md.')}</div></div></div>`
     : '';
-  document.getElementById('ctkpis').innerHTML = dk.available? [
-    {v:ds.total||0,l:I18N.t('kpi.containers','Containers')},{v:ds.running||0,l:I18N.t('kpi.running','Running')},
-    {v:ds.problems||0,l:I18N.t('kpi.need_attention','Need attention')},{v:(ds.total||0)-(ds.running||0),l:I18N.t('kpi.stopped','Stopped')},
-  ].map(t=>`<div class="kpi"><div class="v">${t.v}</div><div class="l">${t.l}</div></div>`).join('')
+  document.getElementById('ctkpis').innerHTML = dk.available? ctSeg(ds.total||0, ds.running||0, ds.problems||0)
     : `<div class="ins info"><div class="ic">ℹ️</div><div><div class="t">${I18N.t('ct.docker_unavailable','Docker unavailable')}</div><div class="d">${esc(dk.reason||'')}</div></div></div>`;
   const ctlist = dk.containers||[];
   // Table totals (footer): sum RAM, VRAM and disk across all containers — the
@@ -6080,6 +6417,7 @@ function renderHealth(){
     if(c.vram_bytes){tVram+=c.vram_bytes; anyVram=true;}
     if(c.disk_bytes){tDisk+=c.disk_bytes; anyDisk=true;} });
   const running = ctlist.filter(c=>c.state==='running').length;
+  document.querySelector('section[data-tab="containers"]').dataset.ctf = CT_FILTER;
   const RESTART_POLICIES = ['no','unless-stopped','on-failure','always'];
   document.getElementById('cttbl').innerHTML = ctlist.map(c=>{
     // Uptime now has its own column, so trim it out of the status text and
@@ -6089,15 +6427,16 @@ function renderHealth(){
     const rp = c.restart_policy && c.restart_policy.name;
     const ctl = dk.controls_enabled ? `
       <div class="ctlbtns">
-        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">▶</button>
-        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">⏸</button>
-        <button type="button" class="btn-mini ct-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">↻</button>
-        <button type="button" class="btn-mini ct-pin${lpIsPinned(c.name,'local')?' on':''}" data-pin="1" title="${lpIsPinned(c.name,'local')?I18N.t('lp.pinned','On the Overview launchpad'):I18N.t('lp.pin_this','Pin to the Overview launchpad')}">${lpIsPinned(c.name,'local')?'★':'☆'}</button>
+        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">${I18N.t('ct.start','Start')}</button>
+        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">${I18N.t('ct.stop','Stop')}</button>
+        <button type="button" class="btn-mini ct-logs">${I18N.t('home.logs','Logs')}</button>
+        <button type="button" class="btn-mini ct-more" aria-label="${I18N.t('home.more','More actions')}" title="${I18N.t('home.more','More actions')}">⋯</button>
       </div>
+      <div class="ct-extra"><button type="button" class="btn-mini ct-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">${I18N.t('ct.restart','Restart')}</button><button type="button" class="btn-mini ct-pin${lpIsPinned(c.name,'local')?' on':''}" data-pin="1" title="${lpIsPinned(c.name,'local')?I18N.t('lp.pinned','On the Overview launchpad'):I18N.t('lp.pin_this','Pin to the Overview launchpad')}">${lpIsPinned(c.name,'local')?'★':'☆'}</button>
       <div class="ctl-policy"><select class="field ct-policy" title="${I18N.t('ct.restart_policy','Restart policy')}">
         ${RESTART_POLICIES.map(p=>`<option value="${p}" ${rp===p?'selected':''}>${p}</option>`).join('')}
-      </select></div>` : `<span class="ctl-locked">🔒</span>`;
-    return `<tr class="ctrow" data-ct="${esc(c.name)}" data-self="${c.is_self?1:0}" title="${I18N.t('ct.click_logs','Click to tail logs')}"><td><span class="sdot" style="background:${SC[c.status]}"></span>${svcLogo(c.name,c.image)}${copyable(c.name)}${c.is_self?` <span class="pill" title="${I18N.t('ct.is_self','This is the container running this dashboard.')}">${I18N.t('ct.this_dashboard','this dashboard')}</span>`:''}</td>
+      </select></div></div>` : `<span class="ctl-locked">🔒</span>`;
+    return `<tr class="ctrow${CT_OPEN==='local/'+c.name?' ct-open':''}" data-run="${c.state==='running'?1:0}" data-bad="${c.status==='crit'||c.status==='warn'?1:0}" data-ct="${esc(c.name)}" data-self="${c.is_self?1:0}" title="${I18N.t('ct.click_logs','Click to tail logs')}"><td><span class="sdot" style="background:${SC[c.status]}"></span>${svcLogo(c.name,c.image)}${copyable(c.name)}${c.is_self?` <span class="pill" title="${I18N.t('ct.is_self','This is the container running this dashboard.')}">${I18N.t('ct.this_dashboard','this dashboard')}</span>`:''}</td>
      <td><span class="badge ${c.status}">${esc(c.label)}</span></td>
      <td data-col="image" class="muted" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.image)}">${esc(c.image)}</td>
      <td>${renderPorts(c.ports)}</td>
@@ -6120,7 +6459,7 @@ function renderHealth(){
   // except its copy button (#220) or a control (button/select), which must not
   // also open the log drawer.
   document.getElementById('cttbl').onclick = e => {
-    if(e.target.closest('.copybtn')) return;
+    if(e.target.closest('.copybtn') || ctToggleMore(e, 'local')) return;
     const pinBtn = e.target.closest('.ct-pin');
     if(pinBtn){ e.stopPropagation();
       const tr = pinBtn.closest('.ctrow');
@@ -6134,7 +6473,7 @@ function renderHealth(){
       containerAction(tr.dataset.ct, actBtn.dataset.act, tr.dataset.self === '1', 'local');
       return;
     }
-    if(e.target.closest('.ctl-policy')) return;
+    if(e.target.closest('.ct-extra')) return;
     const tr = e.target.closest('.ctrow'); if(tr && tr.dataset.ct) openLogDrawer(tr.dataset.ct);
   };
   document.getElementById('cttbl').onchange = e => {
@@ -6194,9 +6533,9 @@ function renderServicesBlock(sd){
     const isUp = s.active === 'active';
     const ctl = controlsEnabled ? `
       <div class="ctlbtns">
-        <button type="button" class="btn-mini svc-act" data-act="start" ${isUp?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">▶</button>
-        <button type="button" class="btn-mini danger svc-act" data-act="stop" ${!isUp?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">⏸</button>
-        <button type="button" class="btn-mini svc-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">↻</button>
+        <button type="button" class="btn-mini svc-act" data-act="start" ${isUp?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">${I18N.t('ct.start','Start')}</button>
+        <button type="button" class="btn-mini danger svc-act" data-act="stop" ${!isUp?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">${I18N.t('ct.stop','Stop')}</button>
+        <button type="button" class="btn-mini svc-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">${I18N.t('ct.restart','Restart')}</button>
       </div>` : `<span class="ctl-locked">🔒</span>`;
     return `<tr data-svc="${esc(s.name)}"><td><span class="sdot" style="background:${SC[s.status]}"></span>${svcLogo(s.name,s.desc)}${copyable(s.name)}
        ${s.admin?'<span class="pill">yours</span>':''}${s.watched?'<span class="pill">watched</span>':''}</td>
@@ -7911,6 +8250,7 @@ function applyFleet(j){
   // remote box's KPIs as soon as its poll lands. renderGpuTab is deliberately
   // not here: it fetches, so it stays on the history tick.
   if(CURRENT_HOST!=='local' && TAB==='host') renderHostTab();
+  if(TAB==='host') paintHostTiles();
   // A local-only tab viewed for a remote host renders from FLEET — repaint it
   // now that fresh fleet data exists (first paint happens before /api/fleet
   // returns, so without this the GPU tab shows a stale notice until the next
@@ -7923,16 +8263,13 @@ function renderHostBar(){
   const hosts = FLEET.hosts || [];
   // If CURRENT_HOST no longer exists (was deleted), fall back to local.
   if(!hosts.some(h => h.name === CURRENT_HOST)) CURRENT_HOST = 'local';
-  bar.innerHTML = `<span class="label">${I18N.t('header.host_label','Host:')}</span>` + hosts.map(h => {
-    const stale = isStale(h);
-    const dot = stale ? '' : h.is_local ? 'ok' : statusOfFleetRow(h)==='online' ? 'ok' :
-                statusOfFleetRow(h)==='warn' ? 'warn' : 'fail';
-    const label = h.is_local ? (h.label || I18N.t('host.local','Local')) : h.name;
-    return `<button class="hpill ${h.name===CURRENT_HOST?'on':''}" data-h="${esc(h.name)}"${teleLost(h)?` title="${esc(teleTitle(h))}"`:''}>
-      <span class="pdot ${dot}"></span><span>${esc(label)}</span>${stale?`<span class="muted">${esc(staleLabel(h))}</span>`:''}${teleLight(h)}</button>`;
-  }).join('') + `<button class="hpill add" id="hpill_add" title="${I18N.t('hostbar.manage','Manage hosts')}">${I18N.t('hostbar.add','+ Add host')}</button>`;
-  bar.querySelectorAll('.hpill[data-h]').forEach(b => b.onclick = () => setHost(b.dataset.h));
-  document.getElementById('hpill_add').onclick = () => showTab('hosts');
+  setHTML(bar, `<button type="button" data-home>${I18N.t('nav.hosts','Hosts')}</button><span>/</span><span class="hdot ${hostDot(hosts.find(h => h.name === CURRENT_HOST))}"></span>`
+    + `<select id="hostsel" aria-label="${I18N.t('header.host_label','Host:')}">` + hosts.map(h =>
+      `<option value="${esc(h.name)}"${h.name === CURRENT_HOST ? ' selected' : ''}>${esc(h.is_local ? (h.label || I18N.t('host.local','Local')) : h.name)}</option>`).join('') + '</select>'
+    + hosts.filter(h => h.name === CURRENT_HOST).map(h => (isStale(h) ? `<span>${esc(staleLabel(h))}</span>` : '') + teleLight(h)).join(''));
+  bar.onchange = e => { if(e.target.id === 'hostsel') setHost(e.target.value); };
+  bar.onclick = e => { if(e.target.closest('[data-home]')) showTab('overview'); };
+  paintShell(TAB);
 }
 function setHost(name){
   if(name === CURRENT_HOST) return;
@@ -8290,6 +8627,13 @@ function paintMissionControl(){
   mcPaintFleetBar($);
   mcPaintTri($);
   mcPaintBurn($, cost, machine, measured, cur, g, host);
+  // Home keeps one line of the money; the panels live on the Costs page.
+  const cl=$('mc-fb-cost'), rate=+$('mc-burn-num').textContent||0;
+  if(cl && cost.enabled!==false && rate>0){
+    const est=$('mc-burn-num').classList.contains('mc-muted') ? '≈ ' : '';
+    cl.innerHTML=`${est}<b>${esc($('mc-burn-num').textContent+' '+$('mc-burn-unit').textContent)}</b> · ${esc(I18N.t('mc.today','Today'))} <b>${esc($('mc-c-today').textContent+' '+cur)}</b>`;
+    cl.hidden=false; cl.onclick=()=>showTab('costs');
+  }
   mcPaintLeaderboard($, cost, machine, measured, cur);
   mcPaintFeed($);
   mcPaintFleet($);
@@ -8861,7 +9205,7 @@ let _mcFitting = false;
 function mcFitToFold(budget){
   const ck = document.getElementById('mc-cockpit');
   if(!ck || _mcFitting || TAB !== 'overview' || !ck.offsetParent) return;
-  if(DP_ON && budget == null) return;            // display mode passes its own budget
+  if(budget == null) return;   // only the wall display has to fit; Home lists every host and scrolls
   // Space between the top of the cockpit and the bottom of the window, less the
   // footer note that should stay visible under it.
   ck.style.transform = ''; ck.style.width = ''; ck.style.marginBottom = '';   // measure at natural size
@@ -9283,6 +9627,7 @@ function dpExit(){
   document.body.classList.remove('display','dp-idle');
   const ck=document.getElementById('mc-cockpit');
   ck.style.height='';
+  MC_FIT.feed = 7; MC_FIT.lead = 6; MC_FIT.pins = 99; MC_FIT.tight = false; document.body.classList.remove('mc-tight');
   ck.querySelectorAll('[data-dp-off]').forEach(el=>el.removeAttribute('data-dp-off'));
   document.getElementById('lp-panel').removeAttribute('data-dp-off');
   document.querySelector('section[data-tab="overview"]').prepend(ck);
@@ -9383,63 +9728,102 @@ function mcPaintFleetBar($){
     + `<span class="mc-fb-big">${online}<span class="mc-fb-tot">/${total} ${I18N.t('mc.online','online')}</span></span></div>`
     + `<div class="mc-fb-seg mc-fb-div">${chips.join(' ')}</div>`
     + `<div class="mc-fb-spacer"></div>`
-    + `<div class="mc-fb-seg mc-fb-div mc-fb-roll">${I18N.t('mc.fleet_ram','Fleet RAM')} <b>${fmtMBshort(ramU)}</b> / ${fmtMBshort(ramT)}</div>`;
+    + `<div class="mc-fb-seg mc-fb-div mc-fb-roll">${I18N.t('mc.fleet_ram','Fleet RAM')} <b>${fmtMBshort(ramU)}</b> / ${fmtMBshort(ramT)}</div><button type="button" class="mc-fb-cost" id="mc-fb-cost" hidden></button>`;
   bar.querySelectorAll('[data-go="attention"]').forEach(el=>el.onclick=()=>{
     const w=document.getElementById('mc-feed'); if(w) w.scrollIntoView({behavior:'smooth',block:'center'});
   });
   bar.querySelectorAll('[data-go="uptime"]').forEach(el=>el.onclick=()=>{ if(typeof showTab==='function') showTab('uptime'); });
 }
+// A host's GPUs, one entry per card; older probes only send the summed `gpu`.
+function hostCards(h){
+  const hh=h.host||{}, list=(h.gpus&&h.gpus.length) ? h.gpus : hh.gpus||[];
+  return list.length ? list : hh.gpu ? [hh.gpu] : [];
+}
+// Every reading of a host that has a natural full mark, as {k,pct,v,s,c}. A
+// reading without one (watts on a card that reports no limit) stays text: a bar
+// against a made-up maximum would be a made-up number.
+function hostMeters(h){
+  const hh=h.host||{}, out=[], use=p=>p>=90?'crit':p>=75?'warn':'', hot=t=>t>=85?'crit':t>=75?'warn':'';
+  const add=(k,pct,v,s,c,x)=>out.push({k, x:x?1:0, pct:Math.min(100,Math.max(0,Math.round(pct||0))), v, s:s||'', c:c||''});
+  if(hh.cpu!=null) add(I18N.t('mc.l_cpu','CPU'), hh.cpu, Math.round(hh.cpu)+'%',
+    [hh.cores?I18N.tf('kpi.cores','{n} cores',{n:hh.cores}):'', hh.load1!=null?I18N.t('mc.load_lc','load')+' '+hh.load1.toFixed(2):''].filter(Boolean).join(' · '), use(hh.cpu));
+  if(hh.ram_total){ const p=Math.round((hh.ram_used||0)*100/hh.ram_total);
+    add(I18N.t('mc.l_ram','RAM'), p, p+'%', fmtMBshort(hh.ram_used||0)+' / '+fmtMBshort(hh.ram_total), use(p)); }
+  if(hh.ctemp!=null) add(I18N.t('mc.cpu_temp','CPU temp'), hh.ctemp, Math.round(hh.ctemp)+'°C', '', hot(hh.ctemp));
+  const cards=hostCards(h);
+  cards.forEach((c,i)=>{
+    const n=cards.length>1 ? 'GPU '+(c.idx!=null?c.idx:i) : 'GPU', lim=+c.power_limit||0, w=Math.round(c.power||0);
+    add(n, c.util, Math.round(c.util||0)+'%', [String(c.name||'').replace(/^NVIDIA (GeForce )?/,''), w&&!lim?w+' W':''].filter(Boolean).join(' · '));
+    if(c.mem_total){ const p=Math.round((c.mem_used||0)*100/c.mem_total);
+      add(n+' '+I18N.t('mc.l_vram','VRAM'), p, p+'%', fmtMBshort(c.mem_used||0)+' / '+fmtMBshort(c.mem_total), use(p)); }
+    if(c.temp) add(n+' '+I18N.t('home.temp','temp'), c.temp, Math.round(c.temp)+'°C', '', hot(c.temp));
+    if(lim) add(n+' '+I18N.t('home.power','power'), w*100/lim, w+' W', I18N.tf('home.of_w','of {n} W',{n:Math.round(lim)}), '', 1);   // 1 = not on the wall display
+  });
+  const disks=(hh.disks||[]).slice().sort((a,b)=>(b.pct||0)-(a.pct||0));
+  disks.slice(0,3).forEach((d,i)=>add(I18N.t('nav.disk','Disk')+' '+d.mount, d.pct, (d.pct||0)+'%',
+    (d.total?d.used+' / '+d.total+' GB':'')+(i===2&&disks.length>3?' · '+I18N.tf('mc.n_more','{n} more',{n:disks.length-3}):''), use(d.pct||0), (d.pct||0)<75));
+  return out;
+}
+// Home's own state: which hosts show (the strip) and in what order.
+let HOME_ST='', HOME_SORT=localStorage.getItem('hl_home_sort')||'added';
+function homeWarn(h){
+  const hh=h.host||{};
+  return !isOffline(h) && (statusOfFleetRow(h)==='warn' || teleLost(h) || (((hh.docker||{}).summary||{}).problems||0)>0 || (hh.disks||[]).some(d=>d.pct>=90));
+}
+// Up and Needs attention overlap on purpose: a host can answer and still have a stopped container.
+function homeIs(h,k){ return k==='off' ? isOffline(h) : k==='ok' ? !isOffline(h)&&!isStale(h) : k==='warn' ? homeWarn(h) : true; }
+function homeKind(h){ return isOffline(h) ? 'off' : homeWarn(h) ? 'warn' : 'ok'; }
+function homeSort(hosts, by){
+  const name=h=>String(h.label||h.name).toLowerCase(), rank={off:0,warn:1,ok:2};
+  const busy=h=>{ const hh=h.host||{}; return isOffline(h) ? -1 : Math.max(hh.cpu||0, hh.ram_total?(hh.ram_used||0)*100/hh.ram_total:0, ...hostCards(h).map(c=>c.util||0)); };
+  const f={name:(a,b)=>name(a).localeCompare(name(b)), health:(a,b)=>rank[homeKind(a)]-rank[homeKind(b)], busy:(a,b)=>busy(b)-busy(a)}[by];
+  return f ? hosts.slice().sort(f) : hosts;
+}
+// The plain figures on the right of a host's name.
+function hostFigures(h){
+  const hh=h.host||{}, dk=hh.docker||{}, ds=dk.summary||{}, out=[];
+  if(dk.available) out.push([NAV_ICON.containers, (ds.running||0)+' / '+(ds.total||0), I18N.t('nav.containers','Containers'), ds.problems?I18N.tf('home.n_attn','{n} need attention',{n:ds.problems}):'']);
+  if(hh.cores) out.push([NAV_ICON.gpu, hh.cores, I18N.t('home.cores','Cores'), '']);
+  if(hh.ram_total) out.push(['<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 16v3M10 16v3M14 16v3M18 16v3M7 10v3M12 10v3M17 10v3"/>', fmtMBshort(hh.ram_total), I18N.t('home.memory','Memory'), '']);
+  return out;
+}
 function mcPaintFleet($){
   const wrap=$('mc-fleet');
-  const hosts=(FLEET&&FLEET.hosts)||[];
-  const onlineN=hosts.filter(h=>(h.is_local||h.online)&&!isStale(h)).length;
-  $('mc-fleet-tag').textContent=I18N.tf('mc.fleet_tag','{on} / {tot} online',{on:onlineN,tot:hosts.length});
-  if(!hosts.length){ wrap.innerHTML='<div style="font-size:11px;color:var(--mut);padding:6px 4px">'+I18N.t('mc.no_hosts','No hosts registered.')+'</div>'; return; }
-  wrap.innerHTML = hosts.map(h=>{
+  const all=(FLEET&&FLEET.hosts)||[];
+  const onlineN=all.filter(h=>(h.is_local||h.online)&&!isStale(h)).length;
+  $('mc-fleet-tag').textContent=I18N.tf('mc.fleet_tag','{on} / {tot} online',{on:onlineN,tot:all.length});
+  if(!all.length){ setHTML(wrap,'<div class="muted">'+I18N.t('mc.no_hosts','No hosts registered.')+'</div>'); return; }
+  const n=k=>all.filter(h=>homeIs(h,k)).length;
+  setHTML($('hc-stats'), [['',all.length,I18N.t('home.total','Total')],['ok',n('ok'),I18N.t('home.up','Up')],['warn',n('warn'),I18N.t('home.attn','Needs attention')],['off',n('off'),I18N.t('home.off','Offline')]]
+    .map(([k,c,l])=>`<button type="button" data-st="${k}" class="${k===HOME_ST?'on':''}" aria-pressed="${k===HOME_ST}">${k?`<i class="hdot ${c?{ok:'ok',warn:'warn',off:'fail'}[k]:''}"></i>`:''}<b>${c}</b><span>${l}</span></button>`).join(''));
+  setHTML($('hc-sort'), `<span>${I18N.t('home.sort','Sort by')}</span>`+[['added','Added'],['name','Name'],['health','Health'],['busy','Busiest']]
+    .map(([k,l])=>`<button type="button" data-sort-by="${k}" class="${k===HOME_SORT?'on':''}" aria-pressed="${k===HOME_SORT}">${I18N.t('home.s_'+k,l)}</button>`).join(''));
+  const q=String($('hc-q').value||'').trim().toLowerCase();
+  const hosts=homeSort(all.filter(h=>(!q||[h.name,h.label,((h.host||{}).os||{}).pretty].join(' ').toLowerCase().includes(q)) && homeIs(h,HOME_ST)), HOME_SORT);
+  if(!hosts.length){ setHTML(wrap,'<div class="muted">'+I18N.t('home.no_match','No host matches.')+'</div>'); return; }
+  setHTML(wrap, hosts.map(h=>{
+    const hh=h.host||{}, off=isOffline(h), st=statusOfFleetRow(h), os=hh.os||{}, u=((hh.sec||{}).updates||{}).count;
     const label=esc(h.is_local ? (h.label||I18N.t('host.local','Local')) : (h.label||h.name));
-    if(isOffline(h)){
-      return `<div class="mc-host mc-off" data-h="${esc(h.name)}">
-        <div class="mc-host-top"><span class="mc-sdot mc-offdot"></span><span class="mc-host-label">${label}</span></div>
-        <div class="mc-off-msg">⚠ OFFLINE${h.error?' · '+esc(h.error.length>34?h.error.slice(0,34)+'…':h.error):''}</div></div>`;
-    }
-    const hh=h.host||{};
-    const cpu=Math.round(hh.cpu||0);
-    const ramPct=hh.ram_total?Math.round((hh.ram_used||0)*100/hh.ram_total):0;
-    const cores=hh.cores||0, temp=hh.ctemp!=null?Math.round(hh.ctemp):null, up=fmtUpShort(hh.uptime);
-    const os=hh.os||{}, osname=os.pretty||os.id||'';
-    const st=statusOfFleetRow(h);
-    const sd = st==='stale' ? '' : st==='warn' ? 'mc-warn' : st==='offline' ? 'mc-offdot' : 'mc-on';
-    const badges=[];
-    if(st==='stale') badges.push(`<span class="mc-host-badge mc-b-stale">${esc(staleLabel(h))}</span>`);
-    const updc=((hh.sec&&hh.sec.updates)||{}).count;
-    if(updc) badges.push(`<span class="mc-host-badge mc-b-upd">${updc} upd</span>`);
-    const worstDisk=((hh.disks||[]).find(d=>d.pct>=90));
-    if(worstDisk) badges.push(`<span class="mc-host-badge mc-b-warn">disk ${worstDisk.pct}%</span>`);
-    if(hh.gpu) badges.push(`<span class="mc-host-badge mc-b-gpu">GPU</span>`);
-    if(teleLost(h)) badges.push(`<span class="mc-host-badge mc-b-tele" title="${esc(teleTitle(h))}">${teleLight(h)} ${I18N.t('mc.tele_lost','GPU LOST')}</span>`);
-    const cpuC=cpu>=80?'var(--crit)':cpu>=50?'var(--warn)':'var(--ok)';
-    const ramC=ramPct>=80?'var(--crit)':ramPct>=65?'var(--warn)':'var(--info)';
-    const diskPct=Math.max(...(((hh.disks)||[]).map(d=>d.pct||0)),0);
-    const diskC=diskPct>=90?'var(--crit)':diskPct>=75?'var(--warn)':'var(--ok)';
-    // Only real probe data here — no synthetic sparklines. CPU / RAM / disk micro-bars.
-    return `<div class="mc-host" data-h="${esc(h.name)}">
-      <div class="mc-host-top"><span class="mc-sdot ${sd}"></span><span class="mc-host-label">${label}</span>${badges.join('')}<span class="mc-host-os">${esc(osname)}</span><button class="mc-host-open" title="${I18N.t('mc.open_host','Open host detail')}">↗</button></div>
-      <div class="mc-microbars">
-        <div class="mc-mb">CPU<div class="mc-mb-track"><div class="mc-mb-fill" style="background:${cpuC};width:${Math.min(100,Math.max(0,cpu))}%"></div></div>${cpu}%</div>
-        <div class="mc-mb">RAM<div class="mc-mb-track"><div class="mc-mb-fill" style="background:${ramC};width:${Math.min(100,Math.max(0,ramPct))}%"></div></div>${ramPct}%</div>
-        ${diskPct?`<div class="mc-mb">DISK<div class="mc-mb-track"><div class="mc-mb-fill" style="background:${diskC};width:${Math.min(100,Math.max(0,diskPct))}%"></div></div>${diskPct}%</div>`:''}
-      </div>
-      <div class="mc-host-foot">${cores?`<span>${cores} cores</span>`:''}${temp!=null?`<span>${temp}°C</span>`:''}<span class="mc-sp">↑ ${up}</span></div>
-    </div>`;
-  }).join('');
-  const focus=(typeof CURRENT_HOST!=='undefined' && CURRENT_HOST)||'local';
-  const hostMode=(typeof MC_HEROMODE==='undefined'||MC_HEROMODE==='host');
-  wrap.querySelectorAll('.mc-host[data-h]').forEach(el=>{
-    if(hostMode && el.dataset.h===focus) el.classList.add('mc-focus');
-    el.onclick=()=>{ setHost(el.dataset.h); };   // focus → cockpit engine re-scopes to this host
-    const ob=el.querySelector('.mc-host-open');
-    if(ob) ob.onclick=(e)=>{ e.stopPropagation(); setHost(el.dataset.h); showTab('host'); };
-  });
+    const chip=off ? ['crit',I18N.t('home.off','Offline')] : st==='stale' ? ['',staleLabel(h)] : [st==='online'?'ok':'warn', I18N.t('home.up','Up')];
+    const meta=[os.pretty||os.id||'', hh.uptime?I18N.tf('home.up_for','up {t}',{t:fmtUpShort(hh.uptime)}):''].filter(Boolean).join(' · ');
+    const err=String(h.error||'');
+    return `<article class="mc-host hcard${off?' mc-off':''}" data-h="${esc(h.name)}">
+      <div class="hc-ic">${svgIc(hostCards(h).length ? NAV_ICON.gpu : NAV_ICON.host)}</div>
+      <div class="hc-main"><div class="hc-top"><button type="button" class="hc-name" data-open>${label}</button><span class="hc-st ${chip[0]}">${esc(chip[1])}</span>`
+      + (teleLost(h)?`<span class="hc-st crit" title="${esc(teleTitle(h))}">${I18N.t('fleet.tele_lost','GPU telemetry lost')}</span>`:'')
+      + (u&&!off?`<span class="hc-st warn">${I18N.tf('home.n_upd','{n} updates',{n:u})}</span>`:'')
+      + (off?'':`<span class="hc-meta">${esc(meta)}</span>`) + '</div>'
+      + (off?'':'<div class="hc-figs">'+hostFigures(h).map(f=>`<div>${svgIc(f[0])}<span><b>${esc(f[1])}</b>${esc(f[2])}${f[3]?`<em>${esc(f[3])}</em>`:''}</span></div>`).join('')+'</div>')
+      + (off ? `<div class="hc-err" title="${esc(err)}">${esc(err.length>90?err.slice(0,90)+'…':err)||I18N.t('host.no_data','no data yet')}</div>`
+        : '<div class="hc-meters">'+hostMeters(h).map(m=>`<div class="hm"${m.x?' data-x':''}><div class="hm-t"><span title="${esc(m.k)}">${esc(m.k)}</span><b>${esc(m.v)}</b></div><div class="hm-b"><i class="${m.c}" style="width:${m.pct}%"></i></div><div class="hm-s" title="${esc(m.s)}">${esc(m.s)}</div></div>`).join('')+'</div>')
+      + `</div><div class="hc-act"><button type="button" class="hc-pri" data-open aria-label="${I18N.t('home.open','Open')} ${label}">${I18N.t('home.open','Open')}</button>`
+      + (h.is_local?'':`<button type="button" class="hc-sec" data-edit aria-label="${I18N.t('lp.edit','Edit')} ${label}">${I18N.t('lp.edit','Edit')}</button>`) + '</div></article>';
+  }).join(''));
+  wrap.onclick=e=>{
+    const card=e.target.closest('.hcard'); if(!card) return;
+    if(e.target.closest('[data-open]')){ setHost(card.dataset.h); showTab('host'); scrollTo(0,0); }
+    else if(e.target.closest('[data-edit]')){ showTab('hosts'); gsFlash(`.hostrow[data-h="${CSS.escape(card.dataset.h)}"]`); }
+  };
 }
 
 async function loadHostData(name){
@@ -9698,7 +10082,26 @@ function renderDiskCrumb(id, mount, host){
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>scanDisk(mount, b.dataset.p, id, false, host));
 }
 
+// The host dashboard's way in to its other pages: one number each, from the
+// fleet row the hub already holds.
+function paintHostTiles(){
+  const el = document.getElementById('hosttiles'), r = hostRow(); if(!el || !r) return;
+  const h = r.host || {}, dk = h.docker || {}, ds = dk.summary || {}, out = [];
+  const add = (tab, v, k, sub, cls) => out.push(`<button type="button" class="htile" data-go="${tab}">${svgIc(NAV_ICON[tab]||'')}<span><b>${esc(v)}</b>${esc(k)}<small class="${cls||''}">${esc(sub||'')}</small></span></button>`);
+  if(dk.available) add('containers', ds.total||0, I18N.t('nav.containers','Containers'), I18N.tf('ct.running','{n} running',{n:ds.running||0}) + (ds.problems ? ' · ' + I18N.tf('home.n_attn','{n} need attention',{n:ds.problems}) : ''), ds.problems ? 'crit' : '');
+  const sd = r.is_local ? ((HH && HH.systemd) || {}) : (h.systemd || {}), ss = sd.summary || {};
+  if(sd.available) add('services', ss.loaded||0, I18N.t('nav.services','Services'), ss.failed ? I18N.tf('home.n_failed','{n} failed',{n:ss.failed}) : I18N.tf('ct.running','{n} running',{n:ss.running||0}), ss.failed ? 'crit' : '');
+  const g = hostCards(r), vt = g.reduce((a,c) => a+(c.mem_total||0), 0), vu = g.reduce((a,c) => a+(c.mem_used||0), 0);
+  if(g.length) add('gpu', vt ? Math.round(vu*100/vt)+'%' : Math.round(g[0].util||0)+'%', vt ? I18N.t('home.vram','GPU memory') : 'GPU', vt ? fmtMBshort(vu)+' / '+fmtMBshort(vt) : '');
+  const d = (h.disks||[]).slice().sort((a,b) => (b.pct||0)-(a.pct||0))[0];
+  if(d) add('disks', d.pct+'%', I18N.t('home.fullest','Fullest disk'), d.mount, d.pct >= 90 ? 'crit' : d.pct >= 75 ? 'warn' : '');
+  const u = (h.sec||{}).updates;
+  if(u && u.count != null) add('security', u.count, I18N.t('home.updates','Updates waiting'), u.security ? I18N.tf('home.n_sec','{n} for security',{n:u.security}) : '', u.security ? 'warn' : '');
+  setHTML(el, out.join(''));
+  el.onclick = e => { const b = e.target.closest('[data-go]'); if(b) showTab(b.dataset.go); };
+}
 async function renderHostTab(){
+  paintHostTiles();
   // The Host tab is the simplest per-host scope: same KPIs and disks block as
   // single-host mode, but data is whichever host is selected. Remote data
   // comes from probe.py via the hub poller.
@@ -10308,12 +10711,8 @@ function renderRemoteContainers(sec, rc){
   }
   const s = rc.summary;
   const total = s.total!=null?s.total:rc.containers.length;
-  const kpis = [
-    {v:total, l:I18N.t('kpi.containers','Containers')},
-    {v:s.running||0, l:I18N.t('kpi.running','Running')},
-    {v:s.problems||0, l:I18N.t('kpi.need_attention','Need attention')},
-    {v:total-(s.running||0), l:I18N.t('kpi.stopped','Stopped')},
-  ].map(t=>`<div class="kpi"><div class="v">${t.v}</div><div class="l">${t.l}</div></div>`).join('');
+  const kpis = ctSeg(total, s.running||0, s.problems||0);
+  sec.dataset.ctf = CT_FILTER;
   let tRam=0, tVram=0, tDisk=0, anyVram=false, anyDisk=false;
   const rows = rc.containers.map(c=>{
     const [lvl,label] = _rctBadge(c);
@@ -10325,15 +10724,16 @@ function renderRemoteContainers(sec, rc){
     const rp = c.restart_policy || '';
     const ctl = RCT_CONTROLS ? `
       <div class="ctlbtns">
-        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">▶</button>
-        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">⏸</button>
-        <button type="button" class="btn-mini ct-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">↻</button>
-        <button type="button" class="btn-mini ct-pin${lpIsPinned(c.name,CURRENT_HOST)?' on':''}" data-pin="1" title="${lpIsPinned(c.name,CURRENT_HOST)?I18N.t('lp.pinned','On the Overview launchpad'):I18N.t('lp.pin_this','Pin to the Overview launchpad')}">${lpIsPinned(c.name,CURRENT_HOST)?'★':'☆'}</button>
+        <button type="button" class="btn-mini ct-act" data-act="start" ${c.state==='running'?'disabled':''} aria-label="${I18N.t('ct.start','Start')}" title="${I18N.t('ct.start','Start')}">${I18N.t('ct.start','Start')}</button>
+        <button type="button" class="btn-mini danger ct-act" data-act="stop" ${c.state!=='running'?'disabled':''} aria-label="${I18N.t('ct.stop','Stop')}" title="${I18N.t('ct.stop','Stop')}">${I18N.t('ct.stop','Stop')}</button>
+        <button type="button" class="btn-mini ct-logs">${I18N.t('home.logs','Logs')}</button>
+        <button type="button" class="btn-mini ct-more" aria-label="${I18N.t('home.more','More actions')}" title="${I18N.t('home.more','More actions')}">⋯</button>
       </div>
+      <div class="ct-extra"><button type="button" class="btn-mini ct-act" data-act="restart" aria-label="${I18N.t('ct.restart','Restart')}" title="${I18N.t('ct.restart','Restart')}">${I18N.t('ct.restart','Restart')}</button><button type="button" class="btn-mini ct-pin${lpIsPinned(c.name,CURRENT_HOST)?' on':''}" data-pin="1" title="${lpIsPinned(c.name,CURRENT_HOST)?I18N.t('lp.pinned','On the Overview launchpad'):I18N.t('lp.pin_this','Pin to the Overview launchpad')}">${lpIsPinned(c.name,CURRENT_HOST)?'★':'☆'}</button>
       ${rp?`<div class="ctl-policy"><select class="field ct-policy" title="${I18N.t('ct.restart_policy','Restart policy')}">
         ${['no','unless-stopped','on-failure','always'].map(pol=>`<option value="${pol}" ${rp===pol?'selected':''}>${pol}</option>`).join('')}
-      </select></div>`:''}` : `<span class="ctl-locked">🔒</span>`;
-    return `<tr class="ctrow" data-ct="${esc(c.name)}" title="${I18N.t('ct.click_logs','Click to tail logs')}"><td><span class="sdot" style="background:${SC[lvl]||SC.info}"></span>${svcLogo(c.name,c.image)}${copyable(c.name)}</td>
+      </select></div>`:''}</div>` : `<span class="ctl-locked">🔒</span>`;
+    return `<tr class="ctrow${CT_OPEN===CURRENT_HOST+'/'+c.name?' ct-open':''}" data-run="${c.state==='running'?1:0}" data-bad="${lvl==='crit'||lvl==='warn'?1:0}" data-ct="${esc(c.name)}" title="${I18N.t('ct.click_logs','Click to tail logs')}"><td><span class="sdot" style="background:${SC[lvl]||SC.info}"></span>${svcLogo(c.name,c.image)}${copyable(c.name)}</td>
       <td><span class="badge ${lvl}">${label}</span></td>
       <td data-col="image" class="muted" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.image)}">${esc(c.image)}</td>
       <td class="muted">${ports}</td>
@@ -10356,7 +10756,7 @@ function renderRemoteContainers(sec, rc){
   const stale = rc.online ? '' : isStale(row) ? ` · ${esc(staleLabel(row))}` : ` · <span style="color:var(--warn)">${I18N.t('rgpu.stale','host offline — showing last snapshot')}</span>`;
   box.innerHTML =
     `<div class="card"><h2>📦 ${I18N.tf('rct.title','Containers on {host}',{host:esc(CURRENT_HOST)})}</h2>
-      <div class="grid">${kpis}</div>
+      ${kpis}
       <table style="margin-top:12px"><thead><tr><th>${I18N.t('col.container','Container')}</th><th>${I18N.t('col.state','State')}</th><th data-col="image">${I18N.t('col.image','Image')}</th><th>${I18N.t('col.ports','Ports')}</th><th>${I18N.t('col.uptime','Uptime')}</th><th>${I18N.t('col.ram','RAM')}</th><th>${I18N.t('col.vram','VRAM')}</th><th data-col="disk">${I18N.t('col.disk','Disk')}</th><th>${I18N.t('col.cpu','CPU')}</th><th>${I18N.t('col.status','Status')}</th><th data-col="ctl">${I18N.t('col.controls','Controls')}</th></tr></thead><tbody>${rows}${totals}</tbody></table>
       <p class="cap">${I18N.tf('rct.cap2','Inventory from the host\'s docker CLI · updated {t}',{t:relTime(rc.at)})}${stale} · ${RCT_CONTROLS
         ? I18N.t('rct.cap_ctl','Start/stop/restart, the restart policy and the logs all run over the same SSH connection the probe uses — the remote user needs docker access. Logs are a refreshing tail, not a live follow.')
@@ -10367,7 +10767,7 @@ function renderRemoteContainers(sec, rc){
   const tbl = box.querySelector('table');
   if(tbl){
     tbl.onclick = e => {
-      if(e.target.closest('.copybtn')) return;
+      if(e.target.closest('.copybtn') || ctToggleMore(e, host)) return;
       const tr = e.target.closest('.ctrow'); if(!tr || !tr.dataset.ct) return;
       const pinBtn = e.target.closest('.ct-pin');
       if(pinBtn){ e.stopPropagation();
@@ -10382,7 +10782,7 @@ function renderRemoteContainers(sec, rc){
       }
       const actBtn = e.target.closest('.ct-act');
       if(actBtn){ e.stopPropagation(); containerAction(tr.dataset.ct, actBtn.dataset.act, false, host); return; }
-      if(e.target.closest('.ctl-policy')) return;
+      if(e.target.closest('.ct-extra')) return;
       openLogDrawer(tr.dataset.ct, host);
     };
     tbl.onchange = e => {
@@ -10816,6 +11216,7 @@ function gsInit(){
 mountShell();
 buildNav();
 gsInit();
+initShell();
 I18N.captureDefaults();  // record English (incl. heading emoji) before applyIcons strips it
 applyIcons();        // swap heading emoji for the SVG icon family (static markup + brand logo)
 initTheme();
