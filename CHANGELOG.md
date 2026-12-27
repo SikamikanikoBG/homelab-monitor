@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.44.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.2) — 2026-12-27 · **The agent, in plain sight**
 **Changed**
 - **The agent is where you can see it.** Once it is set up, an ask bar opens Home, above the hosts, with suggestions and anything waiting for your approval. On every other page a floating **Ask** button sits in the corner (on a phone it stays in the bottom bar), and it knows which page and host you are looking at.
 
