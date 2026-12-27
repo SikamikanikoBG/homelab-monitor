@@ -7,6 +7,17 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.44.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.0) — 2026-12-27 · **Your hosts first, on any screen**
+**Changed**
+- **A simpler layout, built around your hosts.** The Overview is now **Home**: a strip that counts your hosts and filters them (total, up, needs attention, offline), then one card per host. Sort by name, health or load, or search. Burn rate and the cost list moved off the front page: Home keeps one line with the rate and today's cost, and the rest is on the Costs page. The wall display keeps its board.
+- **Every reading on a host card is a progress bar:** CPU, RAM, CPU temperature, the fullest disks, and for each GPU its load, VRAM, temperature and power (when the card reports a limit). A bar turns amber, then red, as it fills up or heats up.
+- **An open host has its own menu in the sidebar** (Dashboard, Containers, Services, GPU, Disks, Disk I/O, Network, Security), in place of the row of host buttons. The other pages are grouped under Fleet, AI and Administration. No page was removed and existing links still work; a menu you customised keeps its order and hidden pages.
+- **Containers:** filter by all, running, need attention or stopped. Each row has Start or Stop and Logs; Restart, the Launchpad pin and the restart policy are under **⋯**.
+- **The time range sits next to the charts it changes,** and shows only on pages that have them.
+
+**Added**
+- **A real phone layout.** A bar at the bottom for the pages you use most, a full-screen menu for the rest, tables that read as lists, and buttons big enough to tap.
+
 ## [0.43.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.43.0) — 2026-12-27 · **The dashboard survives a restart**
 *Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity), [@xcloud-xd](https://github.com/xcloud-xd) (first PR). Thank you.*
 
