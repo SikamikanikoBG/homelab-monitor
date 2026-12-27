@@ -7,6 +7,12 @@ release notes.
 
 ## [Unreleased] — `next`
 
+**Changed**
+- **Host cards read by component.** On Home, the system, each GPU and the disks have a row of their own, and load, memory, temperature and power stay in the same column on every row, so a multi-GPU box can be read at a glance. The wall display shrinks the cards when they don't all fit.
+
+**Fixed**
+- **An uptime check no longer reports a password-protected service as down.** A page that answers 401 is running and asking for a login, so it counts as up when no expected status is set. That includes this dashboard once it has a password. Any other 4xx or 5xx is still down, and an expected status is still matched exactly.
+
 ## [0.44.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.0) — 2026-12-27 · **Your hosts first, on any screen**
 **Changed**
 - **A simpler layout, built around your hosts.** The Overview is now **Home**: a strip that counts your hosts and filters them (total, up, needs attention, offline), then one card per host. Sort by name, health or load, or search. Burn rate and the cost list moved off the front page: Home keeps one line with the rate and today's cost, and the rest is on the Costs page. The wall display keeps its board.

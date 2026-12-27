@@ -46,7 +46,7 @@ const ctx = {
   document: { getElementById: $ },
   I18N: { t: (k, d) => d, tf: (k, d, v) => fill(d, v) },
   esc: String, sev: () => '', fmtMBshort: String, fmtUpShort: () => '1d',
-  svgIc: () => '', NAV_ICON: {}, HOME_ST: '', HOME_SORT: 'added', paintHostTiles() {},
+  svgIc: () => '', NAV_ICON: {}, HOME_ST: '', fitWallHosts() {}, HOME_SORT: 'added', paintHostTiles() {},
   D: { now: {} }, HOST_DATA: null, HH: null, FLEET: null, R: '6h', LIVE_REV_SEEN: -1, exactRange: () => false,
   TAB: 'overview', CURRENT_HOST: 'local', applyGpuNavTabs() {}, renderHostBar() {}, loadAiFleetHosts() {},
   renderFleet() {}, renderMissionControl() {}, loadHealth: () => { healthLoads++; },
@@ -54,7 +54,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(['fmtAge', 'isStale', 'isOffline', 'staleLabel', 'statusOfFleetRow', 'teleLost', 'teleTitle',
-  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'setHTML', 'hostCards', 'hostMeters', 'hostFigures', 'homeWarn', 'homeIs', 'homeKind', 'homeSort', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData']
+  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'setHTML', 'hostCards', 'hostGroups', 'hostFigures', 'homeWarn', 'homeIs', 'homeKind', 'homeSort', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData']
   .map(takeFunction).join('\n'), ctx);
 
 const at = Math.round(Date.now() / 1000) - 180;
@@ -120,13 +120,21 @@ test('every reading with a full mark is a bar, and a watt without a limit is not
   const gpu = { idx: 0, name: 'NVIDIA GeForce RTX 3090', util: 54, mem_used: 13312, mem_total: 24576, temp: 86, power: 40 };
   const row = c => hub({ gpus: [c], host: { cpu: 7, cores: 56, load1: 2.35, ram_used: 43, ram_total: 63, ctemp: 52,
     disks: [{ mount: '/', pct: 74, used: 74, total: 100 }, { mount: '/data', pct: 91, used: 91, total: 100 }] } });
-  const m = Object.fromEntries(ctx.hostMeters(row(Object.assign({ power_limit: 350 }, gpu))).map(x => [x.k, x]));
-  assert.deepStrictEqual(Object.keys(m), ['CPU', 'RAM', 'CPU temp', 'GPU', 'GPU VRAM', 'GPU temp', 'GPU power', 'Disk /data', 'Disk /']);
-  assert.deepStrictEqual([m['GPU VRAM'].pct, m['GPU temp'].v, m['GPU temp'].c, m['GPU power'].pct], [54, '86°C', 'crit', 11]);
-  assert.strictEqual(m['Disk /data'].c, 'crit');
-  const bare = ctx.hostMeters(row(gpu));
-  assert.ok(!bare.some(x => x.k === 'GPU power') && bare.find(x => x.k === 'GPU').s.includes('40 W'));
-  assert.deepStrictEqual(ctx.hostMeters(hub()).length, 0);          // nothing read, no bars at zero
+  const rows = c => Object.fromEntries(ctx.hostGroups(row(c)).map(g => [g.k, g]));
+  const g = rows(Object.assign({ power_limit: 350 }, gpu)), at = k => Object.fromEntries(g[k].m.map(x => [x.k, x]));
+  assert.deepStrictEqual([...Object.keys(g)], ['System', 'GPU', 'Disks']);
+  assert.deepStrictEqual([...Object.keys(at('System'))], ['CPU', 'RAM', 'Temp']);
+  assert.deepStrictEqual([...Object.keys(at('GPU'))], ['Load', 'VRAM', 'Temp', 'Power']);
+  assert.deepStrictEqual([...Object.keys(at('Disks'))], ['/data', '/']);
+  // the same reading sits in the same column on every row
+  assert.strictEqual(at('System').RAM.at, at('GPU').VRAM.at);
+  assert.strictEqual(at('System').Temp.at, at('GPU').Temp.at);
+  const v = at('GPU');
+  assert.deepStrictEqual([v.VRAM.pct, v.Temp.v, v.Temp.c, v.Power.pct], [54, '86°C', 'crit', 11]);
+  assert.strictEqual(at('Disks')['/data'].c, 'crit');
+  const bare = rows(gpu).GPU.m;
+  assert.ok(!bare.some(x => x.k === 'Power') && bare.find(x => x.k === 'Load').s.includes('40 W'));
+  assert.strictEqual(ctx.hostGroups(hub()).length, 0);          // nothing read, no bars at zero
 });
 
 test('Home sorts by health and by load, and filters by the strip', () => {
