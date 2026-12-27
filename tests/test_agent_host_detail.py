@@ -8,6 +8,7 @@ import sys
 import time
 import unittest
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -40,6 +41,41 @@ class TestHostDetailOrder(unittest.TestCase):
         self.assertIn('"reboot_required": true', text)
         self.assertIn('"pending": 7', text)
         self.assertEqual(list(data["host"])[-1], "docker")
+
+
+class TestLaunchpadApps(unittest.TestCase):
+    PINS = {"shortcuts": [{"name": "Chess", "url": "http://hub:8800", "icon": "", "group": "", "host": "", "container": "chess"},
+                          {"name": "Notes", "url": "http://lab2:80", "icon": "", "group": "", "host": "lab2", "container": ""}]}
+
+    def _get(self, path):
+        return {"/api/fleet": {"hosts": []}, "/api/shortcuts": self.PINS}.get(path, {})
+
+    def test_list_hosts_names_the_pinned_apps(self):
+        with patch.object(hc, "_get", side_effect=self._get):
+            self.assertEqual(hc.list_hosts()["launchpad"], [
+                {"name": "Chess", "url": "http://hub:8800", "container": "chess"},
+                {"name": "Notes", "url": "http://lab2:80", "host": "lab2"}])
+
+    def test_the_agent_is_told_them_up_front(self):
+        from backend.agent import ports, prompts
+        with patch("app.get_settings", return_value={"home_shortcuts": json.dumps(self.PINS["shortcuts"])}):
+            apps = ports.launchpad_apps()
+        kw = dict(hosts=["local"], modes={}, rules={}, run_mode="act", attended=True)
+        self.assertIn("- Chess: http://hub:8800", prompts.build(apps=apps, **kw))
+        self.assertNotIn("pinned to the Launchpad (name", prompts.build(**kw))
+
+    def test_no_pins_no_field(self):
+        with patch.object(hc, "_get", side_effect=lambda p: {}):
+            self.assertNotIn("launchpad", hc.list_hosts())
+
+    def test_apps_of_a_host_that_is_off_stay_hidden(self):
+        scope = SimpleNamespace(off_hosts=lambda: {"lab2"}, visible=lambda h: True)
+        with patch.object(hc, "_get", side_effect=self._get), patch.object(toolbox, "install_transport"), \
+                patch.object(toolbox, "client", return_value=hc):
+            ok, text = toolbox.call_read(scope, "list_hosts", {})
+        self.assertTrue(ok)
+        self.assertIn("http://hub:8800", text)
+        self.assertNotIn("http://lab2:80", text)
 
 
 class TestHubContainerUptime(unittest.TestCase):

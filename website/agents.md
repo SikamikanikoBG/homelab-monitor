@@ -99,11 +99,20 @@ from a fixed catalogue — there is no free-form shell, ever:
 | Shrink the systemd journal | medium, needs root | never |
 | Unload an Ollama model | low | yes, if Allowed |
 | Delete an Ollama model | high | never — and refused while it is loaded |
+| Install the pending package updates (Debian/Ubuntu) | high, needs root | never (always asks) |
+| Reboot the machine (Linux) | high, needs root | never (always asks) |
 
 Read-only checks (Docker disk use, journal size, pending updates, reboot needed, kernel GPU errors,
 old files under a watched path) work on any host that isn't Off.
 
-**Not in this version:** reboot, volume removal, deleting files.
+**Updates and reboot** work on the machines you added, not on the hub itself. Updates run as a
+background job on the machine (`homelab-agent-updates`), so a dropped connection can't stop an
+install halfway; ask the agent later how it went. They install what `apt list --upgradable` shows,
+keep your edited config files, remove nothing and don't reboot, but a service that gets an update may
+restart, Docker and its containers included. A reboot starts one minute after you approve it
+(`sudo shutdown -c` on the machine cancels it) and is refused while the update job is running.
+
+**Not in this version:** volume removal, deleting files.
 
 Rules the server enforces no matter what the model says:
 

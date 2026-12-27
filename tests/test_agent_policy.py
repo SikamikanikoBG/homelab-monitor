@@ -31,7 +31,7 @@ class TestCatalogue(unittest.TestCase):
 
     def test_no_shell_and_no_out_of_scope_actions(self):
         ids = {a["id"] for a in catalog.actions()}
-        for banned in ("host.reboot", "docker.remove_volume", "files.delete_older_than"):
+        for banned in ("docker.remove_volume", "files.delete_older_than"):
             self.assertNotIn(banned, ids)
         for a in catalog.actions():
             for key in ("linux", "windows"):
@@ -54,6 +54,7 @@ class TestCatalogue(unittest.TestCase):
             ("container.set_restart_policy", "linux", {"name": "web", "policy": "always"},
              "docker update --restart always -- web"),
             ("journal.vacuum", "linux", {"days": 7}, "sudo -n journalctl --vacuum-time=7d"),
+            ("host.reboot", "linux", {}, "sudo -n shutdown -r +1"),
             ("service.restart", "windows", {"unit": "Spooler"}, "Restart-Service -Force -Name 'Spooler'"),
             ("docker.prune_stopped_containers", "linux", {"older_than_h": 48},
              "docker container prune --force --filter until=48h"),
@@ -91,6 +92,40 @@ class TestCatalogue(unittest.TestCase):
 
 _AXES = dict(mode=("off", "passive", "active"), controls=(True, False), rule=("deny", "ask", "allow"),
              risk=("low", "medium", "high"), attended=(True, False), unlocked=(False, True), protected=(False, True))
+
+
+class TestUpdatesAndReboot(unittest.TestCase):
+    IDS = ("updates.install", "host.reboot")
+
+    def test_only_a_human_can_start_them_whatever_the_policy_says(self):
+        for aid in self.IDS:
+            a = catalog.get(aid)
+            self.assertEqual((a["risk"], a["unattended"], a["sudo"]), ("high", "never", True))
+            self.assertTrue(a["note"])
+            self.assertNotIn("local", a, "never on the hub itself")
+            for attended in (True, False):
+                d = policy.decide_pure(risk=a["risk"], idempotent=a["idempotent"], sudo=a["sudo"],
+                                       unattended_cap=a["unattended"], mode="active", controls=True, protected=False,
+                                       params_ok=True, supported=True, in_task=True, run_mode="act", rule="allow",
+                                       approved=False, attended=attended, unlocked=True, rate_ok=True)
+                self.assertEqual(d.verdict, "ask", (aid, attended))
+
+    def test_updates_run_detached_and_remove_nothing(self):
+        argv = shlex.split(catalog.render(catalog.get("updates.install"), "linux", {})["cmd"])
+        self.assertEqual(argv[:3], ["sudo", "-n", "systemd-run"])
+        self.assertIn("--unit=homelab-agent-updates", argv)
+        self.assertEqual(argv[-1], "upgrade")
+        for bad in ("dist-upgrade", "full-upgrade", "autoremove"):
+            self.assertNotIn(bad, argv)
+        self.assertEqual(catalog.render(catalog.get("updates.progress"), "linux", {})["cmd"],
+                         "systemctl is-active homelab-agent-updates")
+
+    def test_both_wait_while_updates_install(self):
+        for aid in self.IDS:
+            self.assertEqual(catalog.get(aid)["pre"], ["updates_not_running"])
+        for code, ok in ((0, False), (3, True), (4, True), (255, False)):
+            with patch("app.run_on_host", return_value={"ok": code == 0, "exit_code": code, "stdout": "", "stderr": "x"}):
+                self.assertEqual(checks.run(["updates_not_running"], "lab1", {}) is None, ok, code)
 
 
 class TestPolicyMatrix(unittest.TestCase):

@@ -232,7 +232,8 @@ def _attention(rows, health, data):
 
 def list_hosts():
     """Fleet roster + headline vitals for every registered host (local hub first),
-    with each host's container counts and the Overview's active events. A row (or
+    with each host's container counts, the Overview's active events and, when apps are
+    pinned to the Launchpad, their names and URLs. A row (or
     any other answer) with `stale: true` holds the last values from before a hub
     restart, not current ones."""
     data = _get("/api/fleet")
@@ -260,8 +261,13 @@ def list_hosts():
             "error": row.get("error"),
         })
     attention = _attention(rows, health, _try_get("/api/data?range=1h"))
-    return {"count": len(hosts), "sample_interval_sec": data.get("interval"), "hosts": hosts,
-            "attention": attention, "attention_count": len(attention)}
+    out = {"count": len(hosts), "sample_interval_sec": data.get("interval"), "hosts": hosts,
+           "attention": attention, "attention_count": len(attention)}
+    apps = [{k: s[k] for k in ("name", "url", "host", "container") if s.get(k)}
+            for s in _try_get("/api/shortcuts").get("shortcuts") or []]
+    if apps:
+        out = {"launchpad": apps, **out}         # ahead of the long list, so a size cap never cuts it
+    return out
 
 
 def _facts_first(host):

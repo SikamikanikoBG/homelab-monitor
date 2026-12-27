@@ -78,9 +78,8 @@ def _scan_disk(path="/", rescan=False):
 
 
 READ_TOOLS = [
-    ToolSpec("list_hosts", "Start here. Every host: online, CPU, RAM, disks, containers; plus `attention`, "
-             "the active events the dashboard's Overview shows. One call covers the fleet. "
-             "`stale`: last known, not current.",
+    ToolSpec("list_hosts", "Start here. The fleet in one call: online, CPU, RAM, disks, containers per host; `attention` (the "
+             "Overview's active events); `launchpad` (the owner's apps and URLs). `stale`: not current.",
              _obj(), _call("list_hosts"), host_scope="fleet"),
     ToolSpec("get_host", "Full System/Network/Security inventory of one host, including its Docker "
              "containers and systemd services. Large: use it when one host needs a closer look.",

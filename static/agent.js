@@ -699,6 +699,7 @@ function agApprovalCard(a, compact) {
     (compact || st !== 'pending' ? '' : ' · ' + agEsc(agT('agent.nothing_runs', 'Nothing runs until you approve.'))) + '</div>';
   if (!compact) {
     if (a.rationale) html += '<div class="ag-why">' + agEsc(a.rationale) + '</div>';
+    if (a.note && st === 'pending') html += '<div class="ag-apnote">' + agEsc(agT('agent.note.' + a.action, a.note)) + '</div>';
     if (a.command_preview) html += '<details class="ag-cmd"><summary>' + agEsc(agT('agent.ap.command', 'Exact command')) + '</summary><code>' + agEsc(a.command_preview) + '</code></details>';
   }
   html += '</div>';
