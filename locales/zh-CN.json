@@ -47,7 +47,7 @@
       "agent.ch.webhook",
       "login.title"
     ],
-    "coverage": 0.9718
+    "coverage": 0.9719
   },
   "nav.group.monitoring": "机群",
   "nav.group.ai": "AI",
@@ -1503,5 +1503,8 @@
   "home.vram": "显存",
   "home.fullest": "最满的磁盘",
   "home.updates": "待安装更新",
-  "nav.disk": "磁盘"
+  "nav.disk": "磁盘",
+  "home.system": "系统",
+  "home.load": "负载",
+  "uptime.f_expected_cap": "留空：任意 2xx 或 3xx，或登录页（401）。"
 }

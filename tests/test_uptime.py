@@ -173,6 +173,15 @@ class TestHttpProbe(unittest.TestCase):
         self.assertFalse(up)
         self.assertEqual(code, 503)
 
+    def test_login_page_is_up_unless_a_status_is_expected(self):
+        with patch("app._http_probe_once", return_value=401):
+            self.assertEqual(app.probe_http("https://x", 5)[0::2], (True, 401))
+            self.assertIsNone(app.probe_http("https://x", 5)[3])
+            self.assertFalse(app.probe_http("https://x", 5, expected=200)[0])
+        for code in (400, 403, 404, 500):
+            with patch("app._http_probe_once", return_value=code):
+                self.assertFalse(app.probe_http("https://x", 5)[0], code)
+
     def test_expected_status_match(self):
         with patch("app._http_probe_once", return_value=204):
             up, _, _, _ = app.probe_http("https://x", 5, expected=204)
