@@ -188,7 +188,16 @@ def _attention(rows, health, data):
     too hot, hub containers not running or unhealthy, pending updates) plus the
     monitor's own insights (memory, disk I/O, uptime checks down or slow)."""
     out = []
-    off = [r.get("name") for r in rows if not r.get("is_local") and not r.get("online")]
+    # Values kept from before a hub restart say nothing about now: they are
+    # announced as such and raise nothing.
+    waiting = [r for r in rows if r.get("stale")]
+    if waiting:
+        out.append({"level": "info", "title": "%d host(s) not read yet since the hub restarted" % len(waiting),
+                    "detail": "Showing their last known values: " + ", ".join(str(r.get("name")) for r in waiting)})
+    off = [r.get("name") for r in rows if not r.get("is_local") and not r.get("online") and not r.get("stale")]
+    rows = [r for r in rows if not r.get("stale")]
+    if health.get("stale"):
+        health = {}
     if off:
         out.append({"level": "critical", "title": "%d host(s) offline" % len(off), "detail": ", ".join(off)})
     for r in rows:
@@ -223,7 +232,9 @@ def _attention(rows, health, data):
 
 def list_hosts():
     """Fleet roster + headline vitals for every registered host (local hub first),
-    with each host's container counts and the Overview's active events."""
+    with each host's container counts and the Overview's active events. A row (or
+    any other answer) with `stale: true` holds the last values from before a hub
+    restart, not current ones."""
     data = _get("/api/fleet")
     health = _try_get("/api/health")
     rows = data.get("hosts", [])
@@ -239,6 +250,7 @@ def list_hosts():
             "name": row.get("name"),
             "label": row.get("label"),
             "online": row.get("online"),
+            "stale": bool(row.get("stale")),
             "is_local": row.get("is_local"),
             "ssh_target": row.get("ssh_target"),
             "last_seen_ts": row.get("at"),
@@ -279,6 +291,7 @@ def get_host(name):
         "name": data.get("name", name),
         "online": data.get("online"),
         "at": data.get("at"),
+        "stale": bool(data.get("stale")),
         "stale_for_sec": data.get("stale_for") or 0,
         "error": data.get("error"),
         "host": _facts_first(host) if isinstance(host, dict) else host,
@@ -312,6 +325,7 @@ def get_snapshot():
     return {
         "version": h.get("version"),
         "updated_ts": h.get("updated"),
+        "stale": bool(h.get("stale")),
         "overview": h.get("overview"),
         "gpu": (h.get("now") or {}).get("gpu"),
         "host": _host_summary((h.get("now") or {}).get("host")),
@@ -343,7 +357,7 @@ def get_containers():
     """
     h = _get("/api/health")
     d = h.get("docker") or {}
-    return {"available": d.get("available"), "reason": d.get("reason"),
+    return {"available": d.get("available"), "reason": d.get("reason"), "stale": bool(h.get("stale")),
             "summary": d.get("summary"), "containers": d.get("containers") or []}
 
 
@@ -356,7 +370,7 @@ def get_services():
     """
     h = _get("/api/health")
     s = h.get("systemd") or {}
-    return {"available": s.get("available"), "reason": s.get("reason"),
+    return {"available": s.get("available"), "reason": s.get("reason"), "stale": bool(h.get("stale")),
             "summary": s.get("summary"), "services": s.get("services") or []}
 
 
@@ -371,6 +385,7 @@ def get_ai_models(range="6h"):
     now = data.get("now") or {}
     return {
         "range": data.get("range", range),
+        "stale": bool(now.get("stale")),
         "loaded": now.get("models") or [],
         "vram_summary": data.get("model_summary") or [],
         "callers": data.get("callers") or [],
@@ -452,6 +467,7 @@ def get_memory(range="6h"):
     host = now.get("host") or {}
     return {
         "range": data.get("range", range),
+        "stale": bool(now.get("stale")),
         "ram_total_mb": host.get("ram_total"),
         "ram_used_mb": host.get("ram_used"),
         "ram_kernel_mb": host.get("ram_kernel"),
@@ -473,6 +489,7 @@ def get_gpu(range="6h"):
     now = data.get("now") or {}
     return {
         "range": data.get("range", range),
+        "stale": bool(now.get("stale")),
         "available": now.get("gpu_avail"),
         "util_pct": now.get("util"),
         "vram_used_mb": now.get("mem_used"),

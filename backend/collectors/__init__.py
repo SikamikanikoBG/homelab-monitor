@@ -768,7 +768,11 @@ def collector():
                 except Exception as e: print("_app.diskio_scan error:", e, flush=True)
                 last_diskio = now
             if now - last_health > 15:
+                first = not _app.HEALTH["at"]
                 _app.health_scan(); last_health = now
+                if first:
+                    _app.bump_fleet()   # the hub's row stops being the last known one
+            _app.last_readings.save_local()
             # Notifier runs *after* the latest health/oom data is in place, so
             # state-change detection sees a consistent snapshot.
             if now - last_notify > 20:

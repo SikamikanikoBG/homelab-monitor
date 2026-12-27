@@ -18,7 +18,8 @@
       },
       "name": "local",
       "online": true,
-      "ssh_target": null
+      "ssh_target": null,
+      "stale": false
     }
   ],
   "interval": 10,

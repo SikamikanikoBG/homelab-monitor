@@ -59,7 +59,7 @@ def _containers(host="local"):
         return hc.get_containers()
     d = hc.get_host(host)
     docker = ((d.get("host") or {}).get("docker") or {})
-    return {"host": host, "online": d.get("online"), "available": docker.get("available"),
+    return {"host": host, "online": d.get("online"), "stale": d.get("stale"), "available": docker.get("available"),
             "containers": docker.get("containers") or [], "error": d.get("error")}
 
 
@@ -69,7 +69,7 @@ def _services(host="local"):
         return hc.get_services()
     d = hc.get_host(host)
     sd = ((d.get("host") or {}).get("systemd") or {})
-    return {"host": host, "online": d.get("online"), "available": sd.get("available"),
+    return {"host": host, "online": d.get("online"), "stale": d.get("stale"), "available": sd.get("available"),
             "services": sd.get("services") or [], "error": d.get("error")}
 
 
@@ -79,7 +79,8 @@ def _scan_disk(path="/", rescan=False):
 
 READ_TOOLS = [
     ToolSpec("list_hosts", "Start here. Every host: online, CPU, RAM, disks, containers; plus `attention`, "
-             "the active events the dashboard's Overview shows. One call covers the fleet.",
+             "the active events the dashboard's Overview shows. One call covers the fleet. "
+             "`stale`: last known, not current.",
              _obj(), _call("list_hosts"), host_scope="fleet"),
     ToolSpec("get_host", "Full System/Network/Security inventory of one host, including its Docker "
              "containers and systemd services. Large: use it when one host needs a closer look.",

@@ -20,6 +20,9 @@ def _statements(setting_secrets):
         ("agent_providers", "UPDATE agent_providers SET api_key=NULL", ()),
         ("auth_admin", "DELETE FROM auth_admin", ()),
         ("auth_sessions", "DELETE FROM auth_sessions", ()),
+        # Whole probe payloads of every host, and out of date by the time anyone
+        # restores them: the next poll fills this in again.
+        ("last_readings", "DELETE FROM last_readings", ()),
     ]
 
 

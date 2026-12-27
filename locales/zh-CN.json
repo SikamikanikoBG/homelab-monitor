@@ -47,7 +47,7 @@
       "agent.ch.webhook",
       "login.title"
     ],
-    "coverage": 0.9711
+    "coverage": 0.9712
   },
   "nav.group.monitoring": "监控",
   "nav.group.ai": "AI",
@@ -483,6 +483,10 @@
   "exp.sess_empty": "<tr><td class=\"muted\" colspan=\"7\">所选范围内尚无利用率高于 {n}% 的 GPU 活动。</td></tr>",
   "fleet.meta": "{n} 台主机 · 每 {i} 秒轮询 · 点击某行可在其他标签页聚焦该主机。",
   "host.no_data": "暂无数据",
+  "host.last_known": "最后已知 · {age}",
+  "mc.di_stale": "{n} 台主机自 hub 重启后尚未读取",
+  "mc.di_stale_d": "显示最后已知的数值：{h}",
+  "mc.fb_stale": "{n} 台显示最后已知数值",
   "host.probe_wait": "<div class=\"muted\" style=\"padding:12px 2px\">⏳ <b>{host}</b> — {err}。探测每 {i} 秒运行一次；新主机需一个周期才会有数据。</div>",
   "host.hist_wait": "{host} 暂无历史数据，将从首次成功采集后开始积累。",
   "disks.none": "尚未报告任何磁盘。",

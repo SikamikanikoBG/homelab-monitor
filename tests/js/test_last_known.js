@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+/*
+ * How the Overview and the host list treat values from before a restart (#322).
+ *
+ * The rules pinned here:
+ *   - a stale host shows its last values with their age, not OFFLINE;
+ *   - it is not counted as online either, and the lab is not called healthy;
+ *   - old values raise nothing (disk, containers, GPU heat, updates), so the
+ *     attention count matches the feed;
+ *   - the server alone decides who is stale: a host it calls offline is painted
+ *     offline, and only a stale or online one fills the host tabs;
+ *   - when the hub goes live, its old health values are replaced at once;
+ *   - a live frame of old values never lands on the end of a chart.
+ *
+ * Same technique as test_gpu_nav_tabs.js: the functions are lifted out of the
+ * shipped static/dashboard.html and run in a `vm` context.
+ *
+ * Run: node tests/js/test_last_known.js
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const DASH = process.env.DASHBOARD_HTML
+  || path.join(__dirname, '..', '..', 'static', 'dashboard.html');
+const SRC = fs.readFileSync(DASH, 'utf8');
+
+function takeFunction(name) {
+  const start = SRC.indexOf(`\nfunction ${name}(`);
+  if (start < 0) throw new Error(`function ${name}() was not found in ${DASH}.`);
+  const line = SRC.slice(start + 1, SRC.indexOf('\n', start + 1));
+  if (line.endsWith('}')) return line;                    // a one-liner
+  return SRC.slice(start + 1, SRC.indexOf('\n}', start) + 2);
+}
+
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+const nodes = {};
+const $ = id => (nodes[id] = nodes[id] || { innerHTML: '', textContent: '', querySelectorAll: () => [] });
+const merged = [];
+let healthLoads = 0;
+const ctx = {
+  JSON, Array, Object, Math, Date, $,
+  document: { getElementById: $ },
+  I18N: { t: (k, d) => d, tf: (k, d, v) => fill(d, v) },
+  esc: String, sev: () => '', fmtMBshort: String, fmtUpShort: () => '1d',
+  D: { now: {} }, HOST_DATA: null, HH: null, FLEET: null, R: '6h', LIVE_REV_SEEN: -1, exactRange: () => false,
+  TAB: 'overview', CURRENT_HOST: 'local', applyGpuNavTabs() {}, renderHostBar() {}, loadAiFleetHosts() {},
+  renderFleet() {}, renderMissionControl() {}, loadHealth: () => { healthLoads++; },
+  mergeLiveTail: n => merged.push(n), mergeGpuTail() {}, renderLive() {}, paintLiveCharts() {},
+};
+vm.createContext(ctx);
+vm.runInContext(['fmtAge', 'isStale', 'isOffline', 'staleLabel', 'statusOfFleetRow', 'teleLost', 'teleTitle',
+  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData']
+  .map(takeFunction).join('\n'), ctx);
+
+const at = Math.round(Date.now() / 1000) - 180;
+const bad = { cpu: 41, disks: [{ mount: '/', pct: 97 }], sec: { updates: { count: 4 } } };
+const hub = extra => Object.assign({ name: 'local', label: 'hub', is_local: true, online: true, stale: false, at, host: {} }, extra);
+const nas = extra => Object.assign({ name: 'nas', online: false, stale: true, at, host: bad }, extra);
+const health = stale => ({ stale, now: { gpu: { temp: 95 } }, docker: { containers: [{ name: 'web', state: 'exited' }] } });
+function paint(hosts, hh) {
+  ctx.FLEET = { hosts }; ctx.HH = hh;
+  ctx.mcPaintFleetBar($); ctx.mcPaintFleet($);
+  return { bar: nodes['mc-fleetbar'].innerHTML, tiles: nodes['mc-fleet'].innerHTML,
+           tag: nodes['mc-fleet-tag'].textContent,
+           levels: ctx.mcDeriveInsights(true).map(i => i.level).join(), count: ctx.mcAttentionCount() };
+}
+let n = 0;
+const test = (name, fn) => { fn(); n++; console.log('  ok ' + name); };
+
+test('right after a restart the last values are on screen with their age', () => {
+  const p = paint([hub({ stale: true }), nas()], health(true));
+  assert.ok(p.tiles.includes('41%') && p.tiles.includes('last known · 3m'));
+  assert.ok(!p.tiles.includes('OFFLINE'));
+});
+
+test('nothing old is raised, and nothing is called online or healthy', () => {
+  const p = paint([hub({ stale: true }), nas()], health(true));
+  assert.strictEqual(p.count, 0);
+  assert.strictEqual(p.levels, 'info');
+  assert.strictEqual(p.tag, '0 / 2 online');
+  assert.ok(p.bar.includes('2 showing last known values') && !p.bar.includes('all healthy'));
+});
+
+test('a host the server no longer calls stale is offline', () => {
+  const p = paint([hub(), nas({ stale: false, host: null, error: 'Connection refused' })], { now: {} });
+  assert.ok(p.tiles.includes('OFFLINE') && p.tiles.includes('Connection refused'));
+  assert.strictEqual(p.count, 1);
+  assert.strictEqual(p.levels, 'critical');
+});
+
+test('the same values count again once they are live', () => {
+  const p = paint([hub(), nas({ stale: false, online: true })], health(false));
+  assert.strictEqual(p.count, 4);
+  assert.strictEqual(p.tag, '2 / 2 online');
+  assert.ok(!p.tiles.includes('last known'));
+});
+
+test('the host tabs paint an online or a stale host, not an offline one', () => {
+  const paints = d => { ctx.HOST_DATA = d; return ctx.hostHasData(); };
+  assert.strictEqual(paints(nas()), true);
+  assert.strictEqual(paints(nas({ online: true, stale: false })), true);
+  assert.strictEqual(paints(nas({ stale: false })), false);
+  assert.strictEqual(paints(null), false);
+});
+
+test('health is fetched again as soon as the hub is no longer stale', () => {
+  const loads = (hh, row) => { healthLoads = 0; ctx.HH = hh; ctx.applyFleet({ hosts: [row, nas()] }); return healthLoads; };
+  assert.strictEqual(loads(health(true), hub({ stale: true })), 0);
+  assert.strictEqual(loads(health(true), hub()), 1);
+  assert.strictEqual(loads(health(false), hub()), 0);
+  assert.strictEqual(loads(null, hub()), 0);
+});
+
+test('a frame of last known values stays out of the chart', () => {
+  ctx.applyLive({ rev: 0, now: { ts: at, util: 9, stale: true } });
+  assert.strictEqual(merged.length, 0);
+  assert.strictEqual(ctx.D.now.util, 9);
+  ctx.applyLive({ rev: 1, now: { ts: at + 180, util: 5, stale: false } });
+  assert.strictEqual(merged.length, 1);
+});
+
+console.log(`\n${n} checks passed`);
