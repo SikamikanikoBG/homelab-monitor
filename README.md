@@ -65,18 +65,14 @@ Off until you turn it on, and only ever behind the dashboard login → [**AI age
 
 One page, every box, the questions you actually have. The classics are all here — and a whole **AI cockpit** builds on top of them.
 
-**A front page for your lab.** **Home** lists your hosts, one card each, with a progress bar for every reading that has a limit: CPU, RAM, temperatures, the fullest disks, and each GPU's load, VRAM, temperature and power. Bars turn amber, then red, as they fill up. The strip on top counts what is up, what needs attention and what is offline, and a click filters the list; sort by name, health or load, or search. Open a host and it gets its own menu in the sidebar: dashboard, containers, services, GPU, disks, network, security.
-
-Under the hosts sit **Needs attention** and the **Launchpad**: the apps you actually open, as tiles with their real logos, pinned straight from a container row with the address already filled in. Pins live on the hub, not in one browser — pin it on the laptop and it's there on the phone and on the wall.
+**A front page for your lab.** **Home** has one card per host, with a progress bar for every reading: CPU, RAM, temperatures, the fullest disks, and each GPU's load, VRAM, temperature and power. The strip on top counts what is up, needs attention or is offline, and filters the list. Open a host and it gets its own menu in the sidebar. Below sits the **Launchpad**: the apps you actually open, pinned straight from a container row and shared by every browser.
 
 | | |
 |---|---|
-| ![Home on a phone: the totals strip, sorting, search and a host card with bars, with a menu bar at the bottom](docs/phone-home.png) | ![Containers on a phone: filters with counts, then each container with Start or Stop and Logs buttons](docs/phone-containers.png) |
-| **Made for the phone too** — a bar at the bottom for the pages you use most, the full menu one tap away. | **Tables become lists**, with buttons big enough to tap. |
+| ![Home on a phone: totals, sorting, search and a host card with bars](docs/phone-home.png) | ![Containers on a phone: filters, then each container with Start or Stop and Logs](docs/phone-containers.png) |
+| **Made for the phone too** — your main pages in a bar at the bottom. | **Tables become lists**, with buttons big enough to tap. |
 
-**And a wall screen.** **⛶ Display** (or `/?display=1`, all a dedicated kiosk box needs) drops every scrap of chrome and fits the board to the monitor without scrolling: you choose which panels the wall shows, and on Chromium-based browsers it opens full-screen on whichever screen you point it at.
-
-![Containers: filters for all, running, need attention and stopped, and a table with Start or Stop, Logs and more per row](docs/containers.png)
+**And a wall screen.** **⛶ Display** (or `/?display=1` for a kiosk box) fits the board to the monitor without scrolling. You choose which panels it shows.
 
 **Your GPU, demystified — and the same tab on every box.** A card pinned at "100% util" can still be throttling, memory-bandwidth-bound, or quietly drooping its clocks. The GPU tab decodes `nvidia-smi`'s throttle reasons, and shows memory-bandwidth util, core/mem clocks, power-vs-limit, p-state — and **fan speed** — for *every* machine in the fleet, not just the one running the container. Multi-GPU boxes get one panel per card on a shared scale per metric, so a taller temperature line really is a hotter card; thermal-throttle windows are shaded right on the sparkline. You can see **which card** a service is sitting on (a 3×3090 box shows a model's 63 GB split 22.5 / 22.1 / 18.8 across the cards, not one pooled number), what each service cost in energy, and get alerted when a card throttles, overheats or loses a fan — sustained, per card, with per-host thresholds, because a box running a deliberately lowered power limit is *supposed* to sit at its cap. And it's no longer NVIDIA-only: **AMD** GPUs are read on Linux straight from the kernel's `amdgpu` interface (no ROCm), and **AMD and Intel** GPUs on Windows hosts — so your card shows up with its name, utilisation and VRAM, no vendor tools required. Anything a driver won't report says so, instead of drawing a confident zero.
 
