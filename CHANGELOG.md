@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.0) — 2026-12-27 · **An agent that can patch and reboot, once you say yes**
 **Added**
 - **The agent can install package updates and reboot a machine, and always asks first.** For the Linux machines you added (updates: Debian and Ubuntu). The approval card says what it means for that machine. Updates run as a background job there, so a dropped connection can't stop an install halfway, and a reboot waits one minute and is refused while updates are installing. No setting lets a routine do either without your approval. If you chose "Ask me first" or "Handle the small stuff", both are now offered as Ask; set them to Deny under Agent policy if you don't want them.
 - **The agent knows your apps.** Ask for the address of something pinned to the Launchpad and it finds it. The MCP server's `list_hosts` returns them too.
