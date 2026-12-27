@@ -79,10 +79,15 @@ def api_host_data(name):
     """Per-host metric snapshot. `local` is the hub itself; remotes are served
     from the in-memory cache populated by host_poller()."""
     if name == "local":
+        stale = _app.last_readings.local_is_stale()
         return jsonify({"name": "local", "host": _app.enrich_os_upgrade(_app._local_now_snapshot()),
-                        "at": int(time.time()), "online": True})
+                        "at": _app.last_readings.local_at(), "online": True,
+                        "stale": stale})
     with _app.HOST_DATA_LOCK:
         entry = _app.HOST_DATA.get(name)
+    if not entry or "data" not in entry:          # not read yet: maybe last known from before a restart
+        host = next((h for h in _app.list_hosts() if h["name"] == name), None)
+        entry = _app.last_readings.remote_entry(host, entry) if host else entry
     if not entry or "data" not in entry:
         # No successful poll yet (or never registered) — still respond 200 so
         # the UI can render a "waiting" state instead of erroring.
@@ -95,6 +100,7 @@ def api_host_data(name):
     return jsonify({"name": name, "host": _app.enrich_os_upgrade(entry["data"].get("host", {})),
                     "at": entry["at"], "online": online,
                     "stale_for": 0 if online else age,
+                    "stale": bool(entry.get("stale")),
                     "error": entry.get("error")})
 
 

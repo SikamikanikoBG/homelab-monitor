@@ -1571,7 +1571,7 @@ function agInviteHtml(inTab) {
 function agExampleFromFleet(fleet) {
   const hosts = (fleet && fleet.hosts) || [];
   if (!hosts.length) return null;
-  const on = hosts.filter(h => h.online || h.is_local), off = hosts.filter(h => !h.online && !h.is_local);
+  const on = hosts.filter(h => h.online || h.is_local), off = hosts.filter(h => !h.online && !h.is_local && !h.stale);
   let top = null;
   on.forEach(h => ((h.host && h.host.disks) || []).forEach(d => { if (!top || (d.pct || 0) > top.pct) top = { host: h.label || h.name, mount: d.mount, pct: d.pct || 0, free: d.total && d.used != null ? Math.round(d.total - d.used) : null }; }));
   if (!top) return null;

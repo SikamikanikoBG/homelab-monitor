@@ -30,6 +30,8 @@ class TestScrubFunction(unittest.TestCase):
             c.executemany("INSERT INTO settings VALUES(?,?)",
                           list(SECRETS.items()) + [("currency", "€"), ("ntfy_topic", "lab")])
             c.executescript(schema.SCHEMA)
+            c.execute("CREATE TABLE last_readings(host TEXT PRIMARY KEY, at INTEGER, json TEXT)")
+            c.execute("INSERT INTO last_readings VALUES('local', 1, '{\"note\": \"READING-of-the-hub\"}')")
             c.execute("INSERT INTO agent_providers(id,preset,adapter,label,base_url,api_key,key_last4,created_at,"
                       "updated_at) VALUES('p','openai','openai_compat','x','https://api.example',?, '9999',1,1)",
                       (PROVIDER_KEY,))
@@ -39,7 +41,7 @@ class TestScrubFunction(unittest.TestCase):
             self.assertIn("settings", done)
             self.assertIn("agent_providers", done)
             raw = open(path, "rb").read()
-            for v in list(SECRETS.values()) + [PROVIDER_KEY]:
+            for v in list(SECRETS.values()) + [PROVIDER_KEY, "READING-of-the-hub"]:
                 self.assertNotIn(v.encode(), raw, v)
             c = sqlite3.connect(path)
             s = dict(c.execute("SELECT key, value FROM settings"))

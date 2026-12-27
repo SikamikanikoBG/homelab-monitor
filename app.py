@@ -347,6 +347,11 @@ CREATE TABLE IF NOT EXISTS host_samples_1h(
   PRIMARY KEY(ts, host)
 );
 CREATE INDEX IF NOT EXISTS idx_host_samples_1h_host_ts ON host_samples_1h(host, ts);
+-- The newest reading of the hub ('local') and of every remote, one row each, so
+-- a restarted hub can show the last known values, marked stale, until its
+-- collectors have ticked again (#322).
+CREATE TABLE IF NOT EXISTS last_readings(
+  host TEXT PRIMARY KEY, at INTEGER NOT NULL, json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version TEXT PRIMARY KEY,
   applied_at INTEGER NOT NULL
@@ -528,6 +533,8 @@ _apply_schema_migrations(DB)
 _backfill_rollups(DB)
 _backfill_interval_columns(DB, INTERVAL)
 
+from backend import last_readings
+
 LATEST = {"ts": 0, "util": 0, "mem_used": 0, "mem_total": 24576, "power": 0, "temp": 0,
           "cpu_power": None, "dram_power": None,
           "procs": [], "models": [], "callers": [], "host": {}, "gpu_avail": None, "gpu_vendor": None, "gpus": [], "gpu_extra": {}, "gpu_error": None,
@@ -564,6 +571,7 @@ def fleet_payload():
     """Compact per-host summary rows for the All-hosts table: local first, then
     registered hosts in the order they were added. Served by /api/fleet and
     pushed on the SSE `fleet` event — one builder, so poll and push can't drift."""
+    local_stale = last_readings.local_is_stale()
     local_host = enrich_os_upgrade(_local_now_snapshot())
     local_gpus = list((local_host or {}).get("gpus") or [])
     local_containers = ((local_host or {}).get("docker") or {}).get("containers") or []
@@ -571,16 +579,20 @@ def fleet_payload():
              "ssh_target": None, "host": local_host,
              "gpus": local_gpus,
              "containers": list(local_containers),
-             "at": int(time.time()), "online": True, "is_local": True,
+             "at": last_readings.local_at(), "online": True, "is_local": True,
+             # True while the values are the last known ones from before a
+             # restart and nothing has been read since (#322).
+             "stale": local_stale,
              "last_check": {"summary": {"overall": "ok"}},
              # Verdict on whether this host's GPUs are actually being watched —
              # the "light" every host-level surface (pill, tile, table) shows.
-             "gpu_telemetry": gpu_telemetry("local", LATEST)}]
+             "gpu_telemetry": None if local_stale else gpu_telemetry("local", LATEST)}]
     hosts = list_hosts()
     with HOST_DATA_LOCK:
         for h in hosts:
-            entry = HOST_DATA.get(h["name"]) or {}
+            entry = last_readings.remote_entry(h, HOST_DATA.get(h["name"]))
             data  = entry.get("data") or {}
+            stale = bool(entry.get("stale"))
             host = enrich_os_upgrade(data.get("host")) if data else None
             rows.append({
                 "name": h["name"],
@@ -592,9 +604,10 @@ def fleet_payload():
                 "at": entry.get("at"),
                 "online": _host_is_online(entry),
                 "is_local": False,
+                "stale": stale,
                 "last_check": h.get("last_check"),
                 "error": entry.get("error"),
-                "gpu_telemetry": gpu_telemetry(h["name"], data.get("host")) if data else None,
+                "gpu_telemetry": gpu_telemetry(h["name"], data.get("host")) if data and not stale else None,
             })
     return {"hosts": rows, "interval": INTERVAL, "rev": FLEET_REV}
 
@@ -629,7 +642,8 @@ def live_now():
     instead of the next poll.
     """
     from backend import gpuspec
-    now = dict(LATEST)
+    stale = last_readings.latest_is_stale()
+    now = dict(last_readings.latest(), stale=stale)
     gpuspec.attach(now.get("gpus"))
     return now
 
@@ -3662,11 +3676,14 @@ def add_host(name, ssh_target, tags=""):
 
 import backend.agent.hosts as _agent_hosts
 def delete_host(name):
-    from backend.db.repos import hosts as _hosts_repo
+    from backend.db.repos import hosts as _hosts_repo, last_readings as _last_readings_repo
     with LOCK:
         rowcount = _hosts_repo.delete(name, conn=DB, commit=False)
         _agent_hosts.deleted(name, conn=DB)          # agent policy goes with the host, same transaction
+        if rowcount:
+            _last_readings_repo.delete(name, conn=DB)
         DB.commit()
+    last_readings.forget(name)
     return rowcount > 0
 
 def rename_host(old, new):
@@ -3694,6 +3711,8 @@ def rename_host(old, new):
         DB.execute("UPDATE bench_runs SET host=? WHERE host=?", (new, old))
         from backend.db.repos import host_samples as _hs_repo
         _hs_repo.rename_host(old, new, conn=DB)
+        from backend.db.repos import last_readings as _last_readings_repo
+        _last_readings_repo.rename_host(old, new, conn=DB)
         # Per-card GPU history and per-service VRAM are keyed by host name too;
         # without this a rename orphans the whole cockpit history under the old
         # name while the renamed host shows an empty GPU tab.
@@ -3704,6 +3723,7 @@ def rename_host(old, new):
     with HOST_DATA_LOCK:
         if old in HOST_DATA:
             HOST_DATA[new] = HOST_DATA.pop(old)
+    last_readings.renamed(old, new)
     with LOCK:
         row = _hosts_repo.get(new, conn=DB)
     return {"name": row[0], "ssh_target": row[1], "tags": row[2]}, None
@@ -3712,7 +3732,7 @@ def update_host(name, ssh_target=None, tags=None):
     """Patch an existing host. Returns (host_dict, error_or_None). The cached
     last-check result is cleared because the old probe no longer applies to the
     new target."""
-    from backend.db.repos import hosts as _hosts_repo
+    from backend.db.repos import hosts as _hosts_repo, last_readings as _last_readings_repo
     fields, params = [], []
     if ssh_target is not None:
         if _parse_ssh_target(ssh_target) is None:
@@ -3731,6 +3751,10 @@ def update_host(name, ssh_target=None, tags=None):
     if rowcount == 0:
         return None, f"No host named '{name}'."
     with LOCK:
+        if ssh_target is not None:                   # the kept reading is the old machine's
+            _last_readings_repo.delete(name, conn=DB)
+            DB.commit()
+            last_readings.forget(name)
         row = _hosts_repo.get(name, conn=DB)
     return {"name": row[0], "ssh_target": row[1], "tags": row[2]}, None
 
@@ -3911,8 +3935,9 @@ def _local_now_snapshot():
     """Build a 'host' block for the hub itself, matching the probe shape so
     the All-hosts table and the per-host Host tab can render local and remote
     with the exact same code. We pull from LATEST / HEALTH which the existing
-    collector already keeps fresh."""
-    H = (LATEST or {}).get("host") or {}
+    collector already keeps fresh (right after a restart: the last known ones)."""
+    latest = last_readings.latest()
+    H = latest.get("host") or {}
     out = {
         "cpu":       H.get("cpu"),
         "cores":     H.get("cores"),
@@ -3935,14 +3960,14 @@ def _local_now_snapshot():
     # the hub and for remotes without inventing a second local-only contract.
     # The hub's own inventory is HEALTH["docker"] (collect_docker) — LATEST["host"]
     # never carries it — so read it from there.
-    out["gpus"] = list((LATEST or {}).get("gpus") or [])
-    docker = (HEALTH or {}).get("docker")
+    out["gpus"] = list(latest.get("gpus") or [])
+    docker = last_readings.health().get("docker")
     if docker is not None:
         out["docker"] = docker
     # RAPL power — top-level in LATEST (not inside host), so pull explicitly.
     # Mirrors the shape probe.py emits for remotes (cpu_power/dram_power in host).
     for k in ("cpu_power", "dram_power"):
-        v = (LATEST or {}).get(k)
+        v = latest.get(k)
         if v is not None:
             out[k] = v
     # GPU summary — the existing collector already keeps these on LATEST's top
@@ -3952,16 +3977,16 @@ def _local_now_snapshot():
     # warm-up — LATEST['mem_total'] defaults to 24576, which otherwise made the
     # fleet row show a phantom "0% / 24 GB VRAM" before the first sample on a
     # GPU-less hub. Mirrors api_health, which already keys off gpu_avail.
-    if (LATEST or {}).get("gpu_avail"):
+    if latest.get("gpu_avail"):
         out["gpu"] = {
-            "mem_used":  (LATEST or {}).get("mem_used", 0),
-            "mem_total": (LATEST or {}).get("mem_total") or 0,
-            "util":      (LATEST or {}).get("util", 0),
-            "temp":      (LATEST or {}).get("temp", 0),
+            "mem_used":  latest.get("mem_used", 0),
+            "mem_total": latest.get("mem_total") or 0,
+            "util":      latest.get("util", 0),
+            "temp":      latest.get("temp", 0),
         }
     # Same key a remote's probe emits, so the per-host tabs read one shape.
-    if (LATEST or {}).get("gpu_error"):
-        out["gpu_error"] = LATEST["gpu_error"]
+    if latest.get("gpu_error"):
+        out["gpu_error"] = latest["gpu_error"]
     return out
 
 # ── Adaptive per-host poll timeout (issue #99) ────────────────────────────────
@@ -4035,10 +4060,11 @@ def _host_online_window(name):
 
 def _host_is_online(entry):
     """Single source of truth for the fleet 'online' flag (used by both /api/fleet
-    and /api/host_data). True while we hold data whose last *successful* poll is
+    and /api/host_data). A reading kept from before a restart says nothing about
+    now, so it never counts. True while we hold data whose last *successful* poll is
     inside the host's staleness window. Hysteresis lives here, not in the caller,
     so the table and the per-host view never disagree."""
-    if not entry or "data" not in entry or not entry.get("at"):
+    if not entry or "data" not in entry or not entry.get("at") or entry.get("stale"):
         return False
     window = entry.get("window") or (INTERVAL * 6)
     return (int(time.time()) - int(entry["at"])) < window
@@ -4080,6 +4106,7 @@ def _poll_one_host(h):
         if data:
             note_gpu_cards(h["name"], data.get("host") or {})
             _record_host_sample(h["name"], data.get("host") or {})
+            last_readings.save_remote(h, data)
     except Exception as e:
         print(f"host poll error ({h.get('name')}):", e, flush=True)
 
@@ -7826,6 +7853,8 @@ ICON_STORE = _icons.IconStore(
 ICON_STORE.load_cached_index()
 
 
+
+last_readings.load()          # before the collectors, so the first page has something to show
 
 if "pytest" not in sys.modules:
     threading.Thread(target=collector, daemon=True).start()

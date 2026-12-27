@@ -45,6 +45,7 @@
     "power": 130,
     "procs": [],
     "serving": [],
+    "stale": false,
     "temp": 66,
     "training": [],
     "ts": 1735689600,
