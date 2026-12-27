@@ -1902,7 +1902,10 @@ body:not(.display) .mc-fleetbar{border:0;background:none;padding:0;margin:0 0 12
 .hc-st{font-weight:600;border-radius:5px;padding:2px 8px;background:var(--hover);color:var(--mut)}
 .hc-st.ok{background:var(--okbg);color:var(--ok)}.hc-st.warn{background:var(--warnbg);color:var(--warn)}.hc-st.crit{background:var(--critbg);color:var(--crit)}
 .hc-err{font-size:13px;color:var(--crit);overflow-wrap:anywhere}
-.hc-meters{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px 20px}
+.hc-groups{flex:1 1 100%;min-width:0}
+.hc-g{display:grid;grid-template-columns:minmax(76px,.6fr) repeat(4,minmax(0,1fr));gap:0 22px;align-items:start;padding:9px 0 7px;border-top:1px solid var(--bd)}.hc-g:last-child{padding-bottom:0}
+.hc-g .hm{grid-column:calc(var(--at) + 1);grid-row:1}
+.hc-gh{min-width:0;font-size:12px;color:var(--mut)}.hc-gh b{display:block;font-size:13px;font-weight:600;color:var(--tx)}.hc-gh span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
 .hm{font-size:12px;min-width:0}.hm-t{display:flex;justify-content:space-between;gap:6px;color:var(--mut)}
 .hm-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-t b{color:var(--tx);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hm-b{height:6px;border-radius:3px;background:var(--free);overflow:hidden;margin:5px 0 4px}.hm-b i{display:block;height:100%;border-radius:3px;background:var(--info)}
@@ -1910,13 +1913,15 @@ body:not(.display) .mc-fleetbar{border:0;background:none;padding:0;margin:0 0 12
 .hm-s{color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc-act{flex:0 0 104px;display:flex;flex-direction:column;gap:6px}.hc-act button{height:34px}
 .hc-sec{border:1px solid var(--bd);border-radius:7px;background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}.hc-sec:hover{background:var(--hover)}
-body.display :is(.hc-act,.hc-ic,.hm-s,.hc-meta,.hm[data-x]){display:none}
+body.display :is(.hc-act,.hc-ic,.hm-s,.hc-meta,.hc-g [data-x],.hc-g[data-x],.hc-gh span){display:none}
 /* on the wall every host has to fit, so a card is its name and the live bars */
-body.display .mc-host.hcard{flex:none;padding:10px 14px}body.display .hc-main{gap:6px!important}body.display .hc-top{flex:1 1 100%;min-height:0;padding:0}
-body.display .hc-meters{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}body.display .hm-b{margin:3px 0 2px}
+body.display .mc-host.hcard{zoom:var(--wz,1);flex:none;padding:10px 14px}body.display .hc-main{gap:6px!important}body.display .hc-top{flex:1 1 100%;min-height:0;padding:0}
+body.display .hc-g{grid-template-columns:52px repeat(3,minmax(0,1fr));gap:0 16px;padding:4px 0 2px;border:0}body.display .hc-g .hm{grid-column:calc(var(--at) + 1);grid-row:1}body.display .hc-gh{grid-column:1;display:block}body.display .hm-b{margin:3px 0 2px}
 body.display .mc-fleet,body.display .mc-feed{justify-content:flex-start;align-content:start;grid-auto-rows:max-content}body.display .mc-ins{flex:none}
 @container (max-width:640px){.hc-ic{display:none}.hcard{position:relative}.hc-act{position:absolute;top:10px;right:10px;flex:none}.hc-act .hc-sec{display:none}
-  .hc-act button{min-width:76px;height:44px}.hc-top{flex:1 1 100%;padding-right:88px;min-height:44px}.hc-meters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}}
+  .hc-act button{min-width:76px;height:44px}.hc-top{flex:1 1 100%;padding-right:88px;min-height:44px}
+  .hc-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px;padding:10px 0}.hc-g .hm{grid-column:auto;grid-row:auto}
+  .hc-gh{grid-column:1/-1;display:flex;align-items:baseline;gap:8px}}
 
 /* strip of totals that filters, sort order, and each host's plain figures */
 .hc-stats{display:flex;border-bottom:1px solid var(--bd);overflow:hidden;border-radius:10px 10px 0 0}body.display :is(.hc-stats,.hc-sort,.hc-figs){display:none}
@@ -1926,7 +1931,7 @@ body.display .mc-fleet,body.display .mc-feed{justify-content:flex-start;align-co
 .hc-sort{display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:var(--hover);border-radius:7px;padding:3px;font-size:12px;color:var(--mut)}
 .hc-sort span{padding:0 8px}.hc-sort button{min-height:30px;border:0;border-radius:5px;background:none;color:var(--mut);padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
 .hc-sort button:hover{color:var(--tx)}.hc-sort button.on{background:var(--card);color:var(--tx);font-weight:500;box-shadow:0 1px 2px #0002}
-.hc-main{flex-flow:row wrap!important;align-items:center;gap:12px 20px!important}.hc-top{flex:1 1 300px}.hc-meters,.hc-err{flex:1 1 100%}
+.hc-main{flex-flow:row wrap!important;align-items:center;gap:12px 20px!important}.hc-top{flex:1 1 300px}.hc-err{flex:1 1 100%}
 .hc-figs{display:flex;flex-wrap:wrap;gap:8px 28px}.hc-figs>div{display:flex;align-items:center;gap:10px}.hc-figs svg{width:22px;height:22px;stroke-width:1.6;opacity:1}
 .hc-figs span{font-size:12px;color:var(--mut);line-height:1.3}.hc-figs b{display:block;font-size:16px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}.hc-figs em{font-style:normal;color:var(--crit);margin-left:6px}
 
@@ -3200,7 +3205,8 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
             </div>
             <div id="up_expected_wrap">
               <div class="flabel" data-i18n="uptime.f_expected">Expected status</div>
-              <input type="number" id="up_expected" min="100" max="599" placeholder="2xx/3xx" style="width:130px">
+              <input type="number" id="up_expected" min="100" max="599" placeholder="2xx/3xx/401" style="width:130px">
+              <div class="cap" style="margin-top:4px" data-i18n="uptime.f_expected_cap">Empty: any 2xx or 3xx, or a login page (401).</div>
             </div>
           </div>
         </div>
@@ -9739,29 +9745,32 @@ function hostCards(h){
   const hh=h.host||{}, list=(h.gpus&&h.gpus.length) ? h.gpus : hh.gpus||[];
   return list.length ? list : hh.gpu ? [hh.gpu] : [];
 }
-// Every reading of a host that has a natural full mark, as {k,pct,v,s,c}. A
-// reading without one (watts on a card that reports no limit) stays text: a bar
-// against a made-up maximum would be a made-up number.
-function hostMeters(h){
+// A host's readings by component, one row each: {k,s,m:[{at,k,pct,v,s,c,x}]}.
+// `at` is the column: load, memory, temperature, power. It is fixed, so the same
+// reading lines up down every GPU and every host, and a missing one leaves a gap.
+// A reading with no full mark (watts on a card that reports no limit) stays text:
+// a bar against a made-up maximum would be a made-up number.
+function hostGroups(h){
   const hh=h.host||{}, out=[], use=p=>p>=90?'crit':p>=75?'warn':'', hot=t=>t>=85?'crit':t>=75?'warn':'';
-  const add=(k,pct,v,s,c,x)=>out.push({k, x:x?1:0, pct:Math.min(100,Math.max(0,Math.round(pct||0))), v, s:s||'', c:c||''});
-  if(hh.cpu!=null) add(I18N.t('mc.l_cpu','CPU'), hh.cpu, Math.round(hh.cpu)+'%',
-    [hh.cores?I18N.tf('kpi.cores','{n} cores',{n:hh.cores}):'', hh.load1!=null?I18N.t('mc.load_lc','load')+' '+hh.load1.toFixed(2):''].filter(Boolean).join(' · '), use(hh.cpu));
+  const bar=(at,k,pct,v,s,c,x)=>({at, k, pct:Math.min(100,Math.max(0,Math.round(pct||0))), v, s:s||'', c:c||'', x:x?1:0});
+  const temp=I18N.t('home.temp','Temp'), sys=[];
+  if(hh.cpu!=null) sys.push(bar(1, I18N.t('mc.l_cpu','CPU'), hh.cpu, Math.round(hh.cpu)+'%', hh.load1!=null?I18N.t('mc.load_lc','load')+' '+hh.load1.toFixed(2):'', use(hh.cpu)));
   if(hh.ram_total){ const p=Math.round((hh.ram_used||0)*100/hh.ram_total);
-    add(I18N.t('mc.l_ram','RAM'), p, p+'%', fmtMBshort(hh.ram_used||0)+' / '+fmtMBshort(hh.ram_total), use(p)); }
-  if(hh.ctemp!=null) add(I18N.t('mc.cpu_temp','CPU temp'), hh.ctemp, Math.round(hh.ctemp)+'°C', '', hot(hh.ctemp));
+    sys.push(bar(2, I18N.t('mc.l_ram','RAM'), p, p+'%', fmtMBshort(hh.ram_used||0)+' / '+fmtMBshort(hh.ram_total), use(p))); }
+  if(hh.ctemp!=null) sys.push(bar(3, temp, hh.ctemp, Math.round(hh.ctemp)+'°C', '', hot(hh.ctemp)));
+  if(sys.length) out.push({k:I18N.t('home.system','System'), s:hh.cores?I18N.tf('kpi.cores','{n} cores',{n:hh.cores}):'', m:sys});
   const cards=hostCards(h);
   cards.forEach((c,i)=>{
-    const n=cards.length>1 ? 'GPU '+(c.idx!=null?c.idx:i) : 'GPU', lim=+c.power_limit||0, w=Math.round(c.power||0);
-    add(n, c.util, Math.round(c.util||0)+'%', [String(c.name||'').replace(/^NVIDIA (GeForce )?/,''), w&&!lim?w+' W':''].filter(Boolean).join(' · '));
+    const lim=+c.power_limit||0, w=Math.round(c.power||0), m=[bar(1, I18N.t('home.load','Load'), c.util, Math.round(c.util||0)+'%', w&&!lim?w+' W':'')];
     if(c.mem_total){ const p=Math.round((c.mem_used||0)*100/c.mem_total);
-      add(n+' '+I18N.t('mc.l_vram','VRAM'), p, p+'%', fmtMBshort(c.mem_used||0)+' / '+fmtMBshort(c.mem_total), use(p)); }
-    if(c.temp) add(n+' '+I18N.t('home.temp','temp'), c.temp, Math.round(c.temp)+'°C', '', hot(c.temp));
-    if(lim) add(n+' '+I18N.t('home.power','power'), w*100/lim, w+' W', I18N.tf('home.of_w','of {n} W',{n:Math.round(lim)}), '', 1);   // 1 = not on the wall display
+      m.push(bar(2, I18N.t('mc.l_vram','VRAM'), p, p+'%', fmtMBshort(c.mem_used||0)+' / '+fmtMBshort(c.mem_total), use(p))); }
+    if(c.temp) m.push(bar(3, temp, c.temp, Math.round(c.temp)+'°C', '', hot(c.temp)));
+    if(lim) m.push(bar(4, I18N.t('home.power','Power'), w*100/lim, w+' W', I18N.tf('home.of_w','of {n} W',{n:Math.round(lim)}), '', 1));   // 1 = not on the wall display
+    out.push({k:cards.length>1 ? 'GPU '+(c.idx!=null?c.idx:i) : 'GPU', s:String(c.name||'').replace(/^NVIDIA (GeForce )?/,''), m});
   });
   const disks=(hh.disks||[]).slice().sort((a,b)=>(b.pct||0)-(a.pct||0));
-  disks.slice(0,3).forEach((d,i)=>add(I18N.t('nav.disk','Disk')+' '+d.mount, d.pct, (d.pct||0)+'%',
-    (d.total?d.used+' / '+d.total+' GB':'')+(i===2&&disks.length>3?' · '+I18N.tf('mc.n_more','{n} more',{n:disks.length-3}):''), use(d.pct||0), (d.pct||0)<75));
+  if(disks.length) out.push({k:I18N.t('nav.disks','Disks'), s:disks.length>4?I18N.tf('mc.n_more','{n} more',{n:disks.length-4}):'',
+    m:disks.slice(0,4).map((d,i)=>bar(i+1, d.mount, d.pct, Math.round(d.pct||0)+'%', d.total?d.used+' / '+d.total+' GB':'', use(d.pct||0), i>2||(d.pct||0)<75))});
   return out;
 }
 // Home's own state: which hosts show (the strip) and in what order.
@@ -9786,6 +9795,15 @@ function hostFigures(h){
   if(hh.cores) out.push([NAV_ICON.gpu, hh.cores, I18N.t('home.cores','Cores'), '']);
   if(hh.ram_total) out.push(['<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 16v3M10 16v3M14 16v3M18 16v3M7 10v3M12 10v3M17 10v3"/>', fmtMBshort(hh.ram_total), I18N.t('home.memory','Memory'), '']);
   return out;
+}
+// The wall never scrolls: with more hosts or GPUs than fit, the cards shrink
+// together (to 55% at most) instead of the last host falling off the bottom.
+function fitWallHosts(wrap){
+  if(!DP_ON || !wrap.lastElementChild) return;
+  wrap.style.setProperty('--wz', 1);
+  const room=wrap.parentElement.getBoundingClientRect().bottom-12-wrap.getBoundingClientRect().top;
+  const need=wrap.lastElementChild.getBoundingClientRect().bottom-wrap.firstElementChild.getBoundingClientRect().top;
+  if(need>room) wrap.style.setProperty('--wz', Math.max(.55, room/need*.98).toFixed(3));
 }
 function mcPaintFleet($){
   const wrap=$('mc-fleet');
@@ -9815,10 +9833,12 @@ function mcPaintFleet($){
       + (off?'':`<span class="hc-meta">${esc(meta)}</span>`) + '</div>'
       + (off?'':'<div class="hc-figs">'+hostFigures(h).map(f=>`<div>${svgIc(f[0])}<span><b>${esc(f[1])}</b>${esc(f[2])}${f[3]?`<em>${esc(f[3])}</em>`:''}</span></div>`).join('')+'</div>')
       + (off ? `<div class="hc-err" title="${esc(err)}">${esc(err.length>90?err.slice(0,90)+'…':err)||I18N.t('host.no_data','no data yet')}</div>`
-        : '<div class="hc-meters">'+hostMeters(h).map(m=>`<div class="hm"${m.x?' data-x':''}><div class="hm-t"><span title="${esc(m.k)}">${esc(m.k)}</span><b>${esc(m.v)}</b></div><div class="hm-b"><i class="${m.c}" style="width:${m.pct}%"></i></div><div class="hm-s" title="${esc(m.s)}">${esc(m.s)}</div></div>`).join('')+'</div>')
+        : '<div class="hc-groups">'+hostGroups(h).map(g=>`<div class="hc-g"${g.m.every(m=>m.x)?' data-x':''}><div class="hc-gh"><b>${esc(g.k)}</b><span title="${esc(g.s)}">${esc(g.s)}</span></div>`
+          + g.m.map(m=>`<div class="hm" style="--at:${m.at}"${m.x?' data-x':''}><div class="hm-t"><span title="${esc(m.k)}">${esc(m.k)}</span><b>${esc(m.v)}</b></div><div class="hm-b"><i class="${m.c}" style="width:${m.pct}%"></i></div>${m.s?`<div class="hm-s" title="${esc(m.s)}">${esc(m.s)}</div>`:''}</div>`).join('')+'</div>').join('')+'</div>')
       + `</div><div class="hc-act"><button type="button" class="hc-pri" data-open aria-label="${I18N.t('home.open','Open')} ${label}">${I18N.t('home.open','Open')}</button>`
       + (h.is_local?'':`<button type="button" class="hc-sec" data-edit aria-label="${I18N.t('lp.edit','Edit')} ${label}">${I18N.t('lp.edit','Edit')}</button>`) + '</div></article>';
   }).join(''));
+  fitWallHosts(wrap);
   wrap.onclick=e=>{
     const card=e.target.closest('.hcard'); if(!card) return;
     if(e.target.closest('[data-open]')){ setHost(card.dataset.h); showTab('host'); scrollTo(0,0); }

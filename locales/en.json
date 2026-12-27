@@ -1443,8 +1443,8 @@
   "home.close_host": "Close host",
   "home.alerts": "Alerts",
   "home.menu": "Menu",
-  "home.temp": "temp",
-  "home.power": "power",
+  "home.temp": "Temp",
+  "home.power": "Power",
   "home.of_w": "of {n} W",
   "home.n_attn": "{n} need attention",
   "home.n_failed": "{n} failed",
@@ -1459,5 +1459,8 @@
   "home.vram": "GPU memory",
   "home.fullest": "Fullest disk",
   "home.updates": "Updates waiting",
-  "nav.disk": "Disk"
+  "nav.disk": "Disk",
+  "home.system": "System",
+  "home.load": "Load",
+  "uptime.f_expected_cap": "Empty: any 2xx or 3xx, or a login page (401)."
 }
