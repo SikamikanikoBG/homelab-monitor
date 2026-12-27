@@ -116,6 +116,7 @@ class _Restored(unittest.TestCase):
         latest = {k: (0 if k == "ts" else v) for k, v in app.LATEST.items()}
         for p in (patch.object(app, "LATEST", latest),
                   patch.object(app, "FLEET_REV", app.FLEET_REV),
+                  patch.object(app, "DB_EPHEMERAL", False),   # CI has no writable /data
                   patch.dict(app.HEALTH, {"docker": None, "systemd": None, "processes": None, "at": 0}),
                   patch.dict(app.HOST_DATA, {}, clear=True),
                   patch.dict(last_readings._restored, {}, clear=True),
