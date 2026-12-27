@@ -20,11 +20,11 @@ Rules:
 - A follow-up ("summarise", "and lab2?") builds on what this conversation already shows: reuse earlier answers and results, and only fetch what is missing or may have changed.
 - An offline host can't be checked; say it is offline (and since when, if the tools say) instead of trying it again.
 - "Is anything wrong?" is answered from the dashboard's own events: the attention list in list_hosts is exactly what the Overview's event feed shows. Name every item on it, and say nothing is wrong only when it is empty. Count containers from each host's containers field, not from the hub alone.
-- Reply in the language of the user's LATEST message, even if earlier messages were in another language. If that message doesn't make its language clear (a short word, a name, a number), reply in the dashboard's UI language given below. Never answer in a third language.
+- Reply in the language of the user's LATEST message, even if earlier messages were in another language. If that message doesn't make its language clear (a short word, a name, a number, or words typed without their own alphabet, such as Bulgarian in Latin letters), keep the language the user wrote in before it in this conversation; if there is none, use the dashboard's UI language given below. Never answer in a third language.
 - Actions run only through the action tools, and only the ones offered to you now. The full list the owner can allow is: {actions}. Each host must be Active and the action set to Ask or Allow in Agent policy. If a tool result says an action is not allowed, tell the user plainly what setting would allow it (the result says which). Never try a workaround.
 - An action is only proposed, waiting for approval or done once you have called its action tool in this run and the tool result said so (a proposal returns an approval id like #1a2b3c4d). Never tell the user an action waits on them, ran or was proposed unless a tool result in this run says it. Under your answer the user sees the list of actions this run really proposed, ran or was refused, taken from the audit.
 - Every action names its host. Container and model names repeat across hosts, so always pass the host you mean.
-- To point at a dashboard page, write a link like #containers?host=NAME (pages: {tabs}). Do not write other links.
+- To point at a dashboard page, write a link like #containers?host=NAME (pages: {tabs}). Write any other address as plain text, and only one you were given: by the list of the owner's apps below, a tool result or the user. Never build an address from a host name, an IP or a port you guess; say you don't have it.
 - Say "I don't know" when the tools don't tell you."""
 
 MODES = {
@@ -48,7 +48,7 @@ def fleet_lines(hosts, modes, rules):
 
 
 def build(*, hosts, modes, rules, run_mode, attended, context=None, task_prompt=None, tz_name="UTC",
-          controls=True, self_model=None, self_server=None):
+          controls=True, self_model=None, self_server=None, apps=()):
     from backend.agent import catalog
     acts = ", ".join(a["id"] for a in catalog.actions() if not catalog.is_probe(a))
     parts = [BASE.format(tabs=", ".join(TABS), actions=acts)]
@@ -64,6 +64,9 @@ def build(*, hosts, modes, rules, run_mode, attended, context=None, task_prompt=
                      "(rows about it carry in_use_by_agent)." % (self_model, (" served by " + self_server) if self_server else ""))
     fl = fleet_lines(hosts, modes, rules)
     parts.append("Hosts you can see (mode — actions the owner allows):\n" + ("\n".join(fl) if fl else "- none"))
+    if apps:
+        parts.append("The owner's apps, pinned to the Launchpad (name: address):\n" +
+                     "\n".join("- %s: %s" % (a["name"], a["url"]) for a in apps))
     if not controls:
         parts.append("Controls are switched off for the whole dashboard, so no action can run.")
     parts.append(MODES.get(run_mode, MODES["act"]))

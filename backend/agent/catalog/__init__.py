@@ -185,6 +185,6 @@ def public(a, os_family_by_target=None):
             "idempotent": bool(a.get("idempotent")), "sudo": bool(a.get("sudo")),
             "unattended": a.get("unattended", "policy"), "requires": a.get("requires") or [],
             "targets": [k for k in ("local", "linux", "windows") if k in a],
-            "params": a["params"], "target": a.get("target"),
+            "params": a["params"], "target": a.get("target"), "note": a.get("note"),
             "preview": {k: preview(a, k) for k in ("local", "linux", "windows") if k in a},
             "default_rule": "deny"}

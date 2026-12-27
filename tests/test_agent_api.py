@@ -133,7 +133,7 @@ class TestPolicyApi(ApiCase):
     def test_mode_and_rule_validation(self):
         self.assertEqual(self.on.put("/api/agent/policy/hosts/lab1", {"mode": "god"}).status_code, 400)
         self.assertEqual(self.on.put("/api/agent/policy/hosts/nope", {"mode": "active"}).status_code, 404)
-        self.assertEqual(self.on.put("/api/agent/policy/hosts/lab1/actions/host.reboot", {"rule": "allow"}).status_code, 400)
+        self.assertEqual(self.on.put("/api/agent/policy/hosts/lab1/actions/host.shell", {"rule": "allow"}).status_code, 400)
         self.assertEqual(self.on.put("/api/agent/policy/hosts/lab1/actions/docker.system_df", {"rule": "allow"}).status_code, 400)
 
     def test_unlock_rules(self):
@@ -146,6 +146,9 @@ class TestPolicyApi(ApiCase):
         self.assertEqual(r.get_json()["error"], "cannot_unlock")
         r = self.on.put(base + "journal.vacuum", {"rule": "allow", "unattended_unlocked": True, "acknowledge": True})
         self.assertEqual(r.get_json()["error"], "cannot_unlock")      # root actions never run unattended
+        for aid in ("updates.install", "host.reboot"):
+            r = self.on.put(base + aid, {"rule": "allow", "unattended_unlocked": True, "acknowledge": True})
+            self.assertEqual(r.get_json()["error"], "cannot_unlock", aid)
         log = self.on.get("/api/agent/admin-log").get_json()["items"]
         self.assertTrue(any(i["subject"] == "lab1/container.stop" for i in log))
 

@@ -2,7 +2,7 @@
 
 Each returns None when the action may go ahead, or a plain sentence saying why
 not. They read the same cached data the dashboard shows; none of them runs a
-command on the host except `sudo_nopasswd`.
+command on the host except `sudo_nopasswd` and `updates_not_running`.
 """
 import json
 
@@ -89,6 +89,19 @@ def path_allowed(host, params, **_):
             % (params.get("path"), host))
 
 
+def updates_not_running(host, params, **_):
+    """The update job is still busy: a second one, or a reboot in the middle of it, has to wait."""
+    r = ports.run_on_host(host, "systemctl is-active homelab-agent-updates")
+    if r is None:
+        return "No such host."
+    if r.get("exit_code") == 0:
+        return "Updates are still installing on %s; wait until they finish." % host
+    if r.get("exit_code") not in (3, 4):
+        return "I couldn't check whether updates are installing on %s, so nothing was started: %s" % (
+            host, (r.get("stderr") or "no answer")[:200])
+    return None
+
+
 def sudo_nopasswd(host, params, **_):
     r = ports.run_on_host(host, "sudo -n true")
     if r is None:
@@ -98,7 +111,7 @@ def sudo_nopasswd(host, params, **_):
 
 CHECKS = {"container_exists": container_exists, "service_exists": service_exists,
           "model_not_loaded": model_not_loaded, "model_installed": model_installed,
-          "path_allowed": path_allowed}
+          "path_allowed": path_allowed, "updates_not_running": updates_not_running}
 
 
 def run(names, host, params):

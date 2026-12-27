@@ -143,7 +143,7 @@ def serialize(a):
     key = catalog.target_key(a["host"], policy.os_family(a["host"])) if a["host"] in ports.host_names() else "linux"
     return {"id": a["id"], "run_id": a["run_id"], "task_id": a.get("task_id"), "call_id": a.get("call_id"),
             "action": a["action"],
-            "title": act["title"], "host": a["host"], "params": a["params"], "risk": a["risk"],
+            "title": act["title"], "note": act.get("note"), "host": a["host"], "params": a["params"], "risk": a["risk"],
             "rationale": a.get("rationale"), "status": a["status"], "attended": bool(a.get("attended")),
             "seen_count": a.get("seen_count") or 1, "created_at": a["created_at"],
             "last_proposed_at": a.get("last_proposed_at"), "expires_at": a["expires_at"],

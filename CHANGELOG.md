@@ -7,6 +7,15 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.0) — 2026-12-27 · **An agent that can patch and reboot, once you say yes**
+**Added**
+- **The agent can install package updates and reboot a machine, and always asks first.** For the Linux machines you added (updates: Debian and Ubuntu). The approval card says what it means for that machine. Updates run as a background job there, so a dropped connection can't stop an install halfway, and a reboot waits one minute and is refused while updates are installing. No setting lets a routine do either without your approval. If you chose "Ask me first" or "Handle the small stuff", both are now offered as Ask; set them to Deny under Agent policy if you don't want them.
+- **The agent knows your apps.** Ask for the address of something pinned to the Launchpad and it finds it. The MCP server's `list_hosts` returns them too.
+
+**Fixed**
+- **The agent stays in your language.** A short message, or Bulgarian typed in Latin letters, could be answered in a third language.
+- **The sidebar reaches the bottom of the page** when the floating Ask button is on.
+
 ## [0.44.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.2) — 2026-12-27 · **The agent, in plain sight**
 **Changed**
 - **The agent is where you can see it.** Once it is set up, an ask bar opens Home, above the hosts, with suggestions and anything waiting for your approval. On every other page a floating **Ask** button sits in the corner (on a phone it stays in the bottom bar), and it knows which page and host you are looking at.

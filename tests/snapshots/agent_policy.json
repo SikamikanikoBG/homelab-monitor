@@ -5,6 +5,7 @@
         "default_rule": "deny",
         "id": "container.start",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -45,6 +46,7 @@
         "default_rule": "deny",
         "id": "container.restart",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -85,6 +87,7 @@
         "default_rule": "deny",
         "id": "container.stop",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -125,6 +128,7 @@
         "default_rule": "deny",
         "id": "container.set_restart_policy",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -175,6 +179,7 @@
         "default_rule": "deny",
         "id": "service.start",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -215,6 +220,7 @@
         "default_rule": "deny",
         "id": "service.restart",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -255,6 +261,7 @@
         "default_rule": "deny",
         "id": "docker.prune_dangling_images",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -286,6 +293,7 @@
         "default_rule": "deny",
         "id": "docker.prune_build_cache",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -317,6 +325,7 @@
         "default_rule": "deny",
         "id": "docker.prune_stopped_containers",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -357,6 +366,7 @@
         "default_rule": "deny",
         "id": "journal.vacuum",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -394,6 +404,7 @@
         "default_rule": "deny",
         "id": "ollama.unload_model",
         "idempotent": true,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -434,6 +445,7 @@
         "default_rule": "deny",
         "id": "ollama.remove_model",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -472,8 +484,67 @@
       },
       {
         "default_rule": "deny",
+        "id": "updates.install",
+        "idempotent": true,
+        "note": "Runs in the background and can take several minutes. Services that get an update may restart, Docker and its containers included. Nothing is removed and the machine isn't rebooted.",
+        "params": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "preview": {
+          "linux": "sudo -n systemd-run --unit=homelab-agent-updates --collect --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_MODE=l apt-get -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold --with-new-pkgs upgrade"
+        },
+        "probe": false,
+        "requires": [
+          "apt",
+          "systemd"
+        ],
+        "risk": "high",
+        "sudo": true,
+        "target": {
+          "kind": "host"
+        },
+        "targets": [
+          "linux"
+        ],
+        "title": "Install the pending package updates (apt)",
+        "unattended": "never"
+      },
+      {
+        "default_rule": "deny",
+        "id": "host.reboot",
+        "idempotent": false,
+        "note": "Reboots one minute after you approve. Everything on this machine is down until it is back, and so is the agent if its model runs there.",
+        "params": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "preview": {
+          "linux": "sudo -n shutdown -r +1"
+        },
+        "probe": false,
+        "requires": [
+          "linux",
+          "systemd"
+        ],
+        "risk": "high",
+        "sudo": true,
+        "target": {
+          "kind": "host"
+        },
+        "targets": [
+          "linux"
+        ],
+        "title": "Reboot the machine",
+        "unattended": "never"
+      },
+      {
+        "default_rule": "deny",
         "id": "docker.system_df",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -505,6 +576,7 @@
         "default_rule": "deny",
         "id": "docker.list_dangling",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -536,6 +608,7 @@
         "default_rule": "deny",
         "id": "host.disk_usage",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -565,6 +638,7 @@
         "default_rule": "deny",
         "id": "journal.disk_usage",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -593,6 +667,7 @@
         "default_rule": "deny",
         "id": "updates.list",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -618,8 +693,66 @@
       },
       {
         "default_rule": "deny",
+        "id": "updates.progress",
+        "idempotent": false,
+        "note": null,
+        "params": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "preview": {
+          "linux": "systemctl is-active homelab-agent-updates"
+        },
+        "probe": true,
+        "requires": [
+          "apt",
+          "systemd"
+        ],
+        "risk": "none",
+        "sudo": false,
+        "target": {
+          "kind": "host"
+        },
+        "targets": [
+          "linux"
+        ],
+        "title": "Are the updates the agent started still installing",
+        "unattended": "policy"
+      },
+      {
+        "default_rule": "deny",
+        "id": "updates.history",
+        "idempotent": false,
+        "note": null,
+        "params": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "preview": {
+          "linux": "tail -n 30 /var/log/apt/history.log"
+        },
+        "probe": true,
+        "requires": [
+          "apt"
+        ],
+        "risk": "none",
+        "sudo": false,
+        "target": {
+          "kind": "host"
+        },
+        "targets": [
+          "linux"
+        ],
+        "title": "Latest package changes and their errors (apt)",
+        "unattended": "policy"
+      },
+      {
+        "default_rule": "deny",
         "id": "host.reboot_required",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -647,6 +780,7 @@
         "default_rule": "deny",
         "id": "ollama.list_models",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -678,6 +812,7 @@
         "default_rule": "deny",
         "id": "gpu.kernel_errors_24h",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {},
@@ -706,6 +841,7 @@
         "default_rule": "deny",
         "id": "files.list_older_than",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -748,6 +884,7 @@
         "default_rule": "deny",
         "id": "files.changed_within",
         "idempotent": false,
+        "note": null,
         "params": {
           "additionalProperties": false,
           "properties": {
@@ -787,7 +924,7 @@
         "unattended": "policy"
       }
     ],
-    "catalogue_version": 1,
+    "catalogue_version": 2,
     "controls_enabled": true,
     "default_mode": "passive",
     "effective_rules": {
@@ -820,6 +957,10 @@
           "rule": "deny",
           "unattended_unlocked": false
         },
+        "host.reboot": {
+          "rule": "deny",
+          "unattended_unlocked": false
+        },
         "journal.vacuum": {
           "rule": "deny",
           "unattended_unlocked": false
@@ -837,6 +978,10 @@
           "unattended_unlocked": false
         },
         "service.start": {
+          "rule": "deny",
+          "unattended_unlocked": false
+        },
+        "updates.install": {
           "rule": "deny",
           "unattended_unlocked": false
         }
@@ -870,6 +1015,10 @@
           "rule": "deny",
           "unattended_unlocked": false
         },
+        "host.reboot": {
+          "rule": "deny",
+          "unattended_unlocked": false
+        },
         "journal.vacuum": {
           "rule": "deny",
           "unattended_unlocked": false
@@ -887,6 +1036,10 @@
           "unattended_unlocked": false
         },
         "service.start": {
+          "rule": "deny",
+          "unattended_unlocked": false
+        },
+        "updates.install": {
           "rule": "deny",
           "unattended_unlocked": false
         }

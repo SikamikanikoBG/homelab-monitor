@@ -49,7 +49,8 @@ class TestStructure(unittest.TestCase):
                     if rel == "backend/agent/executor.py":
                         continue
                     self.assertEqual(rel, "backend/agent/catalog/checks.py", rel)
-                    self.assertEqual(ast.literal_eval(node.args[1]), "sudo -n true")
+                    self.assertIn(ast.literal_eval(node.args[1]),       # fixed and read-only, never built
+                                  ("sudo -n true", "systemctl is-active homelab-agent-updates"))
 
     def test_no_shell_no_subprocess(self):
         for path in list(_py_files("backend/agent")) + list(_py_files("backend/tools")):

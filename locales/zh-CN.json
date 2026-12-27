@@ -47,7 +47,7 @@
       "agent.ch.webhook",
       "login.title"
     ],
-    "coverage": 0.9718
+    "coverage": 0.9719
   },
   "nav.group.monitoring": "机群",
   "nav.group.ai": "AI",
@@ -963,6 +963,12 @@
   "agent.act.ollama.unload_model": "从内存卸载 Ollama 模型",
   "agent.act.service.restart": "重启服务",
   "agent.act.service.start": "启动服务",
+  "agent.act.updates.install": "安装待处理的软件包更新（apt）",
+  "agent.act.host.reboot": "重启这台机器",
+  "agent.act.updates.progress": "代理启动的更新是否仍在安装",
+  "agent.act.updates.history": "最近的软件包变更及其错误（apt）",
+  "agent.note.updates.install": "在后台运行，可能需要几分钟。被更新的服务可能会重启，包括 Docker 及其容器。不会移除任何软件包，也不会重启机器。",
+  "agent.note.host.reboot": "批准一分钟后重启。在恢复之前，这台机器上的一切都会停止；如果代理的模型在这台机器上运行，代理也会停止。",
   "agent.act.updates.list": "待安装的软件包更新（apt）",
   "agent.activate": "启用",
   "agent.activate_t": "启用 · {name}",
