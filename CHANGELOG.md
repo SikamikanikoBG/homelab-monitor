@@ -7,6 +7,9 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.43.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.43.0) — 2026-12-27 · **The dashboard survives a restart**
+*Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity), [@xcloud-xd](https://github.com/xcloud-xd) (first PR). Thank you.*
+
 **Added**
 - **The dashboard keeps its last known values across a restart** ([#322](https://github.com/SikamikanikoBG/homelab-monitor/issues/322)). Overview and the host list show the newest saved reading of every host right away, marked "last known" with its age, until the first live one replaces it. Alerts, the daily brief, `/metrics` and the public status page only ever use live values. The endpoints and MCP tools say `stale: true` meanwhile (#416, thanks [@dirtyvanity](https://github.com/dirtyvanity)).
 - **Screen readers can name icon-only dashboard buttons** ([#287](https://github.com/SikamikanikoBG/homelab-monitor/issues/287)). The search-clear button and the container/service start, stop, and restart buttons now expose a label (#412, thanks [@xcloud-xd](https://github.com/xcloud-xd)).
