@@ -319,7 +319,7 @@ body.display .ag-fab,body.display .ag-panel{display:none!important}
 .ag-args{margin-top:4px}.ag-args summary{font-size:12px;color:var(--mut);cursor:pointer}.ag-args .ag-mono{color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
 .ag-panel .ag-ctx{border:0;padding:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.ag-found td{white-space:nowrap}table.ag-found td:first-child{width:30%}
-@media (min-width:861px){body.ag-fab-on{padding-bottom:84px}}
+@media (min-width:861px){body.ag-fab-on .content{padding-bottom:84px}}
 @media (max-width:600px){body.ag-tab-on #diagbanner{display:none!important}}
 .ag-msg.a,.ag-md{min-width:0;max-width:100%}
 .ag-md hr{border:0;border-top:1px solid var(--bd);margin:10px 0}
@@ -329,3 +329,4 @@ table.ag-found td{white-space:nowrap}table.ag-found td:first-child{width:30%}
 .ag-root .ag-cbox textarea,.ag-root .ag-cbox textarea:focus,.ag-root .ag-cbox textarea:focus-visible{border:0!important;outline:none!important;box-shadow:none!important}
 .ag-root .ag-tbl th{text-transform:none;letter-spacing:normal}
 .ag-root input:focus-visible,.ag-root select:focus-visible,.ag-root textarea:focus-visible{box-shadow:none}
+.ag-apnote{margin-top:8px;font-size:13px;line-height:1.5;color:var(--tx);border-left:3px solid var(--warn);padding-left:10px}

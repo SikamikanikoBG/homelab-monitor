@@ -139,7 +139,10 @@ def call_read(scope, name, args):
         print("agent tool %s failed: %s" % (name, e), flush=True)
         return False, "error: %s" % str(e)[:300]
     if spec.host_scope == "fleet":
-        data = _filter_rows(data, scope.off_hosts(), _ROW_HOST_KEY.get(name, "host"))
+        off = scope.off_hosts()
+        data = _filter_rows(data, off, _ROW_HOST_KEY.get(name, "host"))
+        if isinstance(data, dict) and data.get("launchpad"):       # its rows name their host in `host`
+            data["launchpad"] = _filter_rows(data["launchpad"], off, "host")
     data = mark_agent_model(data, getattr(scope, "agent_model", None))
     data = place_custom_servers(data)
     return True, wrap(name, data)

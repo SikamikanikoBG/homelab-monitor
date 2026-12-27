@@ -276,6 +276,27 @@ class TestActions(LoopCase):
         self.assertIn("rejected", [m for m in last_req.messages if m["role"] == "tool"][-1]["content"])
         self.assertEqual(self.fleet.commands, [])
 
+    def test_updates_ask_even_when_allowed_and_run_once_approved(self):
+        self.activate("lab1", updates__install="allow")
+        ran = []
+
+        def ssh(host, cmd, sudo_password=None):
+            ran.append(cmd)
+            idle = cmd.startswith("systemctl is-active")
+            return {"ok": not idle, "exit_code": 3 if idle else 0, "stdout": "inactive" if idle else "", "stderr": "", "ms": 1}
+        self.script({"tool_calls": [call("updates__install", host="lab1", reason="7 updates wait")]}, {"text": "Started."})
+        with patch("app.run_on_host", ssh):
+            rid = self.ask("can u update lab1?")
+            self.assertEqual(store.run_get(rid)["status"], "waiting_approval")
+            self.assertEqual(ran, [])
+            a = store.approval_list(status="pending")[0]
+            r = self.on.post("/api/agent/approvals/%s/decision" % a["id"], {"decision": "approve"})
+            self.assertEqual(r.status_code, 200)
+        self.assertEqual(store.run_get(rid)["status"], "done")
+        self.assertEqual(ran[:2], ["systemctl is-active homelab-agent-updates", "sudo -n true"])
+        self.assertTrue(ran[2].startswith("sudo -n systemd-run --unit=homelab-agent-updates "))
+        self.assertEqual(len(ran), 3)
+
     def test_policy_flip_between_proposal_and_approval(self):
         self.activate("lab1", container__restart="ask")
         self.script({"tool_calls": [call("container__restart", host="lab1", name="web")]}, {"text": "Okay."})

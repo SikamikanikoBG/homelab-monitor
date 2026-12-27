@@ -1,6 +1,6 @@
 {
-  "_doc": "The agent's only way to change anything: named, parameterised actions. Each argv element is a literal or exactly one {param}; an integer or enum param may also sit inside a literal (\"--vacuum-time={days}d\"). Commands stay within what POSIX and BusyBox tools accept, so they also run on minimal hosts. 'exit_codes' lists exit codes that are answers, not failures, with what they mean. Params are validated against their schema and quoted (shlex for POSIX, single quotes for PowerShell). risk 'none' = a read-only probe. Every rule defaults to deny until the owner ticks it. 'unattended': 'never' caps an action at Ask with no unlock. 'sudo': true actions run as `sudo -n` and are capped at Ask. Not in v1: reboot, volume removal, file deletion, any shell.",
-  "version": 1,
+  "_doc": "The agent's only way to change anything: named, parameterised actions. Each argv element is a literal or exactly one {param}; an integer or enum param may also sit inside a literal (\"--vacuum-time={days}d\"). Commands stay within what POSIX and BusyBox tools accept, so they also run on minimal hosts. 'exit_codes' lists exit codes that are answers, not failures, with what they mean. Params are validated against their schema and quoted (shlex for POSIX, single quotes for PowerShell). risk 'none' = a read-only probe. Every rule defaults to deny until the owner ticks it. 'unattended': 'never' caps an action at Ask with no unlock. 'sudo': true actions run as `sudo -n` and are capped at Ask. 'note' is what the owner should know before approving. Not here: volume removal, file deletion, any shell.",
+  "version": 2,
   "actions": [
     {"id": "container.start", "title": "Start a container", "risk": "low", "idempotent": true,
      "target": {"param": "name", "kind": "container"}, "requires": ["docker"], "pre": ["container_exists"],
@@ -111,6 +111,24 @@
      "windows": {"via": "ps", "argv": ["ollama", "rm", "{model}"]},
      "timeout_s": 120},
 
+    {"id": "updates.install", "title": "Install the pending package updates (apt)", "risk": "high", "idempotent": true,
+     "unattended": "never", "sudo": true,
+     "note": "Runs in the background and can take several minutes. Services that get an update may restart, Docker and its containers included. Nothing is removed and the machine isn't rebooted.",
+     "exit_codes": {"0": "Started in the background on the host; it keeps going if the connection drops and can take several minutes. It is NOT finished yet: say so, and that updates.progress and updates.history show how it went. Don't wait for it in this answer."},
+     "target": {"kind": "host"}, "requires": ["apt", "systemd"], "pre": ["updates_not_running"],
+     "params": {"type": "object", "additionalProperties": false, "properties": {}},
+     "linux": {"via": "ssh", "argv": ["sudo", "-n", "systemd-run", "--unit=homelab-agent-updates", "--collect", "--setenv=DEBIAN_FRONTEND=noninteractive", "--setenv=NEEDRESTART_MODE=l", "apt-get", "-y", "-o", "DPkg::Lock::Timeout=600", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "--with-new-pkgs", "upgrade"]},
+     "timeout_s": 60},
+
+    {"id": "host.reboot", "title": "Reboot the machine", "risk": "high", "idempotent": false,
+     "unattended": "never", "sudo": true,
+     "note": "Reboots one minute after you approve. Everything on this machine is down until it is back, and so is the agent if its model runs there.",
+     "exit_codes": {"0": "The host reboots in one minute. Everything on it is down until it is back; `sudo shutdown -c` on the host cancels it."},
+     "target": {"kind": "host"}, "requires": ["linux", "systemd"], "pre": ["updates_not_running"],
+     "params": {"type": "object", "additionalProperties": false, "properties": {}},
+     "linux": {"via": "ssh", "argv": ["sudo", "-n", "shutdown", "-r", "+1"]},
+     "timeout_s": 30},
+
     {"id": "docker.system_df", "title": "Docker disk usage", "risk": "none", "requires": ["docker"],
      "target": {"kind": "host"},
      "params": {"type": "object", "additionalProperties": false, "properties": {}},
@@ -146,6 +164,19 @@
      "params": {"type": "object", "additionalProperties": false, "properties": {}},
      "linux": {"via": "ssh", "argv": ["apt", "list", "--upgradable"]},
      "timeout_s": 60},
+
+    {"id": "updates.progress", "title": "Are the updates the agent started still installing", "risk": "none",
+     "exit_codes": {"0": "Still installing.", "3": "Not installing any more: finished, or never started. updates.history shows what was installed, updates.list what is still pending.", "4": "Not installing any more: finished, or never started. updates.history shows what was installed, updates.list what is still pending."},
+     "target": {"kind": "host"}, "requires": ["apt", "systemd"],
+     "params": {"type": "object", "additionalProperties": false, "properties": {}},
+     "linux": {"via": "ssh", "argv": ["systemctl", "is-active", "homelab-agent-updates"]},
+     "timeout_s": 15},
+
+    {"id": "updates.history", "title": "Latest package changes and their errors (apt)", "risk": "none",
+     "target": {"kind": "host"}, "requires": ["apt"],
+     "params": {"type": "object", "additionalProperties": false, "properties": {}},
+     "linux": {"via": "ssh", "argv": ["tail", "-n", "30", "/var/log/apt/history.log"]},
+     "timeout_s": 15},
 
     {"id": "host.reboot_required", "title": "Is a reboot pending", "risk": "none",
      "exit_codes": {"0": "A reboot is pending (/var/run/reboot-required exists).", "1": "No reboot is pending."},

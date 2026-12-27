@@ -398,6 +398,13 @@ check('Home: the ask bar leads the page once set up, the invitation stays under 
   assert.strictEqual(order(), 'fleetbar grid home strip');
 });
 
+check('an approval card says what to know before approving, and only until it is decided', () => {
+  const a = { id: 'a', action: 'host.reboot', title: 'Reboot the machine', host: 'lab1', params: {}, risk: 'high', status: 'pending', note: 'Down for a minute <b>' };
+  const html = ctx.agApprovalCard(a, false);
+  assert.ok(html.includes('class="ag-apnote">Down for a minute &lt;b&gt;'), html);
+  assert.ok(!ctx.agApprovalCard(Object.assign({}, a, { status: 'done' }), false).includes('ag-apnote'));
+});
+
 check('a question from Home is about the fleet, not the host opened last', () => {
   ctx.TAB = 'overview';
   assert.deepStrictEqual(plain(ctx.agContext()), { tab: 'overview', host: null });

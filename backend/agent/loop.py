@@ -238,7 +238,8 @@ def _request(r, ctx, extra_user=None, no_tools=False):
     system = prompts.build(hosts=scope.hosts, modes=scope.modes, rules=scope.rules, run_mode=r["mode"],
                            attended=ctx.attended, context=r.get("context"),
                            task_prompt=(ctx.task or {}).get("prompt"), tz_name=state.tz(),
-                           controls=scope.controls, self_model=scope.agent_model, self_server=scope.agent_server)
+                           controls=scope.controls, self_model=scope.agent_model, self_server=scope.agent_server,
+                           apps=[a for a in ports.launchpad_apps() if a.get("host") not in scope.off_hosts()])
     msgs = _history(r)
     if extra_user:
         msgs.append({"role": "user", "content": extra_user})
