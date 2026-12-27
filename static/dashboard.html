@@ -34,7 +34,7 @@ html[data-reduced-motion="1"] *::after{transition:none!important;animation:none!
 .wrap{max-width:1140px;margin:0 auto;padding:22px 18px 70px}
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font-size:22px;margin:0}.ver{color:var(--mut);font-size:12px;border:1px solid var(--bd);border-radius:20px;padding:1px 9px}
-.prebadge{display:inline-block;margin-left:5px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#d29922;border:1px solid #d29922;border-radius:6px;padding:0 5px;vertical-align:middle}
+.prebadge{display:inline-block;margin-left:5px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:0 5px;vertical-align:middle}
 /* GitHub engagement cluster — sits in the sidebar right under the brand/version */
 .ghbox{display:flex;flex-direction:column;gap:7px;padding:11px 13px 12px;border-bottom:1px solid var(--bd)}
 .ghstar{position:relative;display:flex;align-items:center;gap:8px;text-decoration:none;border:1px solid var(--accent);border-radius:9px;padding:7px 11px;color:#1a1100;font-weight:600;font-size:13px;background:linear-gradient(180deg,#e6b948,#d29922);box-shadow:0 1px 1px #0000001f;transition:transform .12s ease,filter .2s;overflow:visible}
@@ -94,7 +94,7 @@ h2{font-size:14px;margin:0 0 13px;font-weight:600;letter-spacing:.02em;text-tran
 .hostbar .label{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
 .hpill{background:var(--inset);border:1px solid var(--bd);color:var(--tx);border-radius:20px;padding:4px 11px 4px 8px;cursor:pointer;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,background .15s}
 .hpill:hover{border-color:var(--mut)}
-.hpill.on{border-color:var(--accent);background:#d2992211}
+.hpill.on{border-color:var(--accent);background:var(--hover)}
 .hpill .pdot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
 .hpill .pdot.ok{background:var(--ok)}.hpill .pdot.warn{background:var(--warn)}.hpill .pdot.fail{background:var(--crit)}
 .hpill.add{color:var(--mut);border-style:dashed}
@@ -171,37 +171,11 @@ h2{font-size:14px;margin:0 0 13px;font-weight:600;letter-spacing:.02em;text-tran
   letter-spacing:.01em;
 }
 
-/* Success */
-.toast.ok{
-  border-left:4px solid var(--ok);
-  box-shadow:
-    0 10px 30px rgba(0,0,0,.35),
-    0 0 14px rgba(34,197,94,.15);
-}
-
-/* Info */
-.toast.info{
-  border-left:4px solid var(--info);
-  box-shadow:
-    0 10px 30px rgba(0,0,0,.35),
-    0 0 14px rgba(59,130,246,.15);
-}
-
-/* Warning */
-.toast.warning{
-  border-left:4px solid var(--warn);
-  box-shadow:
-    0 10px 30px rgba(0,0,0,.35),
-    0 0 14px rgba(245,158,11,.15);
-}
-
-/* Error */
-.toast.critical{
-  border-left:4px solid var(--crit);
-  box-shadow:
-    0 10px 30px rgba(0,0,0,.35),
-    0 0 14px rgba(239,68,68,.18);
-}
+/* One coloured edge says how it went */
+.toast.ok{border-left:4px solid var(--ok)}
+.toast.info{border-left:4px solid var(--info)}
+.toast.warning{border-left:4px solid var(--warn)}
+.toast.critical{border-left:4px solid var(--crit)}
 
 /* Progress bar */
 .toast::after{
@@ -418,7 +392,7 @@ th{color:var(--mut);font-weight:600;font-size:12px}.dot{display:inline-block;wid
 /* clickable port chips on the Containers/Services tabs — opens the host:port in a new tab */
 .ports{display:inline-flex;flex-wrap:wrap;gap:4px}
 .portpill{font-size:11px;padding:1px 7px;border:1px solid var(--bd);border-radius:9px;color:var(--mut);text-decoration:none;line-height:1.6;background:var(--inset);white-space:nowrap;transition:color .2s,border-color .2s,background .2s}
-.portpill:hover{border-color:var(--accent);color:var(--accent);background:#d2992211}
+.portpill:hover{border-color:var(--accent);color:var(--accent);background:var(--hover)}
 /* Narrow screens drop the two columns you can live without (image, disk) —
    but NEVER the controls. Start/stop/restart/logs/pin is the reason to open
    this tab on a phone in the first place; hiding them there made the mobile
@@ -503,31 +477,12 @@ th{color:var(--mut);font-weight:600;font-size:12px}.dot{display:inline-block;wid
 .umodal .notes table{border-collapse:collapse;margin:.6em 0;font-size:13px;display:block;overflow-x:auto}
 .umodal .notes th,.umodal .notes td{border:1px solid var(--bd);padding:5px 9px;text-align:left}
 .umodal .notes th{background:var(--inset);font-weight:600}
-.umodal .notes a{color:#58a6ff;text-decoration:none}
+.umodal .notes a{color:var(--info);text-decoration:none}
 .umodal .notes a:hover{text-decoration:underline}
 .umodal .notes blockquote{border-left:3px solid var(--bd);padding:.2em 0 .2em 10px;color:var(--mut);margin:.5em 0}
 .umodal .notes hr{border:0;border-top:1px solid var(--bd);margin:1em 0}
 .umodal .notes img{max-width:100%}
 /* ── "What's new" modal (one-time, post-upgrade) — builds on .umodal/.notes ── */
-.wn .box{max-width:560px;animation:wnin .18s cubic-bezier(.2,.7,.3,1)}
-@keyframes wnin{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
-.wn-hd{align-items:flex-start;gap:12px;background:linear-gradient(180deg,rgba(210,153,34,.12),transparent)}
-.wn-spark{font-size:22px;line-height:1;filter:saturate(1.1);animation:wnpop .5s ease-out both}
-@keyframes wnpop{0%{transform:scale(.4) rotate(-12deg);opacity:0}60%{transform:scale(1.18) rotate(6deg)}100%{transform:scale(1) rotate(0);opacity:1}}
-@media(prefers-reduced-motion:reduce){.wn .box,.wn-spark{animation:none}}
-.wn-ttl{display:flex;flex-direction:column;gap:2px}
-.wn-ttl strong{font-size:15px}
-.wn-ttl #wnver{color:var(--accent)}
-.wn-sub{font-size:12px;color:var(--mut)}
-.wn .notes{margin-top:0;border-top:0;padding-top:2px;max-height:52vh}
-/* each rolled-up version section gets a quiet header from the changelog's own ## */
-.wn .notes h2{display:flex;align-items:baseline;gap:8px;font-size:1.02em;border-top:1px solid var(--bd);padding-top:.7em;margin-top:1em}
-.wn .notes h2:first-child{border-top:0;padding-top:0;margin-top:.2em}
-.wn-ft{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--bd)}
-.wn-link{font-size:13px;color:var(--mut);text-decoration:none}
-.wn-link:hover{color:var(--tx)}
-.wn-go{margin-left:auto;background:linear-gradient(180deg,#e6b948,#d29922)!important;border:1px solid var(--accent)!important;color:#1a1100!important;font-weight:600;padding:7px 16px!important}
-.wn-go:hover{filter:brightness(1.07)}
 /* Hosts tab (multi-machine monitoring) */
 .hosts-key{background:var(--inset);border:1px solid var(--bd);border-radius:9px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--tx);word-break:break-all;white-space:pre-wrap;margin:0}
 .hosts-form{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;max-width:760px;align-items:end}
@@ -798,7 +753,7 @@ body{background:var(--canvas)}
 .live{margin-left:auto;font-family:var(--mono);font-size:12px}
 .upd{border-radius:9px;background:var(--inset);border-color:var(--bd);color:var(--accent)}
 /* app-update badge: same amber CTA look as the Star button, so the chrome is cohesive */
-#updbadge.upd{background:linear-gradient(180deg,#e6b948,#d29922);border:1px solid var(--accent);color:#1a1100;font-weight:600;box-shadow:0 1px 1px #0000001f}
+#updbadge.upd{background:var(--btn);border:1px solid var(--btn);color:var(--btnt);font-weight:600}
 #updbadge.upd:hover{filter:brightness(1.07)}
 /* enterprise flat surfaces */
 .card{background:var(--card);border:1px solid var(--bd);border-radius:7px;padding:14px 15px;margin:0 0 12px}
@@ -1018,8 +973,6 @@ a{color:var(--info)}
 .shareact button:hover{border-color:var(--mut);background:var(--hover)}
 .shareact button:disabled{opacity:.5;cursor:default}
 .shareact button .ai{font-size:14px;width:17px;text-align:center;flex:none}
-.shareact .primary{border-color:var(--accent);background:linear-gradient(180deg,var(--hover),var(--inset))}
-.shareact .primary:hover{border-color:var(--accent);background:var(--hover)}
 .shareact button .ok{margin-left:auto;color:var(--ok);font-size:12px;opacity:0;transition:opacity .15s}
 .shareact button.done .ok{opacity:1}
 .shareact button .hint{color:var(--mut);font-size:11px;font-weight:400}
@@ -1241,7 +1194,7 @@ body.display .lp-grid{ grid-template-columns:repeat(auto-fill,minmax(70px,1fr));
 .mc-custbtn:hover,.mc-resetbtn:hover{ color:var(--tx); border-color:var(--mut) }
 .mc-custbtn{ color:var(--accent); border-color:var(--accent); background:var(--warnbg) }
 .mc-custbtn:hover{ filter:brightness(1.08) }
-.mc-custbtn.on{ color:#1a1100; background:linear-gradient(180deg,#e6b948,#d29922); border-color:var(--accent) }
+.mc-custbtn.on{ color:var(--btnt); background:var(--btn); border-color:var(--btn) }
 .mc-discover{ font-size:11.5px; color:var(--txt2,var(--mut)) }
 body.mc-customizing .mc-discover{ display:none }
 @media(max-width:760px){ .mc-discover{ display:none } }
@@ -1586,7 +1539,7 @@ section[data-tab="overview"]:not([hidden]){ display:flow-root }
    4.5:1 with #1a1100 ink. Two flat fills missed it — the OS-chooser active chip
    and the numbered step bubble use flat --accent, which is dark (#9a6700) in
    light and drops dark ink to 3.83:1. Give them the same bright amber. */
-.osvar.on,.hstep-no{ background:linear-gradient(180deg,#e6b948,#d29922); border-color:var(--accent) }
+.osvar.on,.hstep-no{ background:var(--btn); border-color:var(--btn); color:var(--btnt) }
 
 /* ═══════════ professional calm pass — de-cockpit the Overview ═══════════
    The Overview's "Mission Control" treatment (glassmorphism, ambient bloom,
@@ -1814,6 +1767,41 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
   --tx:#16191d;--mut:#5a626d;--accent:#0b5cad;--info:#0b5cad;--ok:#17693a;--warn:#855000;--crit:#b3261e;
   --okbg:#e3f5e9;--warnbg:#fdf1d8;--critbg:#fdeae8;--ok-ink:var(--ok);--warn-ink:var(--warn);--btn:#22262b;--btnt:#fff}
 .card{border-radius:10px;padding:18px;margin-bottom:16px}
+/* dialogs, popovers and toasts: one frame and one set of buttons. The filled
+   button is what the dialog is for, .danger marks what can't be undone. */
+.umodal{z-index:8500;background:rgba(10,12,15,.5);padding:16px}
+.umodal .box,.sharepop,.mcp-pop,.gs-pop,.toast{background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(10,12,15,.35);color:var(--tx)}
+.umodal .hd{padding:16px 20px;gap:12px}.umodal .hd strong,.umodal .hd b{font-size:16px;font-weight:600;line-height:1.35}
+.umodal .hd .x,.sharepop h3 .x{width:32px;height:32px;margin:-4px -8px -4px auto;padding:0;flex:none;border-radius:7px;font-size:20px}
+.umodal .hd .x:hover,.sharepop h3 .x:hover{background:var(--hover)}
+.umodal .bd{padding:16px 20px}
+.umodal .ft,.umodal .bd>.row:last-child{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.umodal .ft{padding:12px 20px;border-top:1px solid var(--bd)}.umodal .bd>.row:last-child{margin-top:18px}
+.umodal .ft a{font-size:13px;color:var(--info);text-decoration:none;margin-right:8px}.umodal .ft a:hover{text-decoration:underline}.umodal .ft .sp{flex:1}
+.umodal .btn,.logdrawer-btn{height:36px;border:1px solid var(--bd);border-radius:7px;padding:0 14px;background:var(--card);color:var(--tx);font-size:13px;font-weight:500}
+.umodal .btn:hover,.logdrawer-btn:hover{background:var(--hover);border-color:var(--bd)}
+.umodal .btn.pri,.shareact .primary{background:var(--btn);border-color:var(--btn);color:var(--btnt)}
+.umodal .btn.pri:hover,.shareact .primary:hover{background:var(--btn);border-color:var(--btn);opacity:.88}.shareact .primary .ok{color:inherit}
+.umodal .btn.pri.danger{background:#b3261e;border-color:#b3261e;color:#fff}
+.umodal .btn:focus-visible,.umodal .x:focus-visible,.logdrawer-btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.umodal pre.cmd,.umodal .notes code,.umodal .notes pre{border-radius:7px}
+.wn .box{max-width:600px}.wn-sub{font-size:13px;font-weight:400;color:var(--mut)}
+.wn .notes{margin:0;padding:0;border:0;max-height:none;font-size:14px;line-height:1.55}
+.wn .notes h2{font-size:15px;border-top:1px solid var(--bd);padding-top:16px;margin:18px 0 0}.wn .notes h2:first-child{border:0;padding:0;margin:0}
+.wn .notes h3{font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 4px}.wn .notes li{margin:6px 0}
+#askmodal .box{max-width:440px}#askmodal .hd{border:0;padding-bottom:0}#askmodal .hd b{overflow-wrap:anywhere}#askmodal .bd{padding-top:8px;color:var(--mut);font-size:14px;white-space:pre-line}
+#askmodal .bd:empty{padding:8px 0 0}#askmodal .ft{border:0;padding-top:4px;padding-bottom:16px}#askmodal input{width:100%;height:40px;margin-top:8px}
+.sharepop h3{font-size:14px}.sharesoc-h,.sharepop .sharesoc-h{font-size:12px;text-transform:none;letter-spacing:0}
+.shareact button{border-radius:7px}.mcp-pop{padding:16px;font-size:13px}.mcp-pop h4{font-size:14px;font-weight:600}
+.logdrawer{z-index:8400}.logdrawer-scrim{background:rgba(10,12,15,.5)}.logdrawer-head{padding:12px 16px}.logdrawer-title{font-size:15px}
+.toast{min-width:0;width:min(400px,calc(100vw - 32px));backdrop-filter:none;-webkit-backdrop-filter:none}.toast .t{font-size:14px;font-weight:500;letter-spacing:0}
+#toast-container{top:16px;right:16px}.toast .ic svg{width:20px;height:20px;fill:none;stroke:var(--info);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast.ok .ic svg{stroke:var(--ok)}.toast.warning .ic svg{stroke:var(--warn)}.toast.critical .ic svg{stroke:var(--crit)}.toast{align-items:center}.toast::after{height:2px;opacity:.2}
+.card:has(.sharewrap){-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:680px){.sharepop{z-index:8300;bottom:calc(72px + env(safe-area-inset-bottom));max-height:calc(100dvh - 92px);overflow:auto}}
+.mcp-pop pre.cmd{background:var(--inset);border:1px solid var(--bd);border-radius:7px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ag-dialog .ag-btn.pri{background:var(--btn);border-color:var(--btn);color:var(--btnt)}
+@media (max-width:860px){.umodal .btn,.logdrawer-btn{height:44px}.umodal .box{max-height:88vh}.umodal .hd .x{width:40px;height:40px}#askmodal .ft .btn{flex:1;justify-content:center}}
 h2,.ag-root h2{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--tx)}
 .kpi{border-radius:8px}.kpi .v,.mc-fb-big,.mc-fb-roll b{font-family:inherit}
 .content{padding:4px 28px 32px}.content th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
@@ -2057,15 +2045,15 @@ body:not(.display) .mc-fleetbar .mc-fb-div{border:0;padding-left:0}
     <div class="shareprev" id="shareprev"><div class="ph"><div class="spin"></div>Rendering snapshot…</div></div>
     <div class="sharefn" id="sharefn">&nbsp;</div>
     <div class="shareact">
-      <button class="primary" id="share_dl" type="button"><span class="ai">⬇</span> Download snapshot <span class="ok">✓</span></button>
-      <button id="share_native" type="button" hidden><span class="ai">↗</span> Share snapshot…&nbsp;<span class="hint">native sheet</span> <span class="ok">✓</span></button>
-      <button id="share_img" type="button"><span class="ai">📋</span> Copy snapshot to clipboard <span class="ok">✓</span></button>
-      <button id="share_copy" type="button"><span class="ai">⧉</span> Copy link &amp; blurb <span class="ok">✓</span></button>
+      <button class="primary" id="share_dl" type="button">Download snapshot <span class="ok">✓</span></button>
+      <button id="share_native" type="button" hidden>Share snapshot…&nbsp;<span class="hint">native sheet</span> <span class="ok">✓</span></button>
+      <button id="share_img" type="button">Copy snapshot to clipboard <span class="ok">✓</span></button>
+      <button id="share_copy" type="button">Copy link &amp; blurb <span class="ok">✓</span></button>
     </div>
     <div class="sharestatus" id="sharestatus" hidden></div>
     <div class="sharesoc-h">Post a link to</div>
     <div class="sharesoc" id="sharesoc"></div>
-    <div class="sharepriv"><span class="lk">🔒</span><span>The message is generic — it never includes host names, IPs or service details. Your snapshot is attached only by you; nothing is uploaded anywhere.</span></div>
+    <div class="sharepriv"><span>The message is generic — it never includes host names, IPs or service details. Your snapshot is attached only by you; nothing is uploaded anywhere.</span></div>
   </div>
 </div>
 </div>
@@ -3040,7 +3028,7 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
       <div class="osvars" id="key_os"></div>
       <pre class="codebox" id="key_cmd">loading…</pre>
       <div class="hstep-actions">
-        <button class="btn-mini" id="key_copy" data-i18n="btn.copy_command">📋 Copy command</button>
+        <button class="btn-mini" id="key_copy" data-i18n="btn.copy_command">Copy command</button>
         <button class="btn-mini" id="key_showraw" data-i18n="hosts.show_raw">Show raw public key</button>
       </div>
       <pre class="codebox" id="pubkey" style="display:none;margin-top:8px">loading…</pre>
@@ -3260,7 +3248,7 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
       <div id="updselfbox" hidden>
         <div style="margin-top:12px" data-i18n="modal.update_self_desc">Update this container in place. It pulls the new image, recreates itself, and verifies it came back healthy — rolling back automatically if it doesn't.</div>
         <div class="row" style="margin-top:10px">
-          <button class="btn" type="button" id="updnowbtn" data-i18n="btn.update_now">⬆ Update now</button>
+          <button class="btn pri" type="button" id="updnowbtn" data-i18n="btn.update_now">Update now</button>
         </div>
         <div class="ins" id="updselfstatus" style="display:none"></div>
         <pre class="cmd" id="updselflog" hidden style="max-height:220px;overflow:auto"></pre>
@@ -3271,7 +3259,7 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
         <div style="margin-top:12px" data-i18n="modal.update_manual_desc">To update, run this on the host that's running the container:</div>
         <pre class="cmd" id="updcmd">cd &lt;your-clone-dir&gt; &amp;&amp; git pull &amp;&amp; docker compose up -d --build</pre>
         <div class="row">
-          <button class="btn" type="button" id="updcopy" data-i18n="btn.copy_command">📋 Copy command</button>
+          <button class="btn pri" type="button" id="updcopy" data-i18n="btn.copy_command">Copy command</button>
           <a class="btn" id="updlink" href="#" target="_blank" rel="noopener" data-i18n="modal.view_github">View on GitHub →</a>
         </div>
       </div>
@@ -3298,9 +3286,8 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
 <!-- ───────── "What's new" modal — one-time, only after a version upgrade (#…) ───────── -->
 <div class="umodal wn" id="wnmodal" role="dialog" aria-modal="true" aria-labelledby="wntitle">
   <div class="box">
-    <div class="hd wn-hd">
-      <span class="wn-spark">🎉</span>
-      <div class="wn-ttl">
+    <div class="hd">
+      <div>
         <strong id="wntitle" data-i18n-html="modal.wn_title_html">You're now on <span id="wnver">v…</span></strong>
         <div class="wn-sub" id="wnsub" data-i18n="modal.wn_sub">What's new</div>
       </div>
@@ -3309,11 +3296,19 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
     <div class="bd">
       <div class="notes" id="wnnotes"><!-- changelog rendered here --></div>
     </div>
-    <div class="wn-ft">
-      <a class="wn-link" id="wnfull" href="https://github.com/SikamikanikoBG/homelab-monitor/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="modal.wn_full">Full changelog ↗</a>
-      <a class="wn-link" id="wnstar" href="https://github.com/SikamikanikoBG/homelab-monitor" target="_blank" rel="noopener" data-i18n="modal.wn_star">⭐ Star on GitHub</a>
-      <button class="btn wn-go" type="button" id="wngo" data-i18n="modal.wn_got_it">Got it</button>
+    <div class="ft">
+      <a id="wnfull" href="https://github.com/SikamikanikoBG/homelab-monitor/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="modal.wn_full">Full changelog ↗</a>
+      <a id="wnstar" href="https://github.com/SikamikanikoBG/homelab-monitor" target="_blank" rel="noopener" data-i18n="modal.wn_star">Star on GitHub</a>
+      <span class="sp"></span><button class="btn pri" type="button" id="wngo" data-i18n="modal.wn_got_it">Got it</button>
     </div>
+  </div>
+</div>
+<!-- "Are you sure?" — filled and answered by hlConfirm() / hlPrompt() -->
+<div class="umodal" id="askmodal" role="alertdialog" aria-modal="true" aria-labelledby="asktitle" aria-describedby="askbody">
+  <div class="box">
+    <div class="hd"><b id="asktitle"></b></div>
+    <div class="bd" id="askbody"></div>
+    <div class="ft"><button class="btn" type="button" id="askno"></button><button class="btn pri" type="button" id="askyes"></button></div>
   </div>
 </div>
 <!-- Container logs side drawer (issue #28) -->
@@ -3321,7 +3316,7 @@ with homelab.run("my-finetune", params={"lr":2e-4}) as r:
   <div class="logdrawer-scrim" id="logdrawer-scrim"></div>
   <aside class="logdrawer-panel" role="dialog" aria-label="Container logs" aria-modal="true">
     <header class="logdrawer-head">
-      <span class="logdrawer-title">📜&nbsp;<b id="logdrawer-name"></b></span>
+      <span class="logdrawer-title"><b id="logdrawer-name"></b></span>
       <span class="logdrawer-spacer"></span>
       <label class="logdrawer-follow"><input type="checkbox" id="logdrawer-follow" checked> <span data-i18n="logdrawer.follow">Follow</span></label>
       <button class="logdrawer-btn" id="logdrawer-copy" data-i18n-attr="title:logdrawer.copy_all_t" title="Copy all logs" data-i18n="logdrawer.copy_all">Copy all</button>
@@ -4308,7 +4303,7 @@ function toggleMcpPopover(){
       ? I18N.t('mcp.disabled_html','<span class="badge warn">Disabled</span> — set <code>ENABLE_MCP=1</code> to turn it on.')
       : I18N.tf('mcp.enabled_html','<span class="badge ok">Enabled</span> — serving on <code>{ep}</code>.',{ep:esc(ep)})}</div>
     ${off ? '' : `<pre class="cmd" style="margin-top:9px;font-size:12px">claude mcp add --transport http homelab ${esc(ep)}</pre>
-    <div class="row"><button class="btn-mini" type="button" id="mcp-pop-copy">${I18N.t('btn.copy_command','📋 Copy command')}</button>
+    <div class="row"><button class="btn-mini" type="button" id="mcp-pop-copy">${I18N.t('btn.copy_command','Copy command')}</button>
       <a class="btn-mini" href="https://sikamikanikobg.github.io/homelab-monitor/mcp/" target="_blank" rel="noopener">${I18N.t('mcp.docs','MCP docs →')}</a></div>`}`;
   el.hidden=false;
   const r=pill.getBoundingClientRect();
@@ -6478,10 +6473,10 @@ function renderHealth(){
     if(e.target.closest('.ct-extra')) return;
     const tr = e.target.closest('.ctrow'); if(tr && tr.dataset.ct) openLogDrawer(tr.dataset.ct);
   };
-  document.getElementById('cttbl').onchange = e => {
+  document.getElementById('cttbl').onchange = async e => {
     const sel = e.target.closest('.ct-policy'); if(!sel) return;
     const tr = sel.closest('.ctrow');
-    if(!confirm(`Change restart policy for "${tr.dataset.ct}" to "${sel.value}"?`)){
+    if(!await hlConfirm(`Change restart policy for "${tr.dataset.ct}" to "${sel.value}"?`, {ok:I18N.t('confirm.change','Change')})){
       loadHealth(); return; // revert the select to server state
     }
     setContainerRestartPolicy(tr.dataset.ct, sel.value, 'local');
@@ -6570,7 +6565,7 @@ async function serviceAction(unit, action, host, family){
   const verb = {start:'Start', stop:'Stop', restart:'Restart'}[action] || action;
   const local = !host || host === 'local';
   if(local){
-    if(!confirm(`${verb} service '${unit}'?`)) return;
+    if(!await hlConfirm(`${verb} service '${unit}'?`, {ok:I18N.t('ct.'+action, verb), danger:action==='stop'})) return;
     let j; try{
       j = await(await fetch(`/api/services/${encodeURIComponent(unit)}/action`,
         {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action})})).json();
@@ -6708,7 +6703,7 @@ function selfUpdateStatus(level, text){   // reuses the .ins status pattern
 function resetSelfUpdateUI(latest){
   if(SELF_UPDATE_POLL){ clearInterval(SELF_UPDATE_POLL); SELF_UPDATE_POLL=null; }
   const btn = document.getElementById('updnowbtn');
-  btn.disabled = false; btn.textContent = I18N.t('btn.update_now','⬆ Update now');
+  btn.disabled = false; btn.textContent = I18N.t('btn.update_now','Update now');
   btn.dataset.latest = latest || '';
   document.getElementById('updselfstatus').style.display = 'none';
   const log = document.getElementById('updselflog'); log.hidden = true; log.textContent = '';
@@ -6716,7 +6711,7 @@ function resetSelfUpdateUI(latest){
 async function startSelfUpdate(){
   const btn = document.getElementById('updnowbtn');
   const latest = btn.dataset.latest || '';
-  if(!confirm(I18N.tf('confirm.self_update','Update to v{v} now?\n\nThe monitor will pull the new image and restart itself. The dashboard will be briefly unavailable, then reload automatically. If the new version fails its health-check it rolls back to the current one.',{v:latest}))) return;
+  if(!await hlConfirm(I18N.tf('confirm.self_update','Update to v{v} now?\n\nThe monitor will pull the new image and restart itself. The dashboard will be briefly unavailable, then reload automatically. If the new version fails its health-check it rolls back to the current one.',{v:latest}), {ok:I18N.t('confirm.update','Update')})) return;
   btn.disabled = true; btn.textContent = I18N.t('toast.updating','Updating…');
   document.getElementById('updselflog').hidden = false;
   selfUpdateStatus('info', I18N.t('toast.update_starting','Starting the update…'));
@@ -6725,12 +6720,12 @@ async function startSelfUpdate(){
     const j = await r.json().catch(()=>({}));
     if(!r.ok){
       selfUpdateStatus('critical', (j && j.error) || I18N.tf('toast.update_http','Could not start the update (HTTP {code}).',{code:r.status}));
-      btn.disabled = false; btn.textContent = I18N.t('btn.update_now','⬆ Update now');
+      btn.disabled = false; btn.textContent = I18N.t('btn.update_now','Update now');
       return;
     }
   }catch(e){
     selfUpdateStatus('critical', I18N.t('toast.update_start_fail','Could not start the update: ')+e);
-    btn.disabled = false; btn.textContent = I18N.t('btn.update_now','⬆ Update now');
+    btn.disabled = false; btn.textContent = I18N.t('btn.update_now','Update now');
     return;
   }
   pollSelfUpdate();
@@ -6762,12 +6757,12 @@ function pollSelfUpdate(){
       clearInterval(SELF_UPDATE_POLL); SELF_UPDATE_POLL=null;
       selfUpdateStatus('critical', (st.error||I18N.t('toast.update_failed','Update failed.'))+I18N.t('toast.update_still_running',' The current version is still running.'));
       document.getElementById('updnowbtn').disabled = false;
-      document.getElementById('updnowbtn').textContent = I18N.t('btn.update_now','⬆ Update now');
+      document.getElementById('updnowbtn').textContent = I18N.t('btn.update_now','Update now');
     } else if(state === 'rolled_back'){
       clearInterval(SELF_UPDATE_POLL); SELF_UPDATE_POLL=null;
       selfUpdateStatus('warning', I18N.t('toast.update_rolled_back','The new version failed its health-check, so the previous version was restored. ')+(st.error||''));
       document.getElementById('updnowbtn').disabled = false;
-      document.getElementById('updnowbtn').textContent = I18N.t('btn.update_now','⬆ Update now');
+      document.getElementById('updnowbtn').textContent = I18N.t('btn.update_now','Update now');
     } else {
       selfUpdateStatus('info', state==='restarting' ? I18N.t('toast.update_restarting','Restarting on the new version…') : I18N.t('toast.update_working','Working…'));
     }
@@ -7007,9 +7002,9 @@ async function loadUptime(){
   grid.innerHTML=checks.map(upCard).join('');
   empty.style.display=checks.length?'none':'block';
   grid.querySelectorAll('button[data-act]').forEach(b=>{
-    b.onclick=()=>{
+    b.onclick=async()=>{
       const id=b.dataset.id, act=b.dataset.act;
-      if(act==='del'){ if(!confirm(I18N.tf('uptime.confirm_del','Delete check "{n}"?',{n:b.dataset.label}))) return; upDelete(id); }
+      if(act==='del'){ if(!await hlConfirm(I18N.tf('uptime.confirm_del','Delete check "{n}"?',{n:b.dataset.label}), {ok:I18N.t('uptime.delete','Delete'), danger:true})) return; upDelete(id); }
       else if(act==='edit'){ upBeginEdit(id); }
       else if(act==='public'){ upSetPublic(id, b.dataset.pub!=='1'); }
       else { upToggle(id, b.dataset.en!=='1'); }
@@ -7266,6 +7261,54 @@ async function briefTest(){
   else showBriefStatus('critical', j.error || 'Test failed — check the channel settings above.');
 }
 
+// The app's own confirm() and prompt(). hlConfirm resolves to true or false,
+// hlPrompt to the text or null. Esc, the backdrop and Cancel all mean no.
+let ASK_CANCEL = null;
+function askParts(text){
+  const m = /^([^?？\n]{1,120}[?？])\s*([\s\S]+)$/.exec(text);      // the question is the title, the rest explains it
+  return m ? [m[1], m[2]] : [text, ''];
+}
+function askOpen(text, opts, input){
+  const o = opts || {}, $ = id => document.getElementById(id), box = $('askmodal');
+  if(ASK_CANCEL) ASK_CANCEL();                                      // one question at a time
+  const [title, body] = askParts(String(text));
+  $('asktitle').textContent = title; $('askbody').textContent = body;
+  if(input) $('askbody').appendChild(input);
+  const yes = $('askyes'), no = $('askno'), back = document.activeElement;
+  yes.textContent = o.ok || I18N.t('agent.wz.continue','Continue');
+  no.textContent = I18N.t('uptime.cancel','Cancel');
+  yes.classList.toggle('danger', !!o.danger);
+  return new Promise(resolve => {
+    const done = v => {
+      box.classList.remove('show'); ASK_CANCEL = null;
+      window.removeEventListener('keydown', key, true);
+      if(back && back.isConnected && back.focus) back.focus();
+      resolve(v);
+    };
+    const key = e => {
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); done(false); }   // only this dialog, not the one under it
+      else if(e.key === 'Enter' && e.target === input){ e.preventDefault(); done(true); }
+      else if(e.key === 'Tab'){
+        const f = [input, no, yes].filter(Boolean), i = f.indexOf(document.activeElement);
+        e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+      }
+    };
+    ASK_CANCEL = () => done(false);
+    window.addEventListener('keydown', key, true);
+    yes.onclick = () => done(true); no.onclick = () => done(false);
+    box.onclick = e => { if(e.target === box) done(false); };
+    box.classList.add('show');
+    (input || (o.danger ? no : yes)).focus();                       // Enter must not delete by accident
+  });
+}
+function hlConfirm(text, opts){ return askOpen(text, opts); }
+async function hlPrompt(text, value, opts){
+  const i = document.createElement('input'); i.className = 'field'; i.type = 'text'; i.value = value || ''; i.setAttribute('aria-label', text);
+  return await askOpen(text, opts, i) ? i.value : null;
+}
+
+const TOAST_IC = {ok:'<path d="m5 12.5 4.5 4.5L19 7.5"/>', info:'<path d="M12 11v6M12 7h.01"/><circle cx="12" cy="12" r="9"/>',
+  warning:'<path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.2h.01"/>', critical:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'};
 function toast(level,text){
   const host=document.getElementById('toast-container');
   if(!host) return;
@@ -7275,7 +7318,7 @@ function toast(level,text){
   el.className='ins toast '+level;
 
   el.innerHTML=
-    `<div class="ic">${ICON[level]||'•'}</div>
+    `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${TOAST_IC[level]||TOAST_IC.info}</svg></div>
      <div>
        <div class="t">${esc(text)}</div>
      </div>`;
@@ -7649,7 +7692,7 @@ function renderRules(){
       const id=tr ? tr.dataset.id : null;
       const action=btn.dataset.action;
       if(action==='delete'){
-        if(!confirm(I18N.t('rules.confirm_delete','Delete this rule?'))) return;
+        if(!await hlConfirm(I18N.t('rules.confirm_delete','Delete this rule?'), {ok:I18N.t('uptime.delete','Delete'), danger:true})) return;
         let j; try{ j=await(await fetch('/api/notify/rules',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({action:'delete',id:parseInt(id)})})).json(); }catch(e){ showRulesStatus('critical',I18N.t('rules.status_error','Error: {msg}',{msg:String(e)})); return; }
         if(j.ok){ await loadRules(); showRulesStatus('ok',I18N.t('rules.status_deleted','Rule deleted.')); }
@@ -7733,7 +7776,7 @@ function downloadBackup(){
 }
 async function restoreBackup(file){
   if(!file) return;
-  if(!confirm(I18N.t('confirm.restore','Restore replaces ALL current database contents (history, alerts, hosts). Continue?'))) return;
+  if(!await hlConfirm(I18N.t('confirm.restore','Restore this backup? It replaces ALL current database contents (history, alerts, hosts).'), {ok:I18N.t('confirm.restore_ok','Restore'), danger:true})) return;
   showBackupStatus('info',I18N.t('toast.restoring_backup','Restoring backup…'));
   const body=new FormData();
   body.append('backup', file);
@@ -8144,7 +8187,7 @@ function renderRunResult(panel, host, j){
   if(ok){ showHostStatus('ok',I18N.t('toast.cmd_ok','Command ran successfully — re-test to confirm the fix.')); }
 }
 async function deleteHost(name){
-  if(!confirm(`Remove host '${name}'? (history isn't deleted; only the registration.)`)) return;
+  if(!await hlConfirm(`Remove host '${name}'? Its history is kept; only the registration goes.`, {ok:I18N.t('hosts.remove','Remove'), danger:true})) return;
   let j; try{ j = await(await fetch(`/api/hosts/${encodeURIComponent(name)}`,{method:'DELETE'})).json(); }
   catch(e){ showHostStatus('critical','Remove failed: '+e); return; }
   if(j.ok){ showHostStatus('ok',`Removed ${name}.`); }
@@ -8342,7 +8385,7 @@ async function renderRuns(){
 
 async function deleteRun(id, run){
   const nm=(run&&run.name)||I18N.t('exp.this_run','this run');
-  if(!confirm(I18N.tf('confirm.delete_run',`Delete "${nm}"? Its logged metrics are removed too. This can't be undone.`,{nm}))) return;
+  if(!await hlConfirm(I18N.tf('confirm.delete_run',`Delete "${nm}"? Its logged metrics are removed too. This can't be undone.`,{nm}), {ok:I18N.t('uptime.delete','Delete'), danger:true})) return;
   try{ const r=await fetch('/api/runs/'+encodeURIComponent(id),{method:'DELETE'});
     if(!r.ok && r.status!==404) throw new Error('HTTP '+r.status); }
   catch(e){ toast('critical', I18N.t('toast.delete_run_fail','Could not delete the run: ')+e); return; }
@@ -9507,8 +9550,8 @@ function lpOpenForm(prefill, index){
       </div>
     </div>
     <div class="ins warning" id="lp_f_err" style="display:none;margin-top:12px"></div>
-    <div class="row"><button class="btn" type="button" id="lp_f_save">${index!=null?I18N.t('btn.save','Save'):I18N.t('lp.pin','Pin')}</button>
-      <button class="btn" type="button" id="lp_f_cancel">${I18N.t('btn.cancel','Cancel')}</button></div>`;
+    <div class="row"><button class="btn" type="button" id="lp_f_cancel">${I18N.t('uptime.cancel','Cancel')}</button>
+      <button class="btn pri" type="button" id="lp_f_save">${index!=null?I18N.t('btn.save','Save'):I18N.t('lp.pin','Pin')}</button></div>`;
   m.classList.add('show');
   let icon=it.icon||'';
   m.querySelectorAll('#lp_f_icons button').forEach(btn=>btn.onclick=()=>{
@@ -9663,8 +9706,8 @@ async function dpOpenPicker(){
       <div style="margin-top:12px;font-size:12px;color:var(--mut)">${I18N.t('dp.widgets','What to show')}</div>
       <div class="dp-widgets">${DP_WIDGETS.map(([id,label])=>`<label><input type="checkbox" data-w="${id}" ${on.has(id)?'checked':''}> ${esc(I18N.t('dp.w_'+id, label))}</label>`).join('')}</div>
       <div class="muted" style="font-size:11px">${I18N.t('dp.hint','Scaled to fit the screen exactly — no scrolling. Esc leaves, and /?display=1 opens straight into it (what a dedicated kiosk box wants).')}</div>
-      <div class="row"><button class="btn" type="button" id="dp_go">${I18N.t('dp.open','Open display')}</button>
-        <button class="btn" type="button" id="dp_cancel">${I18N.t('btn.cancel','Cancel')}</button></div>`;
+      <div class="row"><button class="btn" type="button" id="dp_cancel">${I18N.t('uptime.cancel','Cancel')}</button>
+        <button class="btn pri" type="button" id="dp_go">${I18N.t('dp.open','Open display')}</button></div>`;
     m.querySelectorAll('.dp-scr').forEach(el=>el.onclick=()=>{ pick=+el.dataset.s; draw(); });
     m.querySelectorAll('.dp-widgets input').forEach(cb=>cb.onchange=()=>{
       if(cb.checked) on.add(cb.dataset.w); else on.delete(cb.dataset.w);
@@ -10801,10 +10844,10 @@ function renderRemoteContainers(sec, rc){
       if(e.target.closest('.ct-extra')) return;
       openLogDrawer(tr.dataset.ct, host);
     };
-    tbl.onchange = e => {
+    tbl.onchange = async e => {
       const sel = e.target.closest('.ct-policy'); if(!sel) return;
       const tr = sel.closest('.ctrow');
-      if(!confirm(`Change restart policy for "${tr.dataset.ct}" on ${host} to "${sel.value}"?`)){
+      if(!await hlConfirm(`Change restart policy for "${tr.dataset.ct}" on ${host} to "${sel.value}"?`, {ok:I18N.t('confirm.change','Change')})){
         loadHostData(host).then(()=>renderLocalOnlyNotice('containers')); return;
       }
       setContainerRestartPolicy(tr.dataset.ct, sel.value, host);
@@ -11496,12 +11539,12 @@ document.querySelectorAll('#costs-breakdown-card th[data-sort]').forEach(th=>{ t
     }
   };
   // #87 — open a platform's web-share intent (link + blurb; no host data).
-  document.getElementById('sharesoc').onclick = (e)=>{
+  document.getElementById('sharesoc').onclick = async (e)=>{
     const b = e.target.closest('.socbtn'); if(!b) return;
     const s = SOCIAL.find(x=>x.k===b.dataset.net); if(!s) return;
     let url;
     if(s.prompt){
-      let inst = prompt('Your Mastodon instance (e.g. mastodon.social):', 'mastodon.social');
+      let inst = await hlPrompt('Your Mastodon instance', 'mastodon.social');
       if(!inst) return;
       inst = inst.trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');
       url = s.url(inst);
@@ -11687,7 +11730,7 @@ async function loadIntegrations(){
   if(snip) snip.textContent = `import homelab_run as homelab\nhomelab.configure(url="http://${location.hostname}:9800", key="hlm_…")\nwith homelab.run("my-finetune", params={"lr":2e-4}) as r:\n    for step, loss in enumerate(train()):\n        r.log_metric("loss", loss, step=step)\n        r.log_metric("tokens_per_sec", batch_tokens / step_seconds, step=step)`;
 }
 async function deleteKey(id){
-  if(!confirm(I18N.t('confirm.revoke_key','Revoke this API key? Any client still using it will stop working immediately.'))) return;
+  if(!await hlConfirm(I18N.t('confirm.revoke_key','Revoke this API key? Any client still using it will stop working immediately.'), {ok:I18N.t('confirm.revoke','Revoke'), danger:true})) return;
   try{ await fetch('/api/integration/keys/'+encodeURIComponent(id),{method:'DELETE'}); }catch(e){ intgStatus('err','Failed: '+e); return; }
   intgStatus('ok','Key revoked.'); loadIntegrations();
 }
@@ -12207,9 +12250,9 @@ async function containerAction(name, action, isSelf, host){
   host = host || 'local';
   const verb = {start:'Start', stop:'Stop', restart:'Restart'}[action] || action;
   const msg = isSelf
-    ? `${verb} ${name} — this is the container running this dashboard. ${action==='stop'?"You'll lose the UI until it's started again.":'The page may go briefly unreachable while it restarts.'} Continue?`
+    ? `${verb} ${name}? This is the container running this dashboard. ${action==='stop'?"You'll lose the UI until it's started again.":'The page may go briefly unreachable while it restarts.'}`
     : `${verb} container '${name}'${host!=='local'?` on ${host}`:''}?`;
-  if(!confirm(msg)) return;
+  if(!await hlConfirm(msg, {ok:I18N.t('ct.'+action, verb), danger:action==='stop'})) return;
   let j; try{
     j = await(await fetch(`/api/containers/${encodeURIComponent(name)}/action`,
       {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action, host})})).json();
@@ -12642,7 +12685,7 @@ function renderBenchTable(runs, cur){
     document.getElementById('bench-sweep-card').scrollIntoView({behavior:'smooth',block:'nearest'});
   });
   card.querySelectorAll('[data-brerun]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); BENCH_SEL.clear(); BENCH_SEL.add(b.dataset.brerun); buildBenchModelList(); startBench(); });
-  card.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=async(e)=>{ e.stopPropagation(); if(!confirm('Delete this benchmark?')) return; await fetch('/api/bench/'+b.dataset.bdel,{method:'DELETE'}); BENCH_AT=0; renderBenchmarks(true); });
+  card.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=async(e)=>{ e.stopPropagation(); if(!await hlConfirm('Delete this benchmark?', {ok:I18N.t('uptime.delete','Delete'), danger:true})) return; await fetch('/api/bench/'+b.dataset.bdel,{method:'DELETE'}); BENCH_AT=0; renderBenchmarks(true); });
 }
 
 function benchRow(r,cur,maxGen){

@@ -146,7 +146,7 @@ const HLM_AUTH = (function () {
       location.href = '/login';
     };
     root.querySelector('#secauth_remove').onclick = async () => {
-      if (!confirm(t('sec_auth.remove_confirm', 'Remove the login? Anyone on your network will be able to use the dashboard again.'))) return;
+      if (!await hlConfirm(t('sec_auth.remove_confirm', 'Remove the login? Anyone on your network will be able to use the dashboard again.'), { ok: t('hosts.remove', 'Remove'), danger: true })) return;
       const r = await post('/api/auth/password', 'DELETE', { current: root.querySelector('#secauth_cur').value });
       if (!r.ok) { note(out, 'err', r.body.message || r.body.error); return; }
       forget();
