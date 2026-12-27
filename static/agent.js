@@ -822,7 +822,7 @@ function agRenderAuto(view) {
   view.querySelectorAll('[data-tdup]').forEach(b => b.onclick = () => { const t = Object.assign({}, byId(b.dataset.tdup)); t.id = null; t.name = t.name + ' ' + agT('agent.copy', '(copy)'); agTaskDialog(null, t); });
   view.querySelectorAll('[data-ttog]').forEach(b => b.onclick = async () => { const t = byId(b.dataset.ttog); await agApi('/api/agent/tasks/' + t.id, 'PATCH', { enabled: !t.enabled }); await agLoadTasks(); agRenderAuto(view); });
   view.querySelectorAll('[data-tdel]').forEach(b => b.onclick = async () => {
-    if (!confirm(agT('agent.confirm_delete', 'Delete this automation? Its past runs stay in Activity.'))) return;
+    if (!await hlConfirm(agT('agent.confirm_delete', 'Delete this automation? Its past runs stay in Activity.'), { ok: agT('agent.delete', 'Delete'), danger: true })) return;
     await agApi('/api/agent/tasks/' + b.dataset.tdel, 'DELETE'); await agLoadTasks(); agRenderAuto(view);
   });
 }
@@ -1092,7 +1092,7 @@ function agRenderPolicy(view) {
   const reload = async () => { await agLoadPolicy(); agRenderPolicy(view); };
   view.querySelectorAll('[data-preset]').forEach(b => b.onclick = async () => {
     if (b.dataset.preset === p.preset) return;
-    if (!confirm(agTf('agent.pol.preset_confirm', 'Set every machine to “{p}”? Changes you made per machine or per action are replaced.', { p: pnames[b.dataset.preset] }))) return;
+    if (!await hlConfirm(agTf('agent.pol.preset_confirm', 'Set every machine to “{p}”? Changes you made per machine or per action are replaced.', { p: pnames[b.dataset.preset] }))) return;
     const r = await agApi('/api/agent/policy/preset', 'PUT', { preset: b.dataset.preset });
     if (!r.ok) agToast('critical', r.body.message || 'Failed');
     reload();
@@ -1112,7 +1112,7 @@ function agRenderPolicy(view) {
   });
   view.querySelectorAll('[data-unlock]').forEach(b => b.onclick = async () => {
     const on = !b.dataset.on;
-    if (on && !confirm(agT('agent.pol.unlock_confirm', 'Let automations do this on their own, with nobody watching? It is logged, and you can lock it again any time.'))) return;
+    if (on && !await hlConfirm(agT('agent.pol.unlock_confirm', 'Let automations do this on their own, with nobody watching? It is logged, and you can lock it again any time.'))) return;
     await agApi('/api/agent/policy/hosts/' + encodeURIComponent(H.host) + '/actions/' + encodeURIComponent(b.dataset.unlock), 'PUT', { rule: 'allow', unattended_unlocked: on, acknowledge: on });
     reload();
   });
@@ -1290,7 +1290,7 @@ function agRenderModels(view) {
     agToast(r.body.ok ? 'ok' : 'critical', agTestText(r.body)); reload();
   });
   view.querySelectorAll('[data-pdel]').forEach(b => b.onclick = async () => {
-    if (!confirm(agT('agent.m.del_confirm', 'Remove this provider? Automations using it will show a warning.'))) return;
+    if (!await hlConfirm(agT('agent.m.del_confirm', 'Remove this provider? Automations using it will show a warning.'), { ok: agT('agent.delete', 'Delete'), danger: true })) return;
     await agApi('/api/agent/providers/' + b.dataset.pdel, 'DELETE'); await agLoadSettings(); reload();
   });
   view.querySelectorAll('[data-pkeysave]').forEach(b => b.onclick = async () => {

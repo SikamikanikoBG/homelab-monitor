@@ -167,7 +167,7 @@ const ctx = {
   CustomEvent,
   showScopeNotice: null,
   containerActionCalls, logCalls, pinCalls, restartPolicyCalls,
-  confirm: () => true,
+  hlConfirm: async () => true,
   setContainerRestartPolicy: (...args) => restartPolicyCalls.push(args),
   containerAction: (...args) => containerActionCalls.push(args),
   openLogDrawer: (...args) => logCalls.push(args),
@@ -217,6 +217,11 @@ let checks = 0, failures = 0;
 function check(label, fn) {
   checks++;
   try { fn(); console.log('  ok   ' + label); }
+  catch (e) { failures++; console.log('  FAIL ' + label + '\n       ' + e.message); }
+}
+async function checkAsync(label, fn) {
+  checks++;
+  try { await fn(); console.log('  ok   ' + label); }
   catch (e) { failures++; console.log('  FAIL ' + label + '\n       ' + e.message); }
 }
 function eq(actual, expected, message) { assert.deepStrictEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify(expected)), message || 'values differ'); }
@@ -529,17 +534,6 @@ check('remote row log action passes remote host', () => {
   remotePanel().table.onclick({ target, stopPropagation() {} });
   eq(logCalls, [['api', 'remote-a']]);
 });
-check('remote restart-policy change passes remote host', () => {
-  reset([host('local'), host('remote-a', { available: true, containers: [{ name: 'api', state: 'running', status: 'Up', restart_policy: 'always' }] })], 'remote-a');
-  paint();
-  const tr = { dataset: { ct: 'api' } };
-  const select = { value: 'unless-stopped', closest: sel => sel === '.ct-policy' ? select : null };
-  const target = { closest(sel) { return sel === '.ct-policy' ? select : null; } };
-  tr.dataset.ct = 'api';
-  select.closest = sel => sel === '.ct-policy' ? select : tr;
-  remotePanel().table.onchange({ target });
-  eq(restartPolicyCalls, [['api', 'unless-stopped', 'remote-a']]);
-});
 check('remote controls honor the hub-wide controls-disabled setting', () => {
   reset([host('local'), host('remote-a', { available: true, containers: [{ name: 'api', state: 'running', status: 'Up' }] })], 'remote-a');
   ctx.HH.docker.controls_enabled = false;
@@ -580,8 +574,31 @@ check('a deleted unrelated remote host does not invent container inventory', () 
   eq(ctx.remoteContainersData(), null);
 });
 
+(async () => {
+  await checkAsync('remote restart-policy change passes remote host', async () => {
+  reset([host('local'), host('remote-a', { available: true, containers: [{ name: 'api', state: 'running', status: 'Up', restart_policy: 'always' }] })], 'remote-a');
+  paint();
+  const tr = { dataset: { ct: 'api' } };
+  const select = { value: 'unless-stopped', closest: sel => sel === '.ct-policy' ? select : null };
+  const target = { closest(sel) { return sel === '.ct-policy' ? select : null; } };
+  tr.dataset.ct = 'api';
+  select.closest = sel => sel === '.ct-policy' ? select : tr;
+  await remotePanel().table.onchange({ target });
+  eq(restartPolicyCalls, [['api', 'unless-stopped', 'remote-a']]);
+});
+  await checkAsync('a declined restart-policy change does nothing', async () => {
+    restartPolicyCalls.length = 0;
+    const yes = ctx.hlConfirm; ctx.hlConfirm = async () => false;
+    ctx.loadHostData = async () => {}; ctx.renderLocalOnlyNotice = () => {};
+    const select = { value: 'no' }, tr = { dataset: { ct: 'api' } };
+    select.closest = sel => sel === '.ct-policy' ? select : tr;
+    await remotePanel().table.onchange({ target: select });
+    ctx.hlConfirm = yes;
+    eq(restartPolicyCalls, []);
+  });
 console.log('\n' + (checks - failures) + '/' + checks + ' checks passed');
 if (failures) {
   console.error(failures + ' check(s) failed; see the failing invariants above.');
   process.exitCode = 1;
 }
+})();

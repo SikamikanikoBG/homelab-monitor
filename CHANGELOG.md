@@ -7,6 +7,15 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.1) — 2026-12-27 · **Every pop-up in the same clothes**
+**Changed**
+- **Every pop-up looks like the rest of the app.** What's new, updates, the Launchpad and Display dialogs, Share, MCP, container logs, the agent's dialogs and the short messages in the corner now share one frame, one close button and one kind of main button. The gold header, gold buttons and confetti from the old look are gone. The login page and the public status page use the same colours as the dashboard.
+- **"Are you sure?" is asked in the app** instead of in a browser box. The button says what will happen (Restart, Delete, Revoke), and for anything that deletes or stops, Cancel is preselected.
+
+**Fixed**
+- **On a phone,** Share opened mostly off the screen and the dialog for an agent routine was cut off at the sides.
+- **The MCP command** no longer runs out of its box.
+
 ## [0.45.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.0) — 2026-12-27 · **An agent that can patch and reboot, once you say yes**
 **Added**
 - **The agent can install package updates and reboot a machine, and always asks first.** For the Linux machines you added (updates: Debian and Ubuntu). The approval card says what it means for that machine. Updates run as a background job there, so a dropped connection can't stop an install halfway, and a reboot waits one minute and is refused while updates are installing. No setting lets a routine do either without your approval. If you chose "Ask me first" or "Handle the small stuff", both are now offered as Ask; set them to Deny under Agent policy if you don't want them.
