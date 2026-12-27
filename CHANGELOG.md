@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.44.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.1) — 2026-12-27 · **Bars by component, and uptime checks that accept a login**
 **Changed**
 - **Host cards read by component.** On Home, the system, each GPU and the disks have a row of their own, and load, memory, temperature and power stay in the same column on every row, so a multi-GPU box can be read at a glance. The wall display shrinks the cards when they don't all fit.
 
