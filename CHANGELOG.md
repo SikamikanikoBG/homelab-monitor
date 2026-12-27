@@ -7,6 +7,7 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.44.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.0) — 2026-12-27 · **Your hosts first, on any screen**
 **Changed**
 - **A simpler layout, built around your hosts.** The Overview is now **Home**: a strip that counts your hosts and filters them (total, up, needs attention, offline), then one card per host. Sort by name, health or load, or search. Burn rate and the cost list moved off the front page: Home keeps one line with the rate and today's cost, and the rest is on the Costs page. The wall display keeps its board.
 - **Every reading on a host card is a progress bar:** CPU, RAM, CPU temperature, the fullest disks, and for each GPU its load, VRAM, temperature and power (when the card reports a limit). A bar turns amber, then red, as it fills up or heats up.
