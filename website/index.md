@@ -132,8 +132,8 @@ claude mcp add --transport http homelab http://YOUR-HUB:9810/mcp
 <div class="hl-shots" markdown>
 
 <a class="hl-reveal delay-1" href="screenshots/overview.png" target="_blank">
-  <img src="screenshots/overview.png" alt="Overview / All-hosts table">
-  <span class="lbl">Overview — every host at a glance</span>
+  <img src="screenshots/overview.png" alt="Home: one card per host with progress bars">
+  <span class="lbl">Home — every host at a glance</span>
 </a>
 
 <a class="hl-reveal delay-2" href="screenshots/hosts.png" target="_blank">
@@ -157,8 +157,8 @@ claude mcp add --transport http homelab http://YOUR-HUB:9810/mcp
 </a>
 
 <a class="hl-reveal delay-6" href="screenshots/system.png" target="_blank">
-  <img src="screenshots/system.png" alt="System tab">
-  <span class="lbl">System — OS, architecture &amp; hardware inventory</span>
+  <img src="screenshots/system.png" alt="Host dashboard">
+  <span class="lbl">Host dashboard — load, disks, OS &amp; hardware</span>
 </a>
 
 <a class="hl-reveal delay-1" href="screenshots/network.png" target="_blank">
