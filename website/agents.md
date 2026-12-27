@@ -7,7 +7,7 @@ description: An optional in-app AI agent for HomeLab Monitor. Ask in plain words
 
 HomeLab Monitor can host an **AI agent** that knows your lab. It has two halves:
 
-- **Ask** — chat with your fleet from the **Agent** tab or the floating **Ask** button on every page.
+- **Ask** — chat with your fleet from the **Agent** tab or the **Ask** button on every page.
   Answers come from the same read tools the [MCP server](mcp.md) exposes, so they are grounded in
   what the dashboard actually sees. Where you allow it, the agent can also act — behind a confirm
   card.
@@ -22,7 +22,7 @@ answer, no threads start and the dashboard looks exactly as it did before 0.38.
 
 ## Turning it on
 
-Nothing to edit in `docker-compose.yml`: the **Overview** shows **Your lab can answer you now** with three steps and a **Set it up** button (about a minute):
+Nothing to edit in `docker-compose.yml`: **Home** shows **Your lab can answer you now** with three steps and a **Set it up** button (about a minute):
 
 1. **Secure** — set the dashboard password (with a strength meter; forgot it later? see
    [Security](security.md#dashboard-login)). The agent can act on your machines, so it only runs
@@ -43,7 +43,7 @@ or in this browser before there is one). Everything the setup does is also an AP
 (`/api/agent/setup`, `/api/agent/setup/models`, `/api/agent/policy/preset`, `/api/agent/setup/finish`)
 and the server checks each step. **Agent → Settings → Run the setup again** reopens it.
 
-Once it is set up, the Overview shows **Ask your lab**: a question box, suggestions, the model in
+Once it is set up, Home shows **Ask your lab**: a question box, suggestions, the model in
 use, approvals **waiting for you**, and one line per routine run lately. It is hidden on a wall
 display (kiosk mode).
 
@@ -131,7 +131,7 @@ card with the exact action, host, risk and command; **nothing runs until you app
 tells the agent no, and it won't try another way. A refused action names the setting that would
 allow it.
 
-The floating **Ask** button knows which page and host you're looking at. It is hidden in display
+The **Ask** button knows which page and host you're looking at. It is hidden in display
 mode (`/?display=1`).
 
 ## Automations

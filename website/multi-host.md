@@ -4,7 +4,7 @@ A homelab is rarely one machine. Since **0.8**, HomeLab Monitor watches every
 box you register over SSH and shows them side-by-side in one cockpit. **No
 agents, no installs on the remote** — just an SSH key and `python3`.
 
-![Overview table with two hosts](screenshots/overview.png)
+![Home with four hosts](screenshots/overview.png)
 
 ## How the loop works
 
@@ -65,11 +65,11 @@ The output (stdout / stderr / exit code) renders inline. Hit **↻ Re-test**
 once the fix is done.
 
 That's it — the hub picks up the host on its next poll cycle (~10 s) and the
-**Overview** row populates.
+card on **Home** fills in.
 
 ## What's per-host, what's local-only (for now)
 
-Per-host **System**, **Network**, **Security**, **Services** and — since
+Per-host **Dashboard**, **Network**, **Security**, **Services** and — since
 v0.27.0 — **GPU** tabs work for any registered remote. The GPU tab shows every
 card the host has (per-card VRAM, utilisation, power, temperature) plus the
 processes holding the memory; per-host GPU *history* charts are the next
@@ -91,7 +91,7 @@ A registered host can be **Windows**, not just Linux. When the hub detects a Win
 remote it pipes a PowerShell probe (`probe.ps1`) instead of `probe.py` — over the same
 SSH key, with nothing to install: PowerShell and WMI are already on every
 Windows 10/11 / Server box, the way Python 3 is on Linux. You get the same fleet row
-plus the **System** (CPU/RAM/disk/hardware), **Network** (NICs, listening ports, DNS,
+plus the **Dashboard** (CPU/RAM/disk/hardware), **Network** (NICs, listening ports, DNS,
 gateway) and **Services** (Windows services) tabs, the **Containers** tab when Docker
 Desktop is running (the same list, CPU, RAM, disk and restart policy as on Linux), and
 the **GPU** tab too when `nvidia-smi` is on the host.
@@ -115,7 +115,7 @@ analogue. The Memory-map treemap groups RAM by **Windows service**.
 
 - **Per-host SSH timeouts** so a slow remote can never block the poll loop.
 - **Errors keep last-good data** — if a cycle fails, the cache retains the
-  previous snapshot plus an `error` field. The Overview row goes "offline"
+  previous snapshot plus an `error` field. The host's card on Home goes "offline"
   with that message; nothing flaps.
 - **Only OK/warn hosts are polled** — a host with a hard-fail last Test isn't
   probed at all (no point hammering a closed port). Re-running Test re-enables
