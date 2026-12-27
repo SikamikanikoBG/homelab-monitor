@@ -1852,14 +1852,10 @@ h2,.ag-root h2{font-size:15px;font-weight:600;text-transform:none;letter-spacing
 #hostbar button{border:0;background:none;padding:0;font:inherit;color:var(--mut);cursor:pointer}#hostbar button:hover{color:var(--tx);text-decoration:underline}
 #hostsel{border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;padding:2px 6px;max-width:220px}
 .topbar .live{margin-left:0;font-family:inherit;color:var(--mut)}
-.gsearch{margin-left:0;flex:0 1 260px}.gsearch .gs-box,.topbar .sharebtn,.headbtn,#askslot .ag-fab{height:36px;box-sizing:border-box;border:1px solid var(--bd);border-radius:7px;background:var(--card);color:var(--tx)}
+.gsearch{margin-left:0;flex:0 1 260px}.gsearch .gs-box,.topbar .sharebtn,.headbtn{height:36px;box-sizing:border-box;border:1px solid var(--bd);border-radius:7px;background:var(--card);color:var(--tx)}
 #controls{display:flex;gap:8px}#controls[hidden]{display:none}
 .headbtn{display:inline-flex;align-items:center;gap:7px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
-.headbtn svg{width:16px;height:16px}.headbtn b{color:var(--crit)}.headbtn:hover,#askslot .ag-fab:hover{border-color:var(--mut)}
-#askslot:empty{display:none}
-#askslot .ag-fab{position:static;box-shadow:none;padding:0 14px;font-weight:500;font-size:13px}
-#askslot .ag-fab .ag-badge{background:var(--crit);color:var(--card)}
-.ag-panel{bottom:20px;height:min(660px,calc(100vh - 40px))}
+.headbtn svg{width:16px;height:16px}.headbtn b{color:var(--crit)}.headbtn:hover{border-color:var(--mut)}
 #rangebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;margin:0 0 12px}#rangebar[hidden]{display:none}
 #rangebar .ranges{display:inline-flex;align-items:center;gap:0;border:1px solid var(--bd);border-radius:7px;overflow:hidden;background:var(--card)}
 #rangebar .rb{min-height:32px;background:none;font-family:inherit;font-size:13px;padding:0 12px}#rangebar .rb.on{background:var(--sel)}
@@ -1880,7 +1876,7 @@ h2,.ag-root h2{font-size:15px;font-weight:600;text-transform:none;letter-spacing
 body:not(.display) #mc-cockpit .mc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
 body:not(.display) #mc-cockpit .mc-col{display:contents}
 body:not(.display) #mc-w-fleet{grid-column:1/-1;order:1}
-body:not(.display) #ag-home{margin:16px 0 0}
+body:not(.display) #ag-home{margin:16px 0 0}body:not(.display) #ag-home[data-state=ask]{margin:0 0 16px}
 body:not(.display) #mc-w-feed{order:2}
 body:not(.display) #lp-panel{order:3}
 body:not(.display) :is(#mc-w-burn,#mc-w-engine,#mc-w-cost){display:none}
@@ -1980,7 +1976,7 @@ body:not(.display) .mc-fleetbar .mc-fb-div{border:0;padding-left:0}
   .side .nrow{width:100%;min-height:44px}.side .nrow .tdot{margin-left:auto}
   .thtoggle{min-height:44px}
   .topbar{padding:12px 14px;gap:8px}.content{padding:0 12px 20px}
-  .pagehead{flex:1 1 60%}#askslot,.topbar .bell,#dispbtn,.topbar .live .mcp-pill{display:none}
+  .pagehead{flex:1 1 60%}.topbar .bell,#dispbtn,.topbar .live .mcp-pill{display:none}
   #hostsel{height:36px;font-size:16px}
   .gsearch{flex:1 1 100%;order:9}.gsearch .gs-box{height:44px}#gs-in{font-size:16px}.gsearch kbd{display:none}
   .content input:not([type=checkbox]):not([type=radio]),.content select{font-size:16px;min-height:44px}
@@ -4121,7 +4117,7 @@ function mountShell(){
   const osupd = document.getElementById('osupdbadge'); if(osupd) tb.appendChild(osupd);
   const live = document.querySelector('header .live'); if(live) tb.appendChild(live);
   tb.insertAdjacentHTML('beforeend', gsMarkup());
-  tb.insertAdjacentHTML('beforeend', '<span id="askslot"></span><button type="button" class="headbtn bell" id="bellbtn" aria-label="'+I18N.t('mc.feed','Needs attention')+'" title="'+I18N.t('mc.feed','Needs attention')+'"></button>');
+  tb.insertAdjacentHTML('beforeend', '<button type="button" class="headbtn bell" id="bellbtn" aria-label="'+I18N.t('mc.feed','Needs attention')+'" title="'+I18N.t('mc.feed','Needs attention')+'"></button>');
   document.querySelector('.app').insertAdjacentHTML('beforeend', '<nav id="botbar" aria-label="'+I18N.t('home.menu','Menu')+'"></nav>');
   const foot = document.getElementById('foot');
   foot.insertAdjacentHTML('beforeend',

@@ -47,7 +47,7 @@
       "agent.ch.webhook",
       "login.title"
     ],
-    "coverage": 0.9719
+    "coverage": 0.9718
   },
   "nav.group.monitoring": "机群",
   "nav.group.ai": "AI",
@@ -1359,11 +1359,8 @@
   "agent.from_task": "来自“{t}”",
   "agent.review": "查看",
   "agent.more_waiting": "还有 {n} 个",
-  "agent.nothing_waits": "没有等你处理的事项。",
-  "agent.no_lately": "过去一天半没有例行任务运行。",
   "agent.home_ph": "我的磁盘怎么样？什么在占用 GPU？有没有问题？",
   "agent.waiting_you": "等你处理",
-  "agent.lately": "最近",
   "agent.open_agent": "打开智能体 →",
   "agent.pw.empty": "至少 10 个字符",
   "agent.pw.short": "太短 — 至少 10 个字符",
@@ -1452,8 +1449,6 @@
   "agent.ex.offn": "{n} 台机器离线，所以无法检查。",
   "agent.example_yours": "示例，来自你机群的数据",
   "agent.example_sample": "示例（一个样例实验室）",
-  "agent.next_first": "还没有例行任务运行过。下一次：{t}，{when}。",
-  "agent.no_routines": "还没有例行任务 — 在“例行任务”中开启一个。",
   "agent.pw.weak": "太容易猜到 — 至少 10 个字符，并要有变化",
   "agent.sug.containers": "哪些容器占用内存最多？",
   "agent.ex.top": "最满的是 **{h} {m}**，占用 **{p}%**。",

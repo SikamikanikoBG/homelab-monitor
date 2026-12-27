@@ -43,9 +43,10 @@ or in this browser before there is one). Everything the setup does is also an AP
 (`/api/agent/setup`, `/api/agent/setup/models`, `/api/agent/policy/preset`, `/api/agent/setup/finish`)
 and the server checks each step. **Agent → Settings → Run the setup again** reopens it.
 
-Once it is set up, Home shows **Ask your lab**: a question box, suggestions, the model in
-use, approvals **waiting for you**, and one line per routine run lately. It is hidden on a wall
-display (kiosk mode).
+Once it is set up, an **ask bar** opens Home, above the hosts: a question box, suggestions, the
+approvals **waiting for you** and the latest routine run. Every other page has a floating **Ask**
+button in the corner; on a phone it is in the bottom bar. Both are hidden on a wall display
+(kiosk mode).
 
 ## Picking a model
 
@@ -67,6 +68,13 @@ database. Set a price per million tokens on a cloud model to see what each run c
 the daily spend cap.
 
 AWS Bedrock isn't built in yet; reach it through an OpenAI-compatible gateway (OpenRouter, LiteLLM).
+
+## How it reaches your machines
+
+The agent has no SSH access of its own. It uses what you set up under **Hosts**: the hub logs in to
+each machine with its own key, as the SSH user you registered, and the agent's checks and actions
+run over that same connection. So it can do no more on a machine than that user can, and only what
+the policy below allows. Service and journal actions also need passwordless sudo there.
 
 ## Who may do what — the policy
 
@@ -131,8 +139,8 @@ card with the exact action, host, risk and command; **nothing runs until you app
 tells the agent no, and it won't try another way. A refused action names the setting that would
 allow it.
 
-The **Ask** button knows which page and host you're looking at. It is hidden in display
-mode (`/?display=1`).
+The **Ask** button knows which page and host you're looking at. On Home the question is about the
+whole fleet.
 
 ## Automations
 
