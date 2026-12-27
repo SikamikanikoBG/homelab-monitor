@@ -103,6 +103,8 @@ def list_hosts() -> dict:
     Returns the roster: name, online status, OS, CPU/RAM load, every disk, container
     counts and any OS-upgrade/reboot hint per host, plus `attention`: the active
     events the dashboard's Overview shows. Start here, then drill in with `get_host`.
+    `stale: true` here or in any other answer means the values are the last known
+    ones from before a hub restart, not current; ask again in a minute.
     """
     return hc.list_hosts()
 

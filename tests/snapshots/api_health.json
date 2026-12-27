@@ -75,6 +75,7 @@
     }
   ],
   "processes": null,
+  "stale": false,
   "systemd": {
     "available": true,
     "controls_enabled": true,
