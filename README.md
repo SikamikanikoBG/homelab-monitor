@@ -11,9 +11,9 @@
 
 **Ask your homelab.** One self-hosted page for every box and GPU you run — and an AI agent that reads all of it, answers in plain words, and fixes things only when you say so. It runs on the models already in your lab. No cloud, nothing to install on your machines.
 
-<img src="docs/screenshots/agent-ask.gif" alt="Asking 'Anything wrong right now?' from the home page: the agent checks four machines and answers with what is critical, what to watch and what is fine — offline host, a failed service, disk I/O spikes, stopped containers" width="860">
+<img src="docs/screenshots/agent-ask.gif" alt="Asking 'Anything wrong right now?' from the home page: the agent checks four machines and answers with what needs you, what to watch and what is fine — an offline host, a failed service, a stopped container, a disk at 83%" width="860">
 
-<sub>Real answer, real fleet: one click on the home page, a local model on the lab's own GPUs, about 45 seconds (sped up here). Host names are anonymised.</sub>
+<sub>The <b>Ask</b> button on Home. Sample data, sped up; a local model on your own GPU takes a little longer.</sub>
 
 Your home lab grew into a couple of machines, a Pi, and a GPU that's mysteriously always busy — and lately it's running models too. HomeLab Monitor gives you one page that answers the real questions: **what's that GPU actually doing, which model is holding it, what's it costing you to run, which container is eating RAM, what's filling your disks**, and **is anything down** — across every box over SSH: Linux, a Pi, even Windows. And when you'd rather not click through tabs, **just ask**.
 
@@ -33,7 +33,7 @@ Open `http://<your-host>:9800` and you're done. The AI agent is already there: H
 
 ## Ask your homelab — an AI agent that knows your lab
 
-![The 'Ask your lab' card on Home: a question box with suggestions, an action waiting for approval, and the routines that ran lately](docs/screenshots/agent-overview.png)
+![The 'Ask your lab' card on Home: a question box with suggestions, an action waiting for approval, and which routine runs next](docs/screenshots/agent-overview.png)
 
 **It answers from what the dashboard actually measures.** Ask from the **Ask your lab** card on Home, the **Ask** button on any page (it knows which page and host you're on), or the **Agent** tab. It reads your lab with the same tools the MCP server has, starts from the fleet overview and drills down only when it has to. The answer comes back as text and tables, never a wall of JSON. Every answer says what it checked ("Checked 4 machines · 2 look-ups · 46 s") and offers follow-ups. Ask in English, Bulgarian or anything else; it replies in your language.
 
