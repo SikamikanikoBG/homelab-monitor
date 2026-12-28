@@ -7,6 +7,10 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.2) — 2026-12-28 · **A restore that lets go**
+**Fixed**
+- **Restoring a backup no longer freezes the app.** A valid backup was restored, but the app then stopped answering on every page until it was restarted. (#418, thanks [@dirtyvanity](https://github.com/dirtyvanity))
+
 ## [0.45.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.1) — 2026-12-27 · **Every pop-up in the same clothes**
 **Changed**
 - **Every pop-up looks like the rest of the app.** What's new, updates, the Launchpad and Display dialogs, Share, MCP, container logs, the agent's dialogs and the short messages in the corner now share one frame, one close button and one kind of main button. The gold header, gold buttons and confetti from the old look are gone. The login page and the public status page use the same colours as the dashboard.

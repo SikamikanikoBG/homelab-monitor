@@ -705,7 +705,7 @@ def api_backup_restore():
                 upload_path = None
                 _app.db_backup.remove_wal_sidecars(_app.DB_PATH)
                 _app.reopen_db()
-                maintenance.after_restore()
+                maintenance.after_restore(_app.DB)
             except Exception as e:
                 try:
                     _app.reopen_db()
