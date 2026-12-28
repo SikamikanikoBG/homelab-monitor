@@ -46,6 +46,7 @@ function takeTabs() {
 
 const FUNCS = ['navLoad', 'navStore', 'tabZone', 'navHideable', 'navZones', 'navHiddenSet',
   'navOrdered', 'navMove', 'navToggleHidden', 'navReset', 'navEditRow', 'buildNav'];
+let hostOpen = true;
 
 function build(extraTabs) {
   const store = {};
@@ -60,7 +61,7 @@ function build(extraTabs) {
     document: { getElementById: id => (id === 'navlist' ? nl : null) },
     I18N: { t: (k, f) => (f != null ? f : k) },
     svgIc: () => '', NAV_ICON: {}, TAB: 'overview',
-    showTab() {}, navWireEdit() {}, toast() {},
+    showTab() {}, navWireEdit() {}, toast() {}, navHostOpen: () => hostOpen, navHostHead: () => '',
   };
   vm.createContext(ctx);
   const code = [
@@ -89,7 +90,7 @@ const test = (name, fn) => { fn(); n++; console.log('  ok ' + name); };
 test('default layout is the TABS order, grouped by zone', () => {
   const { ctx, nl } = build();
   const zones = ctx.navZones();
-  eq(zones.slice(0, 3), ['monitoring', 'ai', 'settings']);
+  eq(zones, ['home', 'host', 'monitoring', 'ai', 'settings']);
   const expected = zones.flatMap(z => ids(ctx.TABS.filter(t => ctx.tabZone(t) === z)));
   ctx.buildNav();
   eq(rendered(nl.innerHTML), expected);
@@ -97,13 +98,31 @@ test('default layout is the TABS order, grouped by zone', () => {
 
 test('reorder within a zone persists and renders', () => {
   const { ctx, store, nl } = build();
-  assert.ok(ctx.navMove('uptime', 'overview'));            // move up: lands before
-  eq(ids(ctx.navOrdered('monitoring')).slice(0, 2), ['uptime', 'overview']);
-  assert.ok(ctx.navMove('uptime', 'gpu'));                 // move down: lands after
-  eq(ids(ctx.navOrdered('monitoring')).slice(0, 3), ['overview', 'gpu', 'uptime']);
-  assert.ok(JSON.parse(store.hl_tab_order).includes('uptime'));
+  assert.ok(ctx.navMove('network', 'host'));               // move up: lands before
+  eq(ids(ctx.navOrdered('host')).slice(0, 2), ['network', 'host']);
+  assert.ok(ctx.navMove('network', 'containers'));         // move down: lands after
+  eq(ids(ctx.navOrdered('host')).slice(0, 3), ['host', 'containers', 'network']);
+  assert.ok(JSON.parse(store.hl_tab_order).includes('network'));
   ctx.buildNav();
-  assert.strictEqual(rendered(nl.innerHTML).indexOf('uptime'), 2);
+  assert.strictEqual(rendered(nl.innerHTML).indexOf('network'), 3);   // Home comes first
+});
+
+test('the host menu shows only while a host is open, and always while customising', () => {
+  const { ctx, nl } = build();
+  hostOpen = false;
+  try {
+    ctx.buildNav();
+    const r = rendered(nl.innerHTML);
+    assert.ok(!r.includes('containers') && r.includes('overview') && r.includes('costs'));
+    ctx.setEditing(true); ctx.buildNav();
+    assert.ok(rendered(nl.innerHTML).includes('containers'));
+  } finally { hostOpen = true; }
+});
+
+test('Home cannot be hidden', () => {
+  const { ctx } = build();
+  ctx.navToggleHidden('overview');
+  assert.ok(!ctx.navHiddenSet().has('overview'));
 });
 
 test('a move across zones is refused', () => {
@@ -149,13 +168,13 @@ test('edit mode lists hidden tabs too, marked off', () => {
 
 test('a tab and zone added after the order was saved still appear', () => {
   const { ctx, store, nl } = build([{ id: 'agent', label: 'Agent', zone: 'agents' }]);
-  store.hl_tab_order = JSON.stringify(['uptime', 'overview']);
+  store.hl_tab_order = JSON.stringify(['uptime', 'costs']);
   assert.ok(ctx.navZones().includes('agents'));
   ctx.buildNav();
   const r = rendered(nl.innerHTML);
   assert.ok(r.includes('agent'));
   assert.ok(nl.innerHTML.includes('>Agents<'), 'unknown zone gets a capitalised fallback label');
-  eq(r.slice(0, 2), ['uptime', 'overview']);
+  assert.strictEqual(r.indexOf('uptime') + 1, r.indexOf('costs'));
 });
 
 test('corrupt storage falls back to defaults', () => {
@@ -168,7 +187,7 @@ test('corrupt storage falls back to defaults', () => {
 
 test('reset clears both keys', () => {
   const { ctx, store } = build();
-  ctx.navMove('uptime', 'overview');
+  ctx.navMove('uptime', 'costs');
   ctx.navToggleHidden('models');
   ctx.navReset();
   assert.strictEqual(store.hl_tab_order, undefined);

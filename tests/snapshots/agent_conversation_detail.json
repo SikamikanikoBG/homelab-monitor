@@ -14,6 +14,7 @@
         "host_mode": "active",
         "id": "id0004",
         "last_proposed_at": 1735689600,
+        "note": null,
         "params": {
           "name": "web"
         },

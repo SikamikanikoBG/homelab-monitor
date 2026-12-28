@@ -11,9 +11,9 @@
 
 **Ask your homelab.** One self-hosted page for every box and GPU you run — and an AI agent that reads all of it, answers in plain words, and fixes things only when you say so. It runs on the models already in your lab. No cloud, nothing to install on your machines.
 
-<img src="docs/screenshots/agent-ask.gif" alt="Asking 'Anything wrong right now?' from the Overview: the agent checks four machines and answers with what is critical, what to watch and what is fine — offline host, a failed service, disk I/O spikes, stopped containers" width="860">
+<img src="docs/screenshots/agent-ask.gif" alt="Asking 'Anything wrong right now?' from the home page: the agent checks four machines and answers with what needs you, what to watch and what is fine — an offline host, a failed service, a stopped container, a disk at 83%" width="860">
 
-<sub>Real answer, real fleet: one click on the Overview, a local model on the lab's own GPUs, about 45 seconds (sped up here). Host names are anonymised.</sub>
+<sub>The <b>Ask</b> button, on every page. Sample data, sped up; a local model on your own GPU takes a little longer.</sub>
 
 Your home lab grew into a couple of machines, a Pi, and a GPU that's mysteriously always busy — and lately it's running models too. HomeLab Monitor gives you one page that answers the real questions: **what's that GPU actually doing, which model is holding it, what's it costing you to run, which container is eating RAM, what's filling your disks**, and **is anything down** — across every box over SSH: Linux, a Pi, even Windows. And when you'd rather not click through tabs, **just ask**.
 
@@ -25,7 +25,7 @@ curl -fsSLO https://raw.githubusercontent.com/SikamikanikoBG/homelab-monitor/mai
 docker compose up -d
 ```
 
-Open `http://<your-host>:9800` and you're done. The AI agent is already there: the Overview walks you through turning it on in about a minute. Full options (from source, GPU toolkit, Windows/WSL2) → [**Install docs**](https://sikamikanikobg.github.io/homelab-monitor/install/).
+Open `http://<your-host>:9800` and you're done. The AI agent is already there: Home walks you through turning it on in about a minute. Full options (from source, GPU toolkit, Windows/WSL2) → [**Install docs**](https://sikamikanikobg.github.io/homelab-monitor/install/).
 
 <!-- Deliberately not pinned to a version number: this line used to name a
      specific release and was three releases out of date within two months. -->
@@ -33,9 +33,9 @@ Open `http://<your-host>:9800` and you're done. The AI agent is already there: t
 
 ## Ask your homelab — an AI agent that knows your lab
 
-![The Overview with the 'Ask your lab' card: a question box with suggestions, an action waiting for approval, and the routines that ran lately](docs/screenshots/agent-overview.png)
+![Home with the agent's ask bar on top: a question box with suggestions, an action waiting for approval, and the hosts below](docs/screenshots/agent-overview.png)
 
-**It answers from what the dashboard actually measures.** Ask from the **Ask your lab** card on the Overview, the floating **Ask** button on any page (it knows which page and host you're on), or the **Agent** tab. It reads your lab with the same tools the MCP server has, starts from the fleet overview and drills down only when it has to. The answer comes back as text and tables, never a wall of JSON. Every answer says what it checked ("Checked 4 machines · 2 look-ups · 46 s") and offers follow-ups. Ask in English, Bulgarian or anything else; it replies in your language.
+**It answers from what the dashboard actually measures.** Ask from the bar on top of Home, the **Ask** button on any page (it knows which page and host you're on), or the **Agent** tab. It reads your lab with the same tools the MCP server has, starts from the fleet overview and drills down only when it has to. The answer comes back as text and tables, never a wall of JSON. Every answer says what it checked ("Checked 4 machines · 2 look-ups · 46 s") and offers follow-ups. Ask in English, Bulgarian or anything else; it replies in your language.
 
 | | |
 |---|---|
@@ -56,11 +56,23 @@ Off until you turn it on, and only ever behind the dashboard login → [**AI age
 
 ## What you get
 
-<img src="docs/screenshots/tour.gif" alt="HomeLab Monitor — a tour of the dashboard: Overview, GPU truth, Costs, AI Models and Experiments" width="860">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home-dark.png">
+  <img src="docs/overview.png" alt="Home: a strip with total, up, needs attention and offline, then one card per host with a progress bar for CPU, RAM, temperatures, disks and every GPU" width="860">
+</picture>
+
+<sub>Home, with sample data.</sub>
 
 One page, every box, the questions you actually have. The classics are all here — and a whole **AI cockpit** builds on top of them.
 
-**A front page for your lab — and a wall screen.** The Overview opens with a **Launchpad**: the apps you actually open, as tiles with their real logos, pinned straight from a container row with the address already filled in, grouped and dragged into the order you want. Pins live on the hub, not in one browser — pin it on the laptop and it's there on the phone and on the wall. The whole board **fits the screen**: it measures its own overrun after every paint and gives ground in order — trimming lists, tightening the fleet rail, folding pins behind a **+N more** — rather than clipping a card in half or running past the fold. Verified from 4K down to 1366×768. And **⛶ Display** (or `/?display=1`, all a dedicated kiosk box needs) drops every scrap of chrome and fills the monitor: you choose which panels the wall shows, and on Chromium-based browsers it opens full-screen on whichever screen you point it at.
+**A front page for your lab.** **Home** has one card per host, with a progress bar for every reading: CPU, RAM, temperatures, the fullest disks, and each GPU's load, VRAM, temperature and power. The strip on top counts what is up, needs attention or is offline, and filters the list. Open a host and it gets its own menu in the sidebar. Below sits the **Launchpad**: the apps you actually open, pinned straight from a container row and shared by every browser.
+
+| | |
+|---|---|
+| ![Home on a phone: totals, sorting, search and a host card with bars](docs/phone-home.png) | ![Containers on a phone: filters, then each container with Start or Stop and Logs](docs/phone-containers.png) |
+| **Made for the phone too** — your main pages in a bar at the bottom. | **Tables become lists**, with buttons big enough to tap. |
+
+**And a wall screen.** **⛶ Display** (or `/?display=1` for a kiosk box) fits the board to the monitor without scrolling. You choose which panels it shows.
 
 **Your GPU, demystified — and the same tab on every box.** A card pinned at "100% util" can still be throttling, memory-bandwidth-bound, or quietly drooping its clocks. The GPU tab decodes `nvidia-smi`'s throttle reasons, and shows memory-bandwidth util, core/mem clocks, power-vs-limit, p-state — and **fan speed** — for *every* machine in the fleet, not just the one running the container. Multi-GPU boxes get one panel per card on a shared scale per metric, so a taller temperature line really is a hotter card; thermal-throttle windows are shaded right on the sparkline. You can see **which card** a service is sitting on (a 3×3090 box shows a model's 63 GB split 22.5 / 22.1 / 18.8 across the cards, not one pooled number), what each service cost in energy, and get alerted when a card throttles, overheats or loses a fan — sustained, per card, with per-host thresholds, because a box running a deliberately lowered power limit is *supposed* to sit at its cap. And it's no longer NVIDIA-only: **AMD** GPUs are read on Linux straight from the kernel's `amdgpu` interface (no ROCm), and **AMD and Intel** GPUs on Windows hosts — so your card shows up with its name, utilisation and VRAM, no vendor tools required. Anything a driver won't report says so, instead of drawing a confident zero.
 
@@ -80,7 +92,7 @@ One page, every box, the questions you actually have. The classics are all here 
 
 And the rest of the lab, the way it always was:
 
-- **Containers, honestly** — health plus **RAM and VRAM in separate columns** (real resident RAM, not page cache), and click one to tail its logs in a side drawer. **Every box in the fleet gets the same controls** — logs, start/stop/restart, restart policy, pin — over the same SSH connection the probe already uses, and the whole tab works on a phone.
+- **Containers, honestly** — health plus **RAM and VRAM in separate columns** (real resident RAM, not page cache), filters for running, stopped and needing attention, and **Logs** on every row opens them in a side drawer. **Every box in the fleet gets the same controls** — logs, start/stop/restart, restart policy, pin — over the same SSH connection the probe already uses, and the whole tab works on a phone.
 - **systemd services** — local or remote, your own units highlighted, failures first.
 - **WizTree-style disk treemaps — on any box in the fleet.** Click into the folders filling a disk on the hub *or* on any Linux host you've added; a remote is scanned over the same SSH connection everything else uses, so there's still nothing to install on it. Plus **network I/O with per-container top talkers** and a **mini-htop** for who's eating CPU and RAM.
 - **It moves like a live dashboard.** Utilisation, RAM, temperature and power update every couple of seconds over a push stream instead of a fixed poll — and it does that while making *fewer* requests than before, because the expensive history query is fetched only as often as its own chart buckets can change, and a tab you're not looking at stops costing anything at all. Sampling and storage cadence are untouched, so history stays exactly as dense (and costs stay exactly as accurate) as they were.

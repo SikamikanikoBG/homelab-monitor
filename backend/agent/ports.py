@@ -174,6 +174,12 @@ def loaded_models():
     return rows
 
 
+def launchpad_apps():
+    """[{name, url, host, container}] — the apps the owner pinned to the Launchpad."""
+    a = _app()
+    return a.parse_shortcuts(a.get_settings().get("home_shortcuts"))[0] or []
+
+
 def custom_ai_servers():
     import json
     raw = (_app().get_settings().get("custom_ai_servers") or "").strip()

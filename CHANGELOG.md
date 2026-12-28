@@ -7,6 +7,49 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.1) — 2026-12-27 · **Every pop-up in the same clothes**
+**Changed**
+- **Every pop-up looks like the rest of the app.** What's new, updates, the Launchpad and Display dialogs, Share, MCP, container logs, the agent's dialogs and the short messages in the corner now share one frame, one close button and one kind of main button. The gold header, gold buttons and confetti from the old look are gone. The login page and the public status page use the same colours as the dashboard.
+- **"Are you sure?" is asked in the app** instead of in a browser box. The button says what will happen (Restart, Delete, Revoke), and for anything that deletes or stops, Cancel is preselected.
+
+**Fixed**
+- **On a phone,** Share opened mostly off the screen and the dialog for an agent routine was cut off at the sides.
+- **The MCP command** no longer runs out of its box.
+
+## [0.45.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.0) — 2026-12-27 · **An agent that can patch and reboot, once you say yes**
+**Added**
+- **The agent can install package updates and reboot a machine, and always asks first.** For the Linux machines you added (updates: Debian and Ubuntu). The approval card says what it means for that machine. Updates run as a background job there, so a dropped connection can't stop an install halfway, and a reboot waits one minute and is refused while updates are installing. No setting lets a routine do either without your approval. If you chose "Ask me first" or "Handle the small stuff", both are now offered as Ask; set them to Deny under Agent policy if you don't want them.
+- **The agent knows your apps.** Ask for the address of something pinned to the Launchpad and it finds it. The MCP server's `list_hosts` returns them too.
+
+**Fixed**
+- **The agent stays in your language.** A short message, or Bulgarian typed in Latin letters, could be answered in a third language.
+- **The sidebar reaches the bottom of the page** when the floating Ask button is on.
+
+## [0.44.2](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.2) — 2026-12-27 · **The agent, in plain sight**
+**Changed**
+- **The agent is where you can see it.** Once it is set up, an ask bar opens Home, above the hosts, with suggestions and anything waiting for your approval. On every other page a floating **Ask** button sits in the corner (on a phone it stays in the bottom bar), and it knows which page and host you are looking at.
+
+**Fixed**
+- **A question asked from Home is about the whole fleet.** It used to carry the host you had opened last.
+
+## [0.44.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.1) — 2026-12-27 · **Bars by component, and uptime checks that accept a login**
+**Changed**
+- **Host cards read by component.** On Home, the system, each GPU and the disks have a row of their own, and load, memory, temperature and power stay in the same column on every row, so a multi-GPU box can be read at a glance. The wall display shrinks the cards when they don't all fit.
+
+**Fixed**
+- **An uptime check no longer reports a password-protected service as down.** A page that answers 401 is running and asking for a login, so it counts as up when no expected status is set. That includes this dashboard once it has a password. Any other 4xx or 5xx is still down, and an expected status is still matched exactly.
+
+## [0.44.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.44.0) — 2026-12-27 · **Your hosts first, on any screen**
+**Changed**
+- **A simpler layout, built around your hosts.** The Overview is now **Home**: a strip that counts your hosts and filters them (total, up, needs attention, offline), then one card per host. Sort by name, health or load, or search. Burn rate and the cost list moved off the front page: Home keeps one line with the rate and today's cost, and the rest is on the Costs page. The wall display keeps its board.
+- **Every reading on a host card is a progress bar:** CPU, RAM, CPU temperature, the fullest disks, and for each GPU its load, VRAM, temperature and power (when the card reports a limit). A bar turns amber, then red, as it fills up or heats up.
+- **An open host has its own menu in the sidebar** (Dashboard, Containers, Services, GPU, Disks, Disk I/O, Network, Security), in place of the row of host buttons. The other pages are grouped under Fleet, AI and Administration. No page was removed and existing links still work; a menu you customised keeps its order and hidden pages.
+- **Containers:** filter by all, running, need attention or stopped. Each row has Start or Stop and Logs; Restart, the Launchpad pin and the restart policy are under **⋯**.
+- **The time range sits next to the charts it changes,** and shows only on pages that have them.
+
+**Added**
+- **A real phone layout.** A bar at the bottom for the pages you use most, a full-screen menu for the rest, tables that read as lists, and buttons big enough to tap.
+
 ## [0.43.0](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.43.0) — 2026-12-27 · **The dashboard survives a restart**
 *Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity), [@xcloud-xd](https://github.com/xcloud-xd) (first PR). Thank you.*
 

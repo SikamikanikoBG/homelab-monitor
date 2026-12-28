@@ -1,7 +1,8 @@
 # Features — a tab-by-tab tour
 
-A **host pill bar** at the top switches between the local box and any remote you've
-registered; every tab scopes to the active host. Here's what each one shows.
+**Home** lists every host. Open one and it gets its own menu in the sidebar (Dashboard,
+Containers, Services, GPU, Disks, Disk I/O, Network, Security); the picker above the page
+title switches host without leaving the page. Here's what each page shows.
 
 The sidebar is yours to arrange: **✎ Customize** at its foot lets you drag tabs into the
 order you use them and hide the ones you don't (saved per browser, reset from
@@ -13,15 +14,22 @@ and anything older than your raw retention from hourly averages. The address bar
 holds the tab, host and range you are looking at, so copying it shares that exact chart
 with anyone who can open your dashboard; dates in a link mean the same moment in any time zone.
 
-??? tip "Screenshots are from a live 56-core / RTX 3090 host"
-    Network identifiers are redacted; everything else is real data.
+??? tip "About the screenshots"
+    Home, Containers and the host dashboard show sample data. The others are from a live
+    56-core / RTX 3090 host with network identifiers redacted, and some were taken before
+    the 0.44 layout.
 
-## Overview
+## Home
 
-Every registered host side by side: CPU % + cores, RAM % + GB, GPU util + VRAM,
-load, uptime, temperature and disks. Click a row to focus that host in the other tabs.
+One card per host, with a progress bar for each reading: CPU, RAM, CPU temperature, the
+fullest disks, and every GPU's load, VRAM, temperature and power (when the card reports a
+limit). The strip on top counts the hosts that are up, need attention or are offline, and
+filters the list. Sort by name, health or load, or search; **Open** goes to that host.
+Below are **Needs attention** and the Launchpad.
 
-![Overview](https://raw.githubusercontent.com/SikamikanikoBG/homelab-monitor/main/docs/overview.png)
+On a phone, a bar at the bottom holds the pages you use most and **Menu** opens the rest.
+
+![Home](https://raw.githubusercontent.com/SikamikanikoBG/homelab-monitor/main/docs/overview.png)
 
 ## GPU
 

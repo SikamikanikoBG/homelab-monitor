@@ -714,7 +714,7 @@ def probe_host(name):
 def probe_http(target, timeout, expected=None):
     """GET the URL, following ≤ _UPTIME_MAX_REDIRECTS redirects. Returns
     (up, latency_ms, code, err). up = connected AND status matches expected (or any
-    2xx/3xx if expected unset). Never raises; bounded by `timeout`. The error string
+    2xx/3xx, or a 401, if expected unset). Never raises; bounded by `timeout`. The error string
     is redacted of any embedded credentials before it leaves here."""
     import app as _app
     start = time.monotonic()
@@ -727,7 +727,9 @@ def probe_http(target, timeout, expected=None):
         if expected is not None:
             up = (code == expected)
         else:
-            up = (200 <= code < 400)
+            # A 401 is a running service asking for a login (this dashboard does it
+            # too once it has a password), so it is up. 403 and the rest are not.
+            up = (200 <= code < 400) or code == 401
         return up, latency, code, (None if up else f"HTTP {code}")
     except Exception as e:
         latency = round((time.monotonic() - start) * 1000, 1)

@@ -176,10 +176,10 @@
 .ag-tpl .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
 .ag-tpl.on{border-color:var(--ok)}
 /* dialogs and the setup wizard */
-.ag-scrim{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9000}
-.ag-dialog{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;width:min(580px,100%);display:grid;gap:14px;max-height:100%;overflow:auto;box-shadow:0 30px 70px -30px #000c}
-.ag-dialog h3{margin:0;font-size:17px}
-.ag-fld{display:grid;gap:6px}
+.ag-scrim{position:fixed;inset:0;background:rgba(10,12,15,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:8300}
+.ag-dialog{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:20px;width:min(580px,100%);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-height:100%;overflow:auto;box-shadow:0 12px 32px -8px rgba(10,12,15,.35)}
+.ag-dialog h3{margin:0;font-size:16px;font-weight:600}
+.ag-fld{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .ag-fld label,.ag-fld .lbl{font-size:12.5px;color:var(--mut);font-weight:600}
 .ag-checks{display:flex;flex-wrap:wrap;gap:8px}
 .ag-checks label{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--tx);cursor:pointer;background:var(--inset)}
@@ -221,10 +221,10 @@
   border-radius:16px;box-shadow:inset 0 1px 0 var(--mc-stroke,transparent),var(--mc-shadow,none);padding:20px 22px}
 .ag-titlerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ag-titlerow h2{margin:0;font-size:17px;font-weight:600}
-.ag-ask{display:flex;flex-wrap:wrap;gap:24px}
-.ag-ask-l{flex:3 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.ag-ask-r{flex:2 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px;border-left:1px solid var(--bd);padding-left:22px}
-.ag-askform{display:flex;gap:10px}
+.ag-homecard.ag-askbar{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:10px;box-shadow:none}
+.ag-askrow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.ag-askrow .ag-sugs{min-width:0}.ag-askrow>a{flex:none}
+.ag-askform{display:flex;gap:10px;align-items:center}
 .ag-askform input{flex:1;min-width:0;min-height:46px!important;font-size:15px!important;border-radius:10px!important}
 .ag-wait{display:flex;align-items:center;gap:12px;background:var(--warnbg);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:10px;padding:10px 12px}
 .ag-wait .t{font-weight:600;font-size:13.5px}
@@ -233,7 +233,7 @@
 .ag-late:hover .ag-grow{text-decoration:underline}
 .ag-dot{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px);background:var(--info)}
 .ag-dot.ok{background:var(--ok)}.ag-dot.warn{background:var(--warn)}.ag-dot.crit{background:var(--crit)}
-.ag-ask-r a.ag-small,.ag-home a.ag-small{color:var(--info);text-decoration:none}
+.ag-home a.ag-small{color:var(--info);text-decoration:none}
 .ag-invite{display:flex;flex-wrap:wrap;gap:28px}
 .ag-inv-l{flex:3 1 420px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .ag-inv-l p{margin:0;color:var(--mut);line-height:1.55;max-width:620px}
@@ -261,9 +261,9 @@ body.display .ag-home{display:none!important}
 .ag-facts li{margin:3px 0}
 .ag-scrollhint{display:none;font-size:12px;color:var(--mut);margin:4px 0}
 /* floating Ask widget */
-.ag-fab{position:fixed;right:20px;bottom:20px;z-index:8000;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:700 14px inherit;font-family:inherit;padding:11px 18px;cursor:pointer;box-shadow:0 10px 28px -12px #000a;display:inline-flex;gap:7px;align-items:center}
+.ag-fab{position:fixed;right:20px;bottom:20px;z-index:45;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:700 14px inherit;font-family:inherit;padding:11px 18px;cursor:pointer;box-shadow:0 10px 28px -12px #000a;display:inline-flex;gap:7px;align-items:center}
 .ag-fab .ag-badge{margin-left:2px;background:var(--bg);color:var(--accent)}
-.ag-panel{position:fixed;right:20px;bottom:76px;z-index:8001;width:min(460px,calc(100vw - 32px));height:min(660px,calc(100vh - 110px));background:var(--bg);border:1px solid var(--bd);border-radius:16px;box-shadow:0 22px 50px -24px #000c;display:flex;flex-direction:column;overflow:hidden}
+.ag-panel{position:fixed;right:20px;bottom:76px;z-index:8001;width:min(460px,calc(100vw - 32px));height:min(660px,calc(100vh - 110px));background:var(--bg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px -8px rgba(10,12,15,.35);display:flex;flex-direction:column;overflow:hidden}
 .ag-panel .ag-ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bd);background:var(--card)}
 .ag-panel .ag-msgs{padding:16px}
 .ag-panel .ag-composer{padding:10px 12px 12px}
@@ -277,12 +277,12 @@ body.display .ag-fab,body.display .ag-panel{display:none!important}
   .ag-chat.show-list>.ag-convs{display:flex;border-right:0}
   .ag-chat.show-list>.ag-chatcol{display:none}
   .ag-phonebar{display:flex}
-  .ag-ask-r{border-left:0;padding-left:0;border-top:1px solid var(--bd);padding-top:14px}
   .ag-headnote{margin-left:0;flex-basis:100%}
 }
+/* on a phone the bottom bar has the Ask button */
+@media (max-width:860px){.ag-fab{display:none!important}}
 @media (max-width:600px){
   .ag-panel{inset:0;width:100%;height:100%;border-radius:0;right:0;bottom:0}
-  .ag-fab{right:14px;bottom:14px}
   .ag-seg{width:100%}.ag-seg button{flex:1;padding:0 6px;font-size:12.5px;justify-content:center}
   .ag-step{grid-template-columns:1fr}
   .ag-btn,.ag-btn.sm,.ag-tri button{min-height:38px}
@@ -290,7 +290,7 @@ body.display .ag-fab,body.display .ag-panel{display:none!important}
   .ag-composer{padding:10px 12px 12px}
   .ag-msg.u{max-width:90%}
   .ag-homecard{padding:16px}
-  .ag-askform{flex-direction:column}
+  .ag-homecard.ag-askbar{padding:12px}.ag-askform>.ag-ic,.ag-askrow>a{display:none}
   .ag-home .ag-sugs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
   .ag-home .ag-sug{flex:none}
   .ag-wiz{padding:18px 16px}
@@ -319,7 +319,7 @@ body.display .ag-fab,body.display .ag-panel{display:none!important}
 .ag-args{margin-top:4px}.ag-args summary{font-size:12px;color:var(--mut);cursor:pointer}.ag-args .ag-mono{color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
 .ag-panel .ag-ctx{border:0;padding:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.ag-found td{white-space:nowrap}table.ag-found td:first-child{width:30%}
-body.ag-fab-on{padding-bottom:84px}
+@media (min-width:861px){body.ag-fab-on .content{padding-bottom:84px}}
 @media (max-width:600px){body.ag-tab-on #diagbanner{display:none!important}}
 .ag-msg.a,.ag-md{min-width:0;max-width:100%}
 .ag-md hr{border:0;border-top:1px solid var(--bd);margin:10px 0}
@@ -329,3 +329,4 @@ body.ag-fab-on{padding-bottom:84px}
 .ag-root .ag-cbox textarea,.ag-root .ag-cbox textarea:focus,.ag-root .ag-cbox textarea:focus-visible{border:0!important;outline:none!important;box-shadow:none!important}
 .ag-root .ag-tbl th{text-transform:none;letter-spacing:normal}
 .ag-root input:focus-visible,.ag-root select:focus-visible,.ag-root textarea:focus-visible{box-shadow:none}
+.ag-apnote{margin-top:8px;font-size:13px;line-height:1.5;color:var(--tx);border-left:3px solid var(--warn);padding-left:10px}
