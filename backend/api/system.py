@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import threading
 
+from backend import db
 from backend.db.repos import system as system_repo
 from backend.auth.marks import open_access, open_unless_env, sensitive
 
@@ -690,7 +691,7 @@ def api_backup_restore():
         if not ok:
             return jsonify({"ok": False, "error": err}), 400
 
-        with _app.LOCK:
+        with _app.LOCK, db.pause_readers():
             _app._DB_MAINTENANCE = True
             try:
                 if os.path.isfile(_app.DB_PATH):
