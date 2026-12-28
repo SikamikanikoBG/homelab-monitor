@@ -6,6 +6,8 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
+**Fixed**
+- **Restoring a backup no longer freezes the app.** A valid backup was restored, but the app then stopped answering on every page until it was restarted. (#418, thanks [@dirtyvanity](https://github.com/dirtyvanity))
 
 ## [0.45.1](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.1) — 2026-12-27 · **Every pop-up in the same clothes**
 **Changed**
