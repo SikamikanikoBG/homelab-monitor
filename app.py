@@ -4973,8 +4973,11 @@ def _parse_host_port(target):
     Accepts a leading tcp:// scheme and bracketed IPv6 literals."""
     t = (target or "").strip()
     if "://" in t:
-        u = urllib.parse.urlsplit(t)
-        host, port = u.hostname, u.port
+        try:
+            u = urllib.parse.urlsplit(t)
+            host, port = u.hostname, u.port
+        except ValueError:          # port not a number / out of range, bad IPv6
+            return None, None
         if host and port:
             return host, port
         return None, None
@@ -5016,7 +5019,10 @@ def _validate_uptime_check(body):
         return None, "Target is too long."
     expected = None
     if ctype == "http":
-        u = urllib.parse.urlsplit(target)
+        try:
+            u = urllib.parse.urlsplit(target)
+        except ValueError:          # e.g. an unclosed [ipv6] bracket
+            return None, "HTTP check URL is not valid."
         if u.scheme not in ("http", "https"):
             return None, "HTTP checks need an http:// or https:// URL."
         if not u.hostname:
