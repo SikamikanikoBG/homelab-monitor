@@ -10,6 +10,7 @@ Concurrency model (conn-per-thread vs. the legacy global DB + LOCK):
 - `busy_timeout=5000` retries automatically on SQLITE_BUSY (up to 5 s).
 - The legacy `app.LOCK` + `app.DB` pair is preserved until Phase 4.
 """
+from contextlib import closing, contextmanager
 import os
 import threading
 import time as _time
@@ -35,6 +36,55 @@ def connection():
     if not getattr(_local, 'conn', None):
         _local.conn = _open_db_connection(DB_PATH)
     return _local.conn
+
+
+# Restore replaces the database file and removes WAL sidecars. Drain readers
+# before that operation, without serializing readers with one another.
+_readers = threading.Condition()
+_active = 0
+_restoring = False
+
+
+@contextmanager
+def pause_readers():
+    global _restoring
+    with _readers:
+        _restoring = True
+        try:
+            _readers.wait_for(lambda: _active == 0)
+            yield
+        finally:
+            _restoring = False
+            _readers.notify_all()
+
+
+@contextmanager
+def read_snapshot(app):
+    """Read one consistent set of aggregates without holding the writer lock."""
+    global _active
+    if app.DB_EPHEMERAL or app.DB_PATH in ("", ":memory:"):
+        # A second connection would see an entirely different database.
+        with app.LOCK:
+            yield app.DB
+        return
+
+    with _readers:
+        _readers.wait_for(lambda: not _restoring)
+        _active += 1
+    # Keep any existing caller transaction separate. Close our handle before
+    # allowing restore to replace the file, even on a reused worker thread.
+    previous = getattr(_local, 'conn', None)
+    _local.conn = None
+    try:
+        with closing(connection()) as conn:
+            conn.execute("BEGIN")
+            yield conn
+    finally:
+        _local.conn = previous
+        with _readers:
+            _active -= 1
+            if not _active:
+                _readers.notify_all()
 
 
 # ── Migration runner ──────────────────────────────────────────────────────────
