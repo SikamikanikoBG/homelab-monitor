@@ -146,7 +146,8 @@ class TestHostPortParse(unittest.TestCase):
         self.assertEqual(app._parse_host_port("[::1]:80"), ("::1", 80))
 
     def test_invalid(self):
-        for bad in ("nohost", "host:0", "host:70000", ":5432", "host:abc"):
+        for bad in ("nohost", "host:0", "host:70000", ":5432", "host:abc",
+                    "tcp://host:0", "tcp://host:70000", "tcp://host:abc", "tcp://[::1:80"):
             self.assertEqual(app._parse_host_port(bad)[0], None, bad)
 
 
@@ -500,6 +501,13 @@ class TestApi(unittest.TestCase):
         body = r.get_json()
         self.assertFalse(body["ok"])
         self.assertIn("error", body)
+
+    def test_create_malformed_address_400(self):
+        for ctype, target in (("tcp", "tcp://nas:99999"), ("tcp", "tcp://nas:abc"),
+                              ("http", "http://[::1/")):
+            r = self.c.post("/api/uptime", json={"label": "s", "type": ctype, "target": target})
+            self.assertEqual(r.status_code, 400, target)
+            self.assertFalse(r.get_json()["ok"], target)
 
     def test_create_empty_body_400(self):
         r = self.c.post("/api/uptime", json={})
