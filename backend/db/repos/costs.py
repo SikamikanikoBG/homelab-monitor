@@ -1,4 +1,6 @@
 """Read helpers for cost/rollup tables."""
+from threading import Lock
+
 from backend.db import NO_END, connection
 
 _TOTAL_W_EXPR = "COALESCE(power,0)+COALESCE(cpu_power,0)+COALESCE(dram_power,0)"
@@ -153,15 +155,21 @@ def samples_1h_total_wsec_since(ts: int, conn=None) -> list:
     ).fetchall()
 
 
+# Concurrent sqlite3 fetches contend for the GIL on every converted row.
+# Only queue these large scans, never the collector or other queries.
+_power_proc_scan = Lock()
+
+
 def power_proc_since(ts: int, until: int = NO_END, conn=None) -> list:
     """Return (ts, kind, name, watts, interval_sec) from power_proc since ts.
 
     interval_sec lets the caller price each row at the cadence it was actually
     sampled at, instead of one global multiplier applied after the fact."""
     c = conn or connection()
-    return c.execute(
-        "SELECT ts,kind,name,watts,interval_sec FROM power_proc WHERE ts>=? AND ts<?", (ts, until)
-    ).fetchall()
+    with _power_proc_scan:
+        return c.execute(
+            "SELECT ts,kind,name,watts,interval_sec FROM power_proc WHERE ts>=? AND ts<?", (ts, until)
+        ).fetchall()
 
 
 def min_ts_power_proc(conn=None):
