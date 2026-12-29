@@ -6,6 +6,10 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
+
+## [0.45.3](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.3) — 2026-12-29 · **Costs that wait for no lock**
+*Contributions in this release: [@ahad-hossin](https://github.com/ahad-hossin) (first PR), [@dirtyvanity](https://github.com/dirtyvanity). Thank you.*
+
 **Fixed**
 - **A mistyped uptime address gets a clear answer.** Adding a check for something like `tcp://nas:99999` or `http://[::1/` caused a server error and only said "Could not save the check." It now tells you that the address is wrong. (#434, thanks [@ahad-hossin](https://github.com/ahad-hossin))
 - **The Costs page no longer holds up new readings.** Its queries used the same lock the collector needs to save a reading, so a long range could delay it. They now read their own snapshot of the history. (#436, thanks [@dirtyvanity](https://github.com/dirtyvanity))
