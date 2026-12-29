@@ -83,7 +83,6 @@ class TestVacuumInto(unittest.TestCase):
 
 class TestReopenDb(unittest.TestCase):
     def test_reopen_db_reconnects(self):
-        old_ephemeral = app.DB_EPHEMERAL
         with patch.object(app, "DB_PATH", ":memory:"):
             app.DB.execute("SELECT 1").fetchone()
             app.reopen_db()
@@ -96,7 +95,7 @@ class TestReopenDb(unittest.TestCase):
             pass
         app.DB = app._open_db_connection(":memory:")
         app._apply_schema_migrations(app.DB)
-        app.DB_EPHEMERAL = old_ephemeral
+        app.DB_EPHEMERAL = True         # matches the in-memory DB left behind: cost reads follow this flag
 
 class TestBackupApi(unittest.TestCase):
     def test_backup_download_returns_sqlite(self):
