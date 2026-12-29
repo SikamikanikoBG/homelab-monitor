@@ -2,6 +2,7 @@
 from flask import Blueprint, request, jsonify, Response, send_file, send_from_directory, after_this_request, g, abort
 import time
 
+from backend import db
 from backend.db.repos import costs as costs_repo
 
 bp = Blueprint('costs', __name__)
@@ -43,16 +44,16 @@ def api_cost():
     win = _app.time_window(request.args, "7d")
     now = int(time.time())
 
-    with _app.LOCK:
+    with db.read_snapshot(_app) as conn:
         def avg_w(since):
-            return round(costs_repo.avg_power_since(since, conn=_app.DB) or 0)
+            return round(costs_repo.avg_power_since(since, conn=conn) or 0)
         def total_kwh(since):
-            tot = costs_repo.sum_wsec_since(since, conn=_app.DB) or 0
+            tot = costs_repo.sum_wsec_since(since, conn=conn) or 0
             return tot / 3_600_000.0
         def split_kwh(since):
             """One pass over (ts,wsec,cnt) >= since -> (day_kwh, night_kwh)."""
             day_wsec = night_wsec = 0.0
-            for ts, wsec, c in costs_repo.samples_1h_wsec_cnt_since(since, conn=_app.DB):
+            for ts, wsec, c in costs_repo.samples_1h_wsec_cnt_since(since, conn=conn):
                 if is_night(ts):
                     night_wsec += (wsec or 0)
                 else:
@@ -75,12 +76,12 @@ def api_cost():
                         "day_cost": round(dc, 2), "night_cost": round(nc, 2)}
 
         # Cumulative-cost series across the selected range (mirrors api_data buckets).
-        since = (costs_repo.min_ts_samples_1h(conn=_app.DB) or win.end) if win.since is None else win.hour_since
+        since = (costs_repo.min_ts_samples_1h(conn=conn) or win.end) if win.since is None else win.hour_since
         bk = _app.bucket_sec(since, win.end)
         labels, cost_cum, running = [], [], 0.0
         if mode == "dual":                            # stream + classify per bucket (one pass)
             acc = {}
-            for ts, wsec, c in costs_repo.samples_1h_wsec_cnt_since_ordered(since, win.until, conn=_app.DB):
+            for ts, wsec, c in costs_repo.samples_1h_wsec_cnt_since_ordered(since, win.until, conn=conn):
                 b = (ts // bk) * bk
                 price = night_price if is_night(ts) else day_price
                 acc[b] = acc.get(b, 0.0) + (wsec or 0) / 3_600_000.0 * price
@@ -88,16 +89,19 @@ def api_cost():
                 running += acc[b]
                 labels.append(int(b)); cost_cum.append(round(running, 4))
         else:                                         # single: cheap SQL-bucketed path
-            rows = costs_repo.samples_1h_bucketed_wsec(since, bk, win.until, conn=_app.DB)
+            rows = costs_repo.samples_1h_bucketed_wsec(since, bk, win.until, conn=conn)
             for b, wsec in rows:
                 running += (wsec or 0) / 3_600_000.0 * day_price
                 labels.append(int(b)); cost_cum.append(round(running, 4))
+
+        avg_24h_w = avg_w(now - 86400)
+        avg_7d_w = avg_w(now - 604800)
 
     return jsonify({
         "enabled": day_price > 0, "kwh_price": day_price, "currency": currency,
         "range": win.range, "bucket_sec": bk,
         "current_w": round(_app.LATEST.get("power") or 0),
-        "avg_24h_w": avg_w(now - 86400), "avg_7d_w": avg_w(now - 604800),
+        "avg_24h_w": avg_24h_w, "avg_7d_w": avg_7d_w,
         "kwh": kwh, "cost": cost, "split": split,
         "tariff": {"mode": mode, "price_day": day_price, "price_night": night_price,
                    "night_start": s.get("night_start", "22:00"),
@@ -119,12 +123,12 @@ def _host_machine(_app, ctx, host, since, until, now):
     comp_kwh = {"gpu": 0.0, "cpu": 0.0, "dram": 0.0}
     have = {"gpu": False, "cpu": False, "dram": False}
     cost_range = 0.0
-    with _app.LOCK:
-        for ts, p, cp, dp, cnt_ in hs_repo.full_since(host, since, until, conn=_app.DB):
+    with db.read_snapshot(_app) as conn:
+        for ts, p, cp, dp, cnt_ in hs_repo.full_since(host, since, until, conn=conn):
             if p is not None:  have["gpu"] = True
             if cp is not None: have["cpu"] = True
             if dp is not None: have["dram"] = True
-        for ts, gws, cws, dws, cnt_ in hs_repo.wsec_full_since(host, since, until, conn=_app.DB):
+        for ts, gws, cws, dws, cnt_ in hs_repo.wsec_full_since(host, since, until, conn=conn):
             price = _app._price_at(ctx, ts)
             comp_kwh["gpu"] += (gws or 0) / 3_600_000.0
             comp_kwh["cpu"] += (cws or 0) / 3_600_000.0
@@ -132,7 +136,7 @@ def _host_machine(_app, ctx, host, since, until, now):
             cost_range += ((gws or 0) + (cws or 0) + (dws or 0)) / 3_600_000.0 * price
         def win_cost(start):
             tot = 0.0
-            for ts, wsec in hs_repo.total_wsec_since(host, start, conn=_app.DB):
+            for ts, wsec in hs_repo.total_wsec_since(host, start, conn=conn):
                 tot += (wsec or 0) / 3_600_000.0 * _app._price_at(ctx, ts)
             return round(tot, 2)
         lt = time.localtime(now)
@@ -166,10 +170,10 @@ def _api_costs_host(_app, host):
     from backend.db.repos import host_samples as hs_repo
     ctx = _app._cost_ctx()
     win = _app.time_window(request.args, "7d")
-    with _app.LOCK:
-        since = (hs_repo.min_ts_1h(host, conn=_app.DB) or win.end) if win.since is None else win.hour_since
+    with db.read_snapshot(_app) as conn:
+        since = (hs_repo.min_ts_1h(host, conn=conn) or win.end) if win.since is None else win.hour_since
         bk = _app.bucket_sec(since, win.end)
-        comp = hs_repo.comp_bucketed(host, since, bk, win.until, conn=_app.DB)
+        comp = hs_repo.comp_bucketed(host, since, bk, win.until, conn=conn)
     machine = _host_machine(_app, ctx, host, since, win.until, int(time.time()))
     have_gpu, have_cpu, have_dram = ("gpu" in machine["measured"], "cpu" in machine["measured"],
                                     "dram" in machine["measured"])
@@ -206,11 +210,11 @@ def api_costs():
     cur = ctx["currency"]
     win = _app.time_window(request.args, "7d")
     now = int(time.time())
-    with _app.LOCK:
-        since = (costs_repo.min_ts_samples_1h(conn=_app.DB) or win.end) if win.since is None else win.since
+    with db.read_snapshot(_app) as conn:
+        since = (costs_repo.min_ts_samples_1h(conn=conn) or win.end) if win.since is None else win.since
         hour_since = since if win.hour_since is None else win.hour_since
         bk = _app.bucket_sec(hour_since, win.end)
-        comp = costs_repo.samples_1h_comp_bucketed(hour_since, bk, win.until, conn=_app.DB)
+        comp = costs_repo.samples_1h_comp_bucketed(hour_since, bk, win.until, conn=conn)
         # component energy + cost over the range (tariff-aware, one streaming pass).
         # wsec/cpu_wsec/dram_wsec are each column's own accumulator -- already
         # interval-correct -- so all three components are history-proof here, no
@@ -218,7 +222,7 @@ def api_costs():
         # three-component shape).
         comp_kwh = {"gpu": 0.0, "cpu": 0.0, "dram": 0.0}
         cost_range = 0.0
-        for ts, p, cp, dp, cnt_, wsec, cpu_wsec, dram_wsec in costs_repo.samples_1h_full_since(hour_since, win.until, conn=_app.DB):
+        for ts, p, cp, dp, cnt_, wsec, cpu_wsec, dram_wsec in costs_repo.samples_1h_full_since(hour_since, win.until, conn=conn):
             price = _app._price_at(ctx, ts)
             gpu_kwh = (wsec or 0) / 3_600_000.0
             cpu_kwh = (cpu_wsec or 0) / 3_600_000.0
@@ -232,7 +236,7 @@ def api_costs():
         # accumulator, so the window totals are history-proof.
         def win_cost(start):
             tot = 0.0
-            for ts, wsec in costs_repo.samples_1h_total_wsec_since(start, conn=_app.DB):
+            for ts, wsec in costs_repo.samples_1h_total_wsec_since(start, conn=conn):
                 tot += (wsec or 0) / 3_600_000.0 * _app._price_at(ctx, ts)
             return round(tot, 2)
         lt = time.localtime(now)
@@ -242,7 +246,7 @@ def api_costs():
         # Each row now carries its OWN interval_sec, so accumulate wsec directly
         # instead of raw watts needing a later global multiply.
         acc = {}
-        for ts, kind, name, watts, interval_sec in costs_repo.power_proc_since(since, win.until, conn=_app.DB):
+        for ts, kind, name, watts, interval_sec in costs_repo.power_proc_since(since, win.until, conn=conn):
             a = acc.setdefault((kind, name), [0.0, 0.0])
             wsec = watts * (interval_sec or _app.INTERVAL)
             if ctx["mode"] == "dual" and ctx["is_night"](ts):
@@ -338,13 +342,13 @@ def api_cost_heatmap():
     span_min = span_max = None
     host = (request.args.get("host") or "").strip()
     try:
-        with _app.LOCK:
+        with db.read_snapshot(_app) as conn:
             if host and host != "local":
                 from backend.db.repos import host_samples as hs_repo
-                rows = hs_repo.heatmap(host, since, conn=_app.DB)
+                rows = hs_repo.heatmap(host, since, conn=conn)
             else:
-                rows = costs_repo.samples_1h_heatmap(since, conn=_app.DB)
-        # aggregate OUTSIDE the lock — pure Python, no _app.DB calls below
+                rows = costs_repo.samples_1h_heatmap(since, conn=conn)
+        # aggregate after releasing the read snapshot
         for ts, w, row_cnt in rows:
             lt = time.localtime(ts)
             # Python weekday(): Mon=0..Sun=6 — matches our locale day labels
@@ -492,12 +496,12 @@ def api_costs_energy():
     since = keys[0]
 
     try:
-        with _app.LOCK:
+        with db.read_snapshot(_app) as conn:
             if host and host not in ("local", "all"):
                 from backend.db.repos import host_samples as hs_repo
-                rows = hs_repo.total_wsec_since(host, since, conn=_app.DB)
+                rows = hs_repo.total_wsec_since(host, since, conn=conn)
             else:
-                rows = costs_repo.samples_1h_total_wsec_since(since, conn=_app.DB)
+                rows = costs_repo.samples_1h_total_wsec_since(since, conn=conn)
     except Exception:
         rows = []
 
@@ -545,14 +549,14 @@ def api_costs_entity():
     name = request.args.get("name", "")
     kind = request.args.get("kind", "")
     win = _app.time_window(request.args, "7d")
-    with _app.LOCK:
-        since = (costs_repo.min_ts_power_proc(conn=_app.DB) or win.end) if win.since is None else win.since
+    with db.read_snapshot(_app) as conn:
+        since = (costs_repo.min_ts_power_proc(conn=conn) or win.end) if win.since is None else win.since
         bk = _app.bucket_sec(since, win.end)
-        rows = costs_repo.power_proc_entity(name, since, bk, kind=kind, until=win.until, conn=_app.DB)
+        rows = costs_repo.power_proc_entity(name, since, bk, kind=kind, until=win.until, conn=conn)
         # cumulative tariff-aware cost needs per-bucket price; classify by bucket start ts
         vram_peak = None
         if kind != "cpu":
-            vram_peak = costs_repo.max_vram_for_service(name, since, win.until, conn=_app.DB)
+            vram_peak = costs_repo.max_vram_for_service(name, since, win.until, conn=conn)
     labels, watts, cost_cum, running, energy = [], [], [], 0.0, 0.0
     peak = 0.0
     # power_proc_entity now returns (bucket, wsec_sum, max_watts, avg_watts): the
