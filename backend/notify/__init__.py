@@ -483,6 +483,8 @@ def notify_host_down(s, rules):
                            f"{name} recovered after {dur} unreachable.", rules=rules)
                 _app._clear(key)
             else:
+                # An outage that never alerted (maintenance window) ends here too.
+                _HOST_DOWN_SINCE.pop(name, None)
                 _app._clear(rec_key)
             continue
         last_ok = entry.get("at")
