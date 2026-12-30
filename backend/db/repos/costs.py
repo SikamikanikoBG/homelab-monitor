@@ -155,8 +155,9 @@ def samples_1h_total_wsec_since(ts: int, conn=None) -> list:
     ).fetchall()
 
 
-# Concurrent sqlite3 fetches contend for the GIL on every converted row.
-# Only queue these large scans, never the collector or other queries.
+# Concurrent sqlite3 fetches contend for the GIL on every converted row, so
+# power_proc_since runs one at a time, for short ranges too. No other query
+# and no write waits for this lock.
 _power_proc_scan = Lock()
 
 
