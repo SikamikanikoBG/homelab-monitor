@@ -89,6 +89,22 @@ class TestHostRecovers(_HostDownCase):
         self.assertIn("unreachable", detail)
         self.assertIn("host:vader", self.cleared)
 
+    def test_outage_kept_quiet_by_a_window_does_not_count_towards_the_next(self):
+        # Down and back inside a maintenance window: _emit never arms the key.
+        first = {"data": {"host": {}}, "at": 1000, "window": 60, "error": "timeout"}
+        self.run_scan({"vader": first}, at=2000)
+        self.run_scan({"vader": {"data": {"host": {}}, "at": 2100, "window": 60}}, at=2100)
+
+        # Days later, a six-minute outage that does alert.
+        second = {"data": {"host": {}}, "at": 900000, "window": 60, "error": "timeout"}
+        self.run_scan({"vader": second}, at=900300)
+        with mock.patch.dict(self.app._NOTIFIED, {"host:vader": 1}, clear=False):
+            back = {"data": {"host": {}}, "at": 900360, "window": 60}
+            self.run_scan({"vader": back}, at=900360)
+
+        detail = dict((k, d) for k, _, _, d in self.emitted)["host:rec:vader"]
+        self.assertEqual(detail, "vader recovered after 6m 0s unreachable.")
+
     def test_recovery_without_prior_down_does_not_fire_recovery_alert(self):
         online = {"data": {"host": {}}, "at": 1990, "window": 60}
         self.run_scan({"vader": online}, at=2000)
