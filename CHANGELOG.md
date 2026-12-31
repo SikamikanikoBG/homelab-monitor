@@ -7,6 +7,13 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.4](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.4) — 2026-12-31 · **Costs that share the road**
+*Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity), [@ahad-hossin](https://github.com/ahad-hossin). Thank you.*
+
+**Fixed**
+- **Costs and Overview are fast again when several people have them open.** Since 0.45.3, a few long ranges opened at the same time could each take around ten seconds instead of about half a second. (#440, thanks [@dirtyvanity](https://github.com/dirtyvanity))
+- **"Recovered after …" quotes the right downtime.** If a host went down and came back during a maintenance window, that outage was never forgotten, and the next recovery message could say "14d" instead of "6m". (#439, thanks [@ahad-hossin](https://github.com/ahad-hossin))
+
 ## [0.45.3](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.3) — 2026-12-29 · **Costs that wait for no lock**
 *Contributions in this release: [@ahad-hossin](https://github.com/ahad-hossin) (first PR), [@dirtyvanity](https://github.com/dirtyvanity). Thank you.*
 
