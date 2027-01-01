@@ -1799,6 +1799,9 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
 .toast.ok .ic svg{stroke:var(--ok)}.toast.warning .ic svg{stroke:var(--warn)}.toast.critical .ic svg{stroke:var(--crit)}.toast{align-items:center}.toast::after{height:2px;opacity:.2}
 .card:has(.sharewrap){-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:680px){.sharepop{z-index:8300;bottom:calc(72px + env(safe-area-inset-bottom));max-height:calc(100dvh - 92px);overflow:auto}}
+/* Sticky, as the boxes it is about can be a screen above the Save button. */
+#al_number_note{position:sticky;bottom:0;margin-top:4px;color:var(--crit);background:var(--card)}
+@media (max-width:680px){#al_number_note{bottom:calc(64px + env(safe-area-inset-bottom))}}
 .mcp-pop pre.cmd{background:var(--inset);border:1px solid var(--bd);border-radius:7px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ag-dialog .ag-btn.pri{background:var(--btn);border-color:var(--btn);color:var(--btnt)}
 @media (max-width:860px){.umodal .btn,.logdrawer-btn{height:44px}.umodal .box{max-height:88vh}.umodal .hd .x{width:40px;height:40px}#askmodal .ft .btn{flex:1;justify-content:center}}
@@ -2693,6 +2696,7 @@ body:not(.display) .mc-fleetbar .mc-fb-div{border:0;padding-left:0}
           <span data-i18n="set.gpu_missing">Alert when a card stops reporting</span></label>
       </div>
 
+      <p class="cap" id="al_number_note" role="alert"></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
         <button class="rb on" id="al_save" data-i18n="btn.save">Save</button>
         <button class="rb"    id="al_test" data-i18n="btn.test_alert">Send test alert</button>
@@ -7109,6 +7113,7 @@ let ALERTS_LOADED=false;
 async function loadAlerts(){
   let j; try{ j=await(await fetch('/api/settings')).json(); }catch(e){ return; }
   const s=j.settings||{};
+  document.getElementById('al_number_note').textContent='';
   document.getElementById('al_enabled').checked = s.alerts_enabled==='1';
   document.getElementById('al_ntfy_topic').value  = s.ntfy_topic||'';
   document.getElementById('al_ntfy_server').value = s.ntfy_server||'';
@@ -7351,13 +7356,14 @@ const ALERT_NUMBER_BOXES={
   al_gpu_vram:'GPU VRAM alert',
   al_gpu_vram_free:'Free VRAM alert',
 };
-let _numberRefused=false;   // one of these boxes stopped a save since the last Save
+// The toast goes away, and a cleared or corrected box isn't always saved by itself,
+// so the note above the Save button stays until the next save that isn't refused here.
 function refuseUnreadableNumber(level){
   const id=Object.keys(ALERT_NUMBER_BOXES).find(k=>document.getElementById(k).validity.badInput);
-  if(!id) return false;
-  _numberRefused=true;
-  showAlertStatus(level, ALERT_NUMBER_BOXES[id]+' must be a whole number.');
-  return true;
+  const error=id ? ALERT_NUMBER_BOXES[id]+' must be a whole number.' : '';
+  document.getElementById('al_number_note').textContent=error && error+' Nothing was saved. Correct or clear it, then press Save.';
+  if(error) showAlertStatus(level, error);
+  return !!error;
 }
 function collectSettingsBody(){
   const body={
@@ -7451,7 +7457,6 @@ async function saveAlerts(){
   document.getElementById('al_webhook').value='';
   const mtok=document.getElementById('al_mlflow_token'); if(mtok) mtok.value='';
   await loadAlerts();
-  _numberRefused=false;   // the form shows what is saved again
   showAlertStatus('ok',I18N.t('toast.settings_saved','Settings saved.'));
 }
 
@@ -7491,19 +7496,6 @@ function wireAutoSave(){
   const rmChk=document.getElementById('al_reduced_motion');
   if(rmChk) rmChk.addEventListener('change', () => applyReducedMotion(rmChk.checked));
   AUTOSAVE_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', scheduleAutoSave); });
-  // No change event fires between an unreadable number and an empty box, as both
-  // have an empty value, and the GPU boxes don't save by themselves. So after an
-  // error, save each time one of these boxes is left, but not while one is typed in:
-  // the finished number has to be the one that is saved.
-  Object.keys(ALERT_NUMBER_BOXES).forEach(id=>{
-    const el=document.getElementById(id);
-    el.addEventListener('blur', ()=>{
-      if(document.activeElement===el) return;     // only the window or tab was left
-      if(el.validity.badInput) _numberRefused=true;
-      if(_numberRefused) scheduleAutoSave();
-    });
-    el.addEventListener('input', ()=>{ if(_numberRefused) clearTimeout(_autosaveTimer); });
-  });
   // Tariff mode is toggled by buttons (no change event) — autosave on those too.
   ['al_mode_single','al_mode_dual'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', scheduleAutoSave); });
 }

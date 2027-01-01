@@ -45,21 +45,18 @@ const BOXES = {
 const boxes = {};
 const posts = [];
 const shown = [];
-let waiting = null;   // the save the page's timer would start
 const ctx = {
   JSON,
   AI_SERVERS_LOADED: false,
   TARIFF_DUAL: false,
   I18N: { t: (key, text) => text },
-  setTimeout: fn => { waiting = fn; },
-  clearTimeout() { waiting = null; },
+  scheduleAutoSave() {},
   async loadAlerts() {},
   fillBrief() {},
   showAlertStatus: (level, text) => shown.push([level, text]),
   document: {
-    activeElement: null,
     getElementById: id => boxes[id]
-      || (boxes[id] = { value: '', checked: false, validity: { badInput: false }, addEventListener() {} }),
+      || (boxes[id] = { value: '', checked: false, validity: { badInput: false } }),
   },
   async fetch(url, opt) {
     if (opt) posts.push(JSON.parse(opt.body));
@@ -69,10 +66,9 @@ const ctx = {
 vm.createContext(ctx);
 // The check is taken with the save functions, so a page without it fails below.
 const check = SRC.includes('\nfunction refuseUnreadableNumber(')
-  ? [take('const ALERT_NUMBER_BOXES='), line(/^let _numberRefused.*$/m), take('function refuseUnreadableNumber(')] : [];
-vm.runInContext([line(/^let _autosaveTimer.*$/m), line(/^function scheduleAutoSave.*$/m), ...check, take('function collectSettingsBody('),
-  take('async function saveAlerts('), take('async function autoSaveSettings('),
-  line(/^const AUTOSAVE_IDS=[^;]*;/m), take('function wireAutoSave(')].join('\n'), ctx);
+  ? [take('const ALERT_NUMBER_BOXES='), take('function refuseUnreadableNumber(')] : [];
+vm.runInContext([line(/^let _autosaveTimer.*$/m), ...check, take('function collectSettingsBody('),
+  take('async function saveAlerts('), take('async function autoSaveSettings(')].join('\n'), ctx);
 
 const SAVES = { 'automatic save': ctx.autoSaveSettings, 'Save button': ctx.saveAlerts };
 
@@ -118,61 +114,18 @@ const typed = value => ({ value, checked: false, validity: { badInput: false } }
     }
   }
 
-  // Between "8e" and an empty box the browser fires no change event, only input and blur.
-  const handlers = {};
-  for (const id of Object.keys(BOXES)) {
-    boxes[id] = { ...typed(BOXES[id][0]), addEventListener: (type, fn) => { handlers[`${id} ${type}`] = fn; } };
+  // After an error, a box that is cleared may send no change event and so no save.
+  // The note has to stay until a save is let through or the form is filled again.
+  for (const how of Object.keys(SAVES)) {
+    const note = () => boxes.al_number_note.textContent;
+    await save(how, { al_gpu_temp: unreadable() });
+    assert.match(note(), /^GPU temperature alert must be a whole number\. .*press Save/, `${how}: the note stays`);
+    await save(how, {});
+    assert.strictEqual(note(), '', `${how}: a good save clears the note`);
   }
-  ctx.wireAutoSave();
-  const fill = (id, value, badInput = false) => {
-    Object.assign(boxes[id], { value, validity: { badInput } });
-    handlers[`${id} input`]();
-  };
-  // Leaving only the window or tab also fires blur, but the box stays the active element.
-  const leave = (id, windowOnly = false) => {
-    ctx.document.activeElement = windowOnly ? boxes[id] : null;
-    handlers[`${id} blur`]();
-  };
-  const savedBy = async start => { posts.length = 0; await start(); return posts[0]; };
-  const ids = Object.keys(BOXES);
-  for (const id of ids) {
-    const [value, key] = BOXES[id];
-    const next = ids[(ids.indexOf(id) + 1) % ids.length];
-    for (const how of [null, ...Object.keys(SAVES)]) {
-      const name = `${id}, ${how ? `error from the ${how}` : 'error not shown yet'}`;
-      await ctx.saveAlerts();          // a good Save ends what the last round left behind
-      waiting = null;
-      leave(id);
-      assert.strictEqual(waiting, null, `${name}: without an error, leaving a box saves nothing`);
-
-      fill(id, '', true);
-      if (how) await SAVES[how]();
-      else leave(id);
-      fill(id, '');
-      assert.strictEqual(waiting, null, `${name}: nothing is saved while the box is typed in`);
-      leave(id, true);
-      assert.strictEqual(waiting, null, `${name}: nothing is saved by leaving the window`);
-      leave(id);
-      assert.ok(waiting, `${name}: clearing the box is saved`);
-      assert.notStrictEqual((await savedBy(waiting))[key], value, name);
-
-      // Corrected after that save, and so is a number typed in the next box.
-      for (const box of [id, next]) {
-        waiting = null;
-        fill(box, BOXES[box][0]);
-        leave(box);
-        assert.ok(waiting, `${name}: the finished number in ${box} is saved`);
-        assert.strictEqual((await savedBy(waiting))[BOXES[box][1]], BOXES[box][0], name);
-      }
-    }
-  }
-  await ctx.saveAlerts();
-  ctx.scheduleAutoSave();
-  fill('al_disk', '75');
-  assert.ok(waiting, 'without an error, typing leaves a waiting save alone');
-  waiting = null;
-  fill('al_disk', '', true);
-  leave('al_disk');
-  assert.ok(waiting, 'leaving an unreadable number shows the error');
+  await save('Save button', { al_ram: unreadable() });
+  vm.runInContext(take('async function loadAlerts('), ctx);
+  await ctx.loadAlerts().catch(() => {});   // the rest of the form is not set up here
+  assert.strictEqual(boxes.al_number_note.textContent, '', 'a form filled again has no note');
   console.log('ok: an unreadable alert number is refused, not saved as an empty box');
 })().catch(e => { console.error(e); process.exit(1); });
