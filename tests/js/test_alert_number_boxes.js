@@ -57,6 +57,7 @@ const ctx = {
   fillBrief() {},
   showAlertStatus: (level, text) => shown.push([level, text]),
   document: {
+    activeElement: null,
     getElementById: id => boxes[id]
       || (boxes[id] = { value: '', checked: false, validity: { badInput: false }, addEventListener() {} }),
   },
@@ -127,36 +128,51 @@ const typed = value => ({ value, checked: false, validity: { badInput: false } }
     Object.assign(boxes[id], { value, validity: { badInput } });
     handlers[`${id} input`]();
   };
-  const leave = id => handlers[`${id} blur`]();
+  // Leaving only the window or tab also fires blur, but the box stays the active element.
+  const leave = (id, windowOnly = false) => {
+    ctx.document.activeElement = windowOnly ? boxes[id] : null;
+    handlers[`${id} blur`]();
+  };
+  const savedBy = async start => { posts.length = 0; await start(); return posts[0]; };
   const ids = Object.keys(BOXES);
   for (const id of ids) {
     const [value, key] = BOXES[id];
     const next = ids[(ids.indexOf(id) + 1) % ids.length];
     for (const how of [null, ...Object.keys(SAVES)]) {
       const name = `${id}, ${how ? `error from the ${how}` : 'error not shown yet'}`;
+      await ctx.saveAlerts();          // a good Save ends what the last round left behind
       waiting = null;
       leave(id);
-      assert.strictEqual(waiting, null, `${name}: leaving a box that is fine saves nothing`);
-      fill(id, '', true);
-      leave(id);
-      assert.ok(waiting, `${name}: leaving an unreadable number shows the error`);
-      if (how) await SAVES[how]();
+      assert.strictEqual(waiting, null, `${name}: without an error, leaving a box saves nothing`);
 
-      // Back from the next box to correct it, with a pause in the middle.
-      leave(next);
-      assert.ok(waiting, `${name}: leaving the next box looks again`);
+      fill(id, '', true);
+      if (how) await SAVES[how]();
+      else leave(id);
       fill(id, '');
       assert.strictEqual(waiting, null, `${name}: nothing is saved while the box is typed in`);
-      fill(id, value);
+      leave(id, true);
+      assert.strictEqual(waiting, null, `${name}: nothing is saved by leaving the window`);
       leave(id);
-      assert.ok(waiting, `${name}: the corrected number is saved`);
-      posts.length = 0;
-      await waiting();
-      assert.strictEqual(posts[0][key], value, name);
+      assert.ok(waiting, `${name}: clearing the box is saved`);
+      assert.notStrictEqual((await savedBy(waiting))[key], value, name);
+
+      // Corrected after that save, and so is a number typed in the next box.
+      for (const box of [id, next]) {
+        waiting = null;
+        fill(box, BOXES[box][0]);
+        leave(box);
+        assert.ok(waiting, `${name}: the finished number in ${box} is saved`);
+        assert.strictEqual((await savedBy(waiting))[BOXES[box][1]], BOXES[box][0], name);
+      }
     }
   }
+  await ctx.saveAlerts();
   ctx.scheduleAutoSave();
   fill('al_disk', '75');
   assert.ok(waiting, 'without an error, typing leaves a waiting save alone');
+  waiting = null;
+  fill('al_disk', '', true);
+  leave('al_disk');
+  assert.ok(waiting, 'leaving an unreadable number shows the error');
   console.log('ok: an unreadable alert number is refused, not saved as an empty box');
 })().catch(e => { console.error(e); process.exit(1); });
