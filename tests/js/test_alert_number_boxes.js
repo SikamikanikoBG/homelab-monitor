@@ -24,8 +24,11 @@ function take(marker) {
   const end = SRC.indexOf('\n}', start);
   return SRC.slice(start + 1, end + 2);
 }
-const flags = SRC.match(/^let _autosaveTimer.*$/m);
-if (!flags) throw new Error('_autosaveTimer was not found');
+function line(pattern) {
+  const found = SRC.match(pattern);
+  if (!found) throw new Error(`${pattern} was not found in ${DASH}.`);
+  return found[0];
+}
 
 // Each box with a readable value and the setting it is saved as.
 const BOXES = {
@@ -42,18 +45,19 @@ const BOXES = {
 const boxes = {};
 const posts = [];
 const shown = [];
+let scheduled = 0;
 const ctx = {
   JSON,
   AI_SERVERS_LOADED: false,
   TARIFF_DUAL: false,
   I18N: { t: (key, text) => text },
-  scheduleAutoSave() {},
+  scheduleAutoSave() { scheduled++; },
   async loadAlerts() {},
   fillBrief() {},
   showAlertStatus: (level, text) => shown.push([level, text]),
   document: {
     getElementById: id => boxes[id]
-      || (boxes[id] = { value: '', checked: false, validity: { badInput: false } }),
+      || (boxes[id] = { value: '', checked: false, validity: { badInput: false }, addEventListener() {} }),
   },
   async fetch(url, opt) {
     if (opt) posts.push(JSON.parse(opt.body));
@@ -62,10 +66,11 @@ const ctx = {
 };
 vm.createContext(ctx);
 // The check is taken with the save functions, so a page without it fails below.
-const check = SRC.includes('\nfunction unreadableAlertNumber(')
-  ? [take('const ALERT_NUMBER_BOXES='), take('function unreadableAlertNumber(')] : [];
-vm.runInContext([flags[0], ...check, take('function collectSettingsBody('),
-  take('async function saveAlerts('), take('async function autoSaveSettings(')].join('\n'), ctx);
+const check = SRC.includes('\nfunction refuseUnreadableNumber(')
+  ? [take('const ALERT_NUMBER_BOXES='), line(/^let _numberRefused.*$/m), take('function refuseUnreadableNumber(')] : [];
+vm.runInContext([line(/^let _autosaveTimer.*$/m), ...check, take('function collectSettingsBody('),
+  take('async function saveAlerts('), take('async function autoSaveSettings('),
+  line(/^const AUTOSAVE_IDS=[^;]*;/m), take('function wireAutoSave(')].join('\n'), ctx);
 
 const SAVES = { 'automatic save': ctx.autoSaveSettings, 'Save button': ctx.saveAlerts };
 
@@ -105,6 +110,31 @@ const typed = value => ({ value, checked: false, validity: { badInput: false } }
     // The hub refuses this one, so it has to arrive as typed.
     const long = await save(how, { al_ram_sustain: typed('5000') });
     assert.strictEqual(long.sent.ram_sustain_s, '5000', `${how}: a too long RAM sustain is not cut to 3600`);
+    for (const [value, sent] of [['-5', '0'], ['90.5', '90'], ['', '300']]) {
+      const other = await save(how, { al_ram_sustain: typed(value) });
+      assert.strictEqual(other.sent.ram_sustain_s, sent, `${how}: RAM sustain "${value}" is still saved as ${sent}`);
+    }
+  }
+
+  // Between "8e" and an empty box the browser fires no change event, only blur.
+  const handlers = {};
+  for (const id of Object.keys(BOXES)) {
+    boxes[id] = { ...typed(BOXES[id][0]), addEventListener: (type, fn) => { handlers[`${id} ${type}`] = fn; } };
+  }
+  ctx.wireAutoSave();
+  const leave = id => { scheduled = 0; handlers[`${id} blur`](); return scheduled; };
+  for (const id of Object.keys(BOXES)) {
+    for (const how of Object.keys(SAVES)) {
+      boxes[id].value = BOXES[id][0];
+      await SAVES[how]();
+      assert.strictEqual(leave(id), 0, `${id}: leaving a box that is fine saves nothing`);
+      boxes[id].value = '';
+      boxes[id].validity.badInput = true;
+      assert.strictEqual(leave(id), 1, `${id}: leaving an unreadable number shows the error`);
+      await SAVES[how]();
+      boxes[id].validity.badInput = false;
+      assert.strictEqual(leave(id), 1, `${id}: clearing it after an error from the ${how} is saved`);
+    }
   }
   console.log('ok: an unreadable alert number is refused, not saved as an empty box');
 })().catch(e => { console.error(e); process.exit(1); });
