@@ -7490,10 +7490,15 @@ function wireAutoSave(){
   if(rmChk) rmChk.addEventListener('change', () => applyReducedMotion(rmChk.checked));
   AUTOSAVE_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', scheduleAutoSave); });
   // No change event fires between an unreadable number and an empty box, as both
-  // have an empty value. So also look when one of these boxes is left.
+  // have an empty value. So after an error, save when one of these boxes is left, and
+  // wait while one is typed in: half a number must not be saved.
   Object.keys(ALERT_NUMBER_BOXES).forEach(id=>{
     const el=document.getElementById(id);
-    el.addEventListener('blur', ()=>{ if(_numberRefused || el.validity.badInput) scheduleAutoSave(); });
+    el.addEventListener('blur', ()=>{
+      if(el.validity.badInput) _numberRefused=true;
+      if(_numberRefused) scheduleAutoSave();
+    });
+    el.addEventListener('input', ()=>{ if(_numberRefused) clearTimeout(_autosaveTimer); });
   });
   // Tariff mode is toggled by buttons (no change event) — autosave on those too.
   ['al_mode_single','al_mode_dual'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', scheduleAutoSave); });

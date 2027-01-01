@@ -30,28 +30,29 @@ function line(pattern) {
   return found[0];
 }
 
-// Each box with a readable value and the setting it is saved as.
+// Each box with a readable value, the setting it is saved as and its name in the error.
 const BOXES = {
-  al_disk: ['80', 'disk_alert_pct'],
-  al_ram: ['85', 'ram_alert_pct'],
-  al_ram_sustain: ['600', 'ram_sustain_s'],
-  al_gpu_temp: ['70', 'gpu_temp_alert_c'],
-  al_gpu_temp_sustain: ['60', 'gpu_temp_sustain_s'],
-  al_gpu_thr_sustain: ['90', 'gpu_throttle_sustain_s'],
-  al_gpu_vram: ['88', 'gpu_vram_alert_pct'],
-  al_gpu_vram_free: ['3000', 'gpu_vram_free_alert_mb'],
+  al_disk: ['80', 'disk_alert_pct', 'Disk alert threshold'],
+  al_ram: ['85', 'ram_alert_pct', 'RAM alert threshold'],
+  al_ram_sustain: ['600', 'ram_sustain_s', 'RAM sustain'],
+  al_gpu_temp: ['70', 'gpu_temp_alert_c', 'GPU temperature alert'],
+  al_gpu_temp_sustain: ['60', 'gpu_temp_sustain_s', 'GPU temperature sustain'],
+  al_gpu_thr_sustain: ['90', 'gpu_throttle_sustain_s', 'GPU throttle sustain'],
+  al_gpu_vram: ['88', 'gpu_vram_alert_pct', 'GPU VRAM alert'],
+  al_gpu_vram_free: ['3000', 'gpu_vram_free_alert_mb', 'Free VRAM alert'],
 };
 
 const boxes = {};
 const posts = [];
 const shown = [];
-let scheduled = 0;
+let waiting = null;   // the save the page's timer would start
 const ctx = {
   JSON,
   AI_SERVERS_LOADED: false,
   TARIFF_DUAL: false,
   I18N: { t: (key, text) => text },
-  scheduleAutoSave() { scheduled++; },
+  setTimeout: fn => { waiting = fn; },
+  clearTimeout() { waiting = null; },
   async loadAlerts() {},
   fillBrief() {},
   showAlertStatus: (level, text) => shown.push([level, text]),
@@ -68,7 +69,7 @@ vm.createContext(ctx);
 // The check is taken with the save functions, so a page without it fails below.
 const check = SRC.includes('\nfunction refuseUnreadableNumber(')
   ? [take('const ALERT_NUMBER_BOXES='), line(/^let _numberRefused.*$/m), take('function refuseUnreadableNumber(')] : [];
-vm.runInContext([line(/^let _autosaveTimer.*$/m), ...check, take('function collectSettingsBody('),
+vm.runInContext([line(/^let _autosaveTimer.*$/m), line(/^function scheduleAutoSave.*$/m), ...check, take('function collectSettingsBody('),
   take('async function saveAlerts('), take('async function autoSaveSettings('),
   line(/^const AUTOSAVE_IDS=[^;]*;/m), take('function wireAutoSave(')].join('\n'), ctx);
 
@@ -98,7 +99,7 @@ const typed = value => ({ value, checked: false, validity: { badInput: false } }
       const bad = await save(how, { [id]: unreadable() });
       assert.strictEqual(bad.sent, undefined, `${how}: nothing is saved with an unreadable ${id}`);
       assert.notStrictEqual(bad.level, 'ok', `${how}: an unreadable ${id} is an error`);
-      assert.match(bad.text, /must be a whole number/);
+      assert.strictEqual(bad.text, `${BOXES[id][2]} must be a whole number.`);
     }
 
     const cleared = await save(how, { al_ram: typed(''), al_gpu_vram_free: typed(''), al_ram_sustain: typed('') });
@@ -116,25 +117,46 @@ const typed = value => ({ value, checked: false, validity: { badInput: false } }
     }
   }
 
-  // Between "8e" and an empty box the browser fires no change event, only blur.
+  // Between "8e" and an empty box the browser fires no change event, only input and blur.
   const handlers = {};
   for (const id of Object.keys(BOXES)) {
     boxes[id] = { ...typed(BOXES[id][0]), addEventListener: (type, fn) => { handlers[`${id} ${type}`] = fn; } };
   }
   ctx.wireAutoSave();
-  const leave = id => { scheduled = 0; handlers[`${id} blur`](); return scheduled; };
-  for (const id of Object.keys(BOXES)) {
-    for (const how of Object.keys(SAVES)) {
-      boxes[id].value = BOXES[id][0];
-      await SAVES[how]();
-      assert.strictEqual(leave(id), 0, `${id}: leaving a box that is fine saves nothing`);
-      boxes[id].value = '';
-      boxes[id].validity.badInput = true;
-      assert.strictEqual(leave(id), 1, `${id}: leaving an unreadable number shows the error`);
-      await SAVES[how]();
-      boxes[id].validity.badInput = false;
-      assert.strictEqual(leave(id), 1, `${id}: clearing it after an error from the ${how} is saved`);
+  const fill = (id, value, badInput = false) => {
+    Object.assign(boxes[id], { value, validity: { badInput } });
+    handlers[`${id} input`]();
+  };
+  const leave = id => handlers[`${id} blur`]();
+  const ids = Object.keys(BOXES);
+  for (const id of ids) {
+    const [value, key] = BOXES[id];
+    const next = ids[(ids.indexOf(id) + 1) % ids.length];
+    for (const how of [null, ...Object.keys(SAVES)]) {
+      const name = `${id}, ${how ? `error from the ${how}` : 'error not shown yet'}`;
+      waiting = null;
+      leave(id);
+      assert.strictEqual(waiting, null, `${name}: leaving a box that is fine saves nothing`);
+      fill(id, '', true);
+      leave(id);
+      assert.ok(waiting, `${name}: leaving an unreadable number shows the error`);
+      if (how) await SAVES[how]();
+
+      // Back from the next box to correct it, with a pause in the middle.
+      leave(next);
+      assert.ok(waiting, `${name}: leaving the next box looks again`);
+      fill(id, '');
+      assert.strictEqual(waiting, null, `${name}: nothing is saved while the box is typed in`);
+      fill(id, value);
+      leave(id);
+      assert.ok(waiting, `${name}: the corrected number is saved`);
+      posts.length = 0;
+      await waiting();
+      assert.strictEqual(posts[0][key], value, name);
     }
   }
+  ctx.scheduleAutoSave();
+  fill('al_disk', '75');
+  assert.ok(waiting, 'without an error, typing leaves a waiting save alone');
   console.log('ok: an unreadable alert number is refused, not saved as an empty box');
 })().catch(e => { console.error(e); process.exit(1); });
