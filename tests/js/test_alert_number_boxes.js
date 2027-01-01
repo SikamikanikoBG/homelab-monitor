@@ -116,6 +116,8 @@ const typed = value => ({ value, checked: false, validity: { badInput: false } }
 
   // After an error, a box that is cleared may send no change event and so no save.
   // The note has to stay until a save is let through or the form is filled again.
+  // The stand-in page makes up any element it is asked for, so look for the real one.
+  assert.match(SRC, /<p [^>]*id="al_number_note"/, 'the page has the note');
   for (const how of Object.keys(SAVES)) {
     const note = () => boxes.al_number_note.textContent;
     await save(how, { al_gpu_temp: unreadable() });

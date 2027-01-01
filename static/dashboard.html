@@ -1801,7 +1801,6 @@ body.mc-customizing .mc-board .mc-widget{ border-radius:12px }
 @media (max-width:680px){.sharepop{z-index:8300;bottom:calc(72px + env(safe-area-inset-bottom));max-height:calc(100dvh - 92px);overflow:auto}}
 /* Sticky, as the boxes it is about can be a screen above the Save button. */
 #al_number_note{position:sticky;bottom:0;margin-top:4px;color:var(--crit);background:var(--card)}
-@media (max-width:680px){#al_number_note{bottom:calc(64px + env(safe-area-inset-bottom))}}
 .mcp-pop pre.cmd{background:var(--inset);border:1px solid var(--bd);border-radius:7px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ag-dialog .ag-btn.pri{background:var(--btn);border-color:var(--btn);color:var(--btnt)}
 @media (max-width:860px){.umodal .btn,.logdrawer-btn{height:44px}.umodal .box{max-height:88vh}.umodal .hd .x{width:40px;height:40px}#askmodal .ft .btn{flex:1;justify-content:center}}
@@ -1984,6 +1983,7 @@ body:not(.display) .mc-fleetbar .mc-fb-div{border:0;padding-left:0}
   .ctlbtns .btn-mini,.ct-extra .btn-mini{min-height:44px;flex:1;font-size:13px}.ctlbtns .ct-more{flex:0 0 48px}
   .subtabs{overflow-x:auto}.subtab{white-space:nowrap;min-height:44px}
   #botbar{display:flex;position:sticky;bottom:0;z-index:7000;grid-column:1/-1;background:#22262b;border-top:1px solid #3a414a;padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
+  #al_number_note{bottom:calc(64px + env(safe-area-inset-bottom))}   /* above the bar */
   #botbar button{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:8px;background:none;color:#ccd2d9;font:inherit;font-size:12px;cursor:pointer}
   #botbar button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #botbar button.on{background:#454c56;color:#fff}#botbar svg{width:20px;height:20px;opacity:1}
