@@ -7339,6 +7339,22 @@ function toast(level,text){
 function showAlertStatus(level,text){
   toast(level,text);
 }
+// The browser reports a number it can't read, like "8e", as an empty value, and
+// an empty box means "off" or "use the default". So look for one before saving.
+const ALERT_NUMBER_BOXES={
+  al_disk:'Disk alert threshold',
+  al_ram:'RAM alert threshold',
+  al_ram_sustain:'RAM sustain',
+  al_gpu_temp:'GPU temperature alert',
+  al_gpu_temp_sustain:'GPU temperature sustain',
+  al_gpu_thr_sustain:'GPU throttle sustain',
+  al_gpu_vram:'GPU VRAM alert',
+  al_gpu_vram_free:'Free VRAM alert',
+};
+function unreadableAlertNumber(){
+  const id=Object.keys(ALERT_NUMBER_BOXES).find(k=>document.getElementById(k).validity.badInput);
+  return id ? ALERT_NUMBER_BOXES[id]+' must be a whole number.' : '';
+}
 function collectSettingsBody(){
   const body={
     alerts_enabled:   document.getElementById('al_enabled').checked ? '1' : '0',
@@ -7353,11 +7369,11 @@ function collectSettingsBody(){
     email_username:   document.getElementById('al_email_user').value.trim(),
     alert_min_level:  document.getElementById('al_minlevel').value,
     disk_alert_pct:   (v=>{const n=parseInt(v,10);return String(isNaN(n)?90:Math.max(0,Math.min(99,n)));})(document.getElementById('al_disk').value),
-    // Sent as typed: blank has a meaning here (RAM off, default free-VRAM limit)
-    // and the hub answers an out-of-range value with an error to show.
+    // Sent as typed: blank has a meaning here (RAM off, default sustain and
+    // free-VRAM limit) and the hub answers an out-of-range value with an error to show.
     ram_alert_pct:    document.getElementById('al_ram').value.trim(),
     gpu_vram_free_alert_mb: document.getElementById('al_gpu_vram_free').value.trim(),
-    ram_sustain_s:    (v=>{const n=parseInt(v,10);return String(isNaN(n)?300:Math.max(0,Math.min(3600,n)));})(document.getElementById('al_ram_sustain').value),
+    ram_sustain_s:    document.getElementById('al_ram_sustain').value.trim()||'300',
     // Clamped rather than trusted: a threshold typed as 0 (or as junk) would
     // otherwise turn a thermal alert into a permanent one.
     gpu_temp_alert_c:       (v=>{const n=parseInt(v,10);return String(isNaN(n)?84:Math.max(50,Math.min(110,n)));})(document.getElementById('al_gpu_temp').value),
@@ -7418,6 +7434,8 @@ function collectSettingsBody(){
 }
 
 async function saveAlerts(){
+  const bad=unreadableAlertNumber();
+  if(bad){ showAlertStatus('critical', bad); return; }
   const body=collectSettingsBody();
   let j; try{ j=await(await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(body)})).json(); }catch(e){ showAlertStatus('critical','Could not save settings: '+e); return; }
@@ -7445,6 +7463,8 @@ async function autoSaveSettings(){
   if(_autosaveBusy){ scheduleAutoSave(); return; }     // a save is in flight — retry after it
   _autosaveBusy=true;
   try{
+    const bad=unreadableAlertNumber();
+    if(bad){ showAlertStatus('warning', bad); return; }
     const body=collectSettingsBody();
     let j; try{ j=await(await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(body)})).json(); }
