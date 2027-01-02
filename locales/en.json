@@ -452,6 +452,7 @@
   "disks.none": "No disks reported yet.",
   "disks.host_offline": "Host is offline",
   "disks.host_offline_d": "A disk scan runs live over SSH, so <b>{host}</b> has to be reachable. It will be available again once the host is back.",
+  "disks.host_stale_d": "A disk scan runs live over SSH, and the hub has not read <b>{host}</b> yet since it restarted. It will be available again once the hub has.",
   "disks.win_unsupported": "Not available on Windows hosts yet",
   "disks.win_unsupported_d": "Disk-content analysis uses the POSIX <code>du</code>, which Windows hosts don't provide. Their disk usage totals still show on the Host tab.",
   "disks.usage": "— {used} / {total} GB · {pct}% used",

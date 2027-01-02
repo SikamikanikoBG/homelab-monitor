@@ -10086,7 +10086,9 @@ async function renderDisksTab(){
     // scan needs POSIX du — so say which of the two is missing rather than
     // drawing a Scan button that will fail.
     if(!HOST_DATA || !HOST_DATA.online){
-      _dskNotice(root, isStale(HOST_DATA) ? staleLabel(HOST_DATA) : I18N.t('disks.host_offline','Host is offline'),
+      if(isStale(HOST_DATA)) _dskNotice(root, staleLabel(HOST_DATA),
+        I18N.tf('disks.host_stale_d','A disk scan runs live over SSH, and the hub has not read <b>{host}</b> yet since it restarted. It will be available again once the hub has.',{host:esc(host)}));
+      else _dskNotice(root, I18N.t('disks.host_offline','Host is offline'),
         I18N.tf('disks.host_offline_d','A disk scan runs live over SSH, so <b>{host}</b> has to be reachable. It will be available again once the host is back.',{host:esc(host)}));
       return;
     }
@@ -10701,6 +10703,9 @@ function describeMissingCapability(tabId){
       const parts = [];
       if(g.util != null) parts.push(`${Math.round(g.util)}% util`);
       if(g.mem_total > 0) parts.push(`${Math.round(g.mem_used||0)} / ${Math.round(g.mem_total)} MB VRAM`);
+      // Not being read: these are the last figures, so give their age.
+      const row = FLEET.hosts.find(h => h.name === CURRENT_HOST);
+      if(parts.length && !row.online) parts.push(staleLabel(row));
       const stats = parts.join(' · ');
       const why = gvendor === 'nvidia'
         ? `need <code>nvidia-smi</code>, which isn't reachable on this host`
