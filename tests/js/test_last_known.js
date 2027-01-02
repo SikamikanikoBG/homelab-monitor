@@ -10,7 +10,8 @@
  *   - the server alone decides who is stale: a host it calls offline is painted
  *     offline, and only a stale or online one fills the host tabs;
  *   - when the hub goes live, its old health values are replaced at once;
- *   - a live frame of old values never lands on the end of a chart.
+ *   - a live frame of old values never lands on the end of a chart;
+ *   - the Disks and AI Models notices say what is old, and what they wait for.
  *
  * Same technique as test_gpu_nav_tabs.js: the functions are lifted out of the
  * shipped static/dashboard.html and run in a `vm` context.
@@ -29,7 +30,7 @@ const DASH = process.env.DASHBOARD_HTML
 const SRC = fs.readFileSync(DASH, 'utf8');
 
 function takeFunction(name) {
-  const start = SRC.indexOf(`\nfunction ${name}(`);
+  const start = SRC.search(new RegExp(`\\n(async )?function ${name}\\(`));
   if (start < 0) throw new Error(`function ${name}() was not found in ${DASH}.`);
   const line = SRC.slice(start + 1, SRC.indexOf('\n', start + 1));
   if (line.endsWith('}')) return line;                    // a one-liner
@@ -38,11 +39,11 @@ function takeFunction(name) {
 
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const nodes = {};
-const $ = id => (nodes[id] = nodes[id] || { innerHTML: '', textContent: '', querySelectorAll: () => [] });
+const $ = id => (nodes[id] = nodes[id] || { innerHTML: '', textContent: '', dataset: {}, querySelectorAll: () => [] });
 const merged = [];
 let healthLoads = 0;
 const ctx = {
-  JSON, Array, Object, Math, Date, $,
+  JSON, Array, Object, Math, Date, $, RMODELS: { nas: [] },
   document: { getElementById: $ },
   I18N: { t: (k, d) => d, tf: (k, d, v) => fill(d, v) },
   esc: String, sev: () => '', fmtMBshort: String, fmtUpShort: () => '1d',
@@ -54,7 +55,8 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(['fmtAge', 'isStale', 'isOffline', 'staleLabel', 'statusOfFleetRow', 'teleLost', 'teleTitle',
-  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'setHTML', 'hostCards', 'hostGroups', 'hostFigures', 'homeWarn', 'homeIs', 'homeKind', 'homeSort', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData']
+  'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'setHTML', 'hostCards', 'hostGroups', 'hostFigures', 'homeWarn', 'homeIs', 'homeKind', 'homeSort', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData',
+  'currentHostBlock', '_dskId', '_dskNotice', 'renderDisksTab', 'hostCapability', 'hostGpu', 'describeMissingCapability']
   .map(takeFunction).join('\n'), ctx);
 
 const at = Math.round(Date.now() / 1000) - 180;
@@ -156,4 +158,36 @@ test('a frame of last known values stays out of the chart', () => {
   assert.strictEqual(merged.length, 1);
 });
 
-console.log(`\n${n} checks passed`);
+test('the GPU load on the AI Models tab carries its age unless it is live', () => {
+  const notice = (extra, gpu) => {
+    ctx.CURRENT_HOST = 'nas'; ctx.FLEET = { hosts: [hub(), nas(Object.assign({ host: { gpu } }, extra))] };
+    return ctx.describeMissingCapability('models').detail;
+  };
+  const card = { name: 'AMD Radeon RX 6800', util: 37, mem_used: 2048, mem_total: 16384 };
+  const aged = '(37% util · 2048 / 16384 MB VRAM · last known · 3m)';
+  assert.ok(notice({}, card).includes(aged));                                           // from before a restart
+  assert.ok(notice({ stale: false, error: 'timed out' }, card).includes(aged));         // gone since
+  assert.ok(notice({ stale: false, online: true }, card).includes('(37% util · 2048 / 16384 MB VRAM)'));
+  assert.ok(!notice({}, { name: card.name }).includes('last known'));                   // no figures, no age
+});
+
+(async () => {
+  let answer;                                     // what /api/host_data/nas says now
+  ctx.loadHostData = async () => { ctx.HOST_DATA = answer; };
+  ctx.applyIcons = () => {};
+  const disks = async d => { answer = d; await ctx.renderDisksTab(); return nodes.disksbody.innerHTML; };
+  const up = nas({ stale: false, online: true });
+  ctx.CURRENT_HOST = 'nas'; ctx.HOST_DATA = null;
+
+  const stale = await disks(nas());
+  assert.ok(stale.includes('last known · 3m') && stale.includes('has not read <b>nas</b> yet since it restarted'));
+  assert.ok(!stale.includes('once the host is back'));
+  assert.ok((await disks(up)).includes('Scan'));                           // read while the tab is open
+  ctx.HOST_DATA = null;
+  const off = await disks(nas({ stale: false, error: 'Connection refused' }));
+  assert.ok(off.includes('Host is offline') && off.includes('once the host is back') && !off.includes('restarted'));
+  assert.ok((await disks(up)).includes('Scan'));
+  n++; console.log('  ok the Disks tab says what it waits for, and offers the scan once it can run');
+
+  console.log(`\n${n} checks passed`);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -144,7 +144,7 @@ class TestBackupApi(unittest.TestCase):
 _RESTORE = """
 import io, os
 import app
-from backend.agent import store
+from backend.agent import maintenance, store
 
 approval, _ = store.approval_propose("run", None, "call", "container.restart", "lab1", {"name": "web"},
                                      "low", None, False, 1, 3600)
@@ -157,6 +157,9 @@ assert client.get("/healthz").status_code == 200
 assert store.approval_get(approval)["status"] == "expired"
 assert [e["kind"] for e in store.admin_log_list()] == ["restore"]
 assert not app._DB_MAINTENANCE
+with app.LOCK:                      # no other writer can commit for it here
+    maintenance.after_restore(app.DB)
+    assert not app.DB.in_transaction
 os._exit(0)
 """
 
