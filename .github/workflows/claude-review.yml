@@ -8,11 +8,27 @@ name: Claude Code Review
 # Auth: uses a Claude subscription OAuth token (CLAUDE_CODE_OAUTH_TOKEN),
 # generated locally with `claude setup-token` and stored as a repo secret.
 # This bills against the Claude plan rather than the metered Anthropic API.
+# The token expires; when it does, the CLI refuses the run before it ever
+# reaches the API (is_error:true, total_cost_usd:0). That used to paint a red
+# check on every PR head that could never be cleared — see "Non-blocking"
+# below.
 #
 # Triggers: PRs targeting `next` (the integration branch) or `main`, on open
 # and on every new push to the PR (synchronize). Forked-PR runs get no secret
 # access from GitHub by design, so the review simply no-ops there (guarded
 # below) instead of failing red.
+#
+# Non-blocking by design: a review is a nice-to-have, not a gate. The action
+# step runs with continue-on-error, and a failed or skipped review raises a
+# workflow *warning* naming the fix instead of a failure. The check stays
+# green so a dead credential never reads as a broken PR or a broken repo.
+#
+# One more trap worth knowing before debugging this file: the action refuses
+# to run unless this file's content is byte-identical to the copy on the
+# repository's DEFAULT branch. Until a change here lands on `main`, every run
+# logs "Workflow validation failed" and exits green having done nothing. That
+# is why edits to this workflow reach `next` first and only take effect when
+# the release merge brings `main` in line.
 
 on:
   pull_request:
@@ -34,21 +50,44 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    # Skip when the secret is absent (e.g. PRs from forks) so those runs stay
-    # green instead of erroring on missing auth.
-    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    # Skip when the head lives in a fork, and for Dependabot PRs: neither can
+    # read this repo's Actions secrets, so the review would only ever fail.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     steps:
+      # Presence, not value: the secret is never echoed or written anywhere.
+      - name: Check review credentials
+        id: auth
+        env:
+          OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$OAUTH_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No CLAUDE_CODE_OAUTH_TOKEN secret available — skipping the AI review. Mint one with 'claude setup-token', then: gh secret set CLAUDE_CODE_OAUTH_TOKEN -R <owner>/<repo>"
+          fi
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - uses: anthropics/claude-code-action@v1
+      - name: Claude Code review
+        id: review
+        if: steps.auth.outputs.present == 'true'
+        # See the header: the review must never redden a PR head.
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Let bot-initiated PRs (dependabot) trigger the review instead of
-          # failing the bot-allowlist gate. Scoped to dependabot only — not '*' —
-          # so external apps can't invoke the action on a public repo.
+          # Fallback only: the job-level guard above already skips Dependabot
+          # PRs. Kept so relaxing that guard doesn't hit the bot-allowlist
+          # gate. Scoped to dependabot, never '*', so external apps can't
+          # invoke the action on a public repo.
           allowed_bots: "dependabot[bot]"
+          # Dump the SDK's stream-JSON to the step log. Without it a failure
+          # is one line ("result is_error:true") and costs an hour of
+          # log-diving to tell an expired token from a bad prompt.
+          show_full_output: true
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
@@ -83,3 +122,10 @@ jobs:
           # by the action to exchange OIDC for a GitHub App token — keep it.
           claude_args: |
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Read,Grep,Glob,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+
+      # continue-on-error turns the step red-but-ignored; say plainly what
+      # happened and what to do, so the green check never hides a dead review.
+      - name: Report a failed review
+        if: steps.review.outcome == 'failure'
+        run: |
+          echo "::warning title=Claude Code review did not run::The Claude step failed (most often an expired CLAUDE_CODE_OAUTH_TOKEN: is_error:true with total_cost_usd:0). Non-blocking by design — this PR is unaffected. Fix: 'claude setup-token' then 'gh secret set CLAUDE_CODE_OAUTH_TOKEN -R <owner>/<repo>'. The SDK's own output is in the step log above (show_full_output)."
