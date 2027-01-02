@@ -281,6 +281,15 @@ class TestHostLifeCycle(_Restored):
         self.assertEqual(self.row("box")["host"]["cpu"], 41)
         self.assertEqual(set(self.saved()), {"local", "box"})
 
+    def test_rename_replaces_a_reading_left_under_the_new_name(self):
+        self.restore()
+        with app.LOCK:
+            app.DB.execute("INSERT INTO last_readings VALUES('box',1,'{}')")
+            app.DB.commit()
+        app.rename_host("nas", "box")
+        self.assertEqual(self.saved()["box"]["host"]["cpu"], 41)
+        self.assertEqual(set(self.saved()), {"local", "box"})
+
     def test_removing_a_host_forgets_it(self):
         self.restore()
         app.delete_host("nas")
