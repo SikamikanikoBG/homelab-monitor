@@ -7,6 +7,12 @@ release notes.
 
 ## [Unreleased] — `next`
 
+## [0.45.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.5) — 2027-01-02 · **Alert limits that speak up**
+*Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity). Thank you.*
+
+**Fixed**
+- **A mistyped alert limit no longer turns the alert off.** Typing something like `8e` in the RAM alert box saved an empty limit and said "Saved". All eight alert limit boxes now show an error and keep the old value. A RAM "sustained for" time above 3600 seconds gets an error too, instead of being cut to 3600. (#445, thanks [@dirtyvanity](https://github.com/dirtyvanity))
+
 ## [0.45.4](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.4) — 2026-12-31 · **Costs that share the road**
 *Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity), [@ahad-hossin](https://github.com/ahad-hossin). Thank you.*
 
