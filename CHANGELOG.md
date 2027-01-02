@@ -6,6 +6,8 @@ project follows semantic-ish versioning. Each entry links to its full GitHub
 release notes.
 
 ## [Unreleased] — `next`
+
+## [0.45.5](https://github.com/SikamikanikoBG/homelab-monitor/releases/tag/v0.45.5) — 2027-01-02 · **Alert limits that speak up**
 *Contributions in this release: [@dirtyvanity](https://github.com/dirtyvanity). Thank you.*
 
 **Fixed**
