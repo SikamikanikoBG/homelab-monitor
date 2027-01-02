@@ -163,6 +163,16 @@
         "label": "Together",
         "local": false,
         "needs_key": true
+      },
+      {
+        "adapter": "openai_compat",
+        "base_url": "https://api.aiapi.network/v1",
+        "experimental": false,
+        "extra_fields": [],
+        "id": "aiapi_network",
+        "label": "AI API (aiapi.network)",
+        "local": false,
+        "needs_key": true
       }
     ]
   },

@@ -320,7 +320,8 @@ class TestPresets(unittest.TestCase):
             if not p.get("local"):
                 self.assertTrue(p["base_url"].startswith("https://") or p["id"] == "azure_openai", p["id"])
         for want in ("openai", "anthropic", "gemini", "azure_openai", "groq", "mistral", "deepseek", "xai",
-                     "openrouter", "together", "vllm", "llamacpp", "lmstudio", "ollama", "localai"):
+                     "openrouter", "together", "aiapi_network", "vllm", "llamacpp", "lmstudio", "ollama",
+                     "localai"):
             self.assertIn(want, ids)
 
     def test_check_base_url(self):
