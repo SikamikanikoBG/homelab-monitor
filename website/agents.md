@@ -61,7 +61,8 @@ any custom AI server from Settings → General) are listed under **Found on your
   things up instead of looking).
 
 Cloud providers work with **your own key**: OpenAI, Anthropic, Google Gemini (experimental),
-Azure OpenAI, Groq, Mistral, DeepSeek, xAI, OpenRouter, Together, or any OpenAI-compatible URL.
+Azure OpenAI, Groq, Mistral, DeepSeek, xAI, OpenRouter, Together, AI API (aiapi.network), or any
+OpenAI-compatible URL.
 Keys are **write-only** — stored on the hub, never sent back to the browser, left out of every
 backup. Better still, use `env:NAME` or `file:/run/secrets/name` as the key so it never enters the
 database. Set a price per million tokens on a cloud model to see what each run cost and to enforce
