@@ -10077,8 +10077,9 @@ async function renderDisksTab(){
   if(!local){
     // HOST_DATA is loaded lazily by whichever tab needs it, so arriving here
     // straight from a host switch can find it empty or still holding the
-    // previous host — which would read as "offline" for a host that is up.
-    if(!HOST_DATA || HOST_DATA.name!==host){
+    // previous host — which would read as "offline" for a host that is up. Ask
+    // again while it isn't online, or this tab never notices that it is back.
+    if(!HOST_DATA || HOST_DATA.name!==host || !HOST_DATA.online){
       await loadHostData(host);
       if(CURRENT_HOST!==host) return;   // switched again while we were waiting
     }

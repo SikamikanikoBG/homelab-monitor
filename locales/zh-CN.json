@@ -496,7 +496,7 @@
   "disks.none": "尚未报告任何磁盘。",
   "disks.host_offline": "主机离线",
   "disks.host_offline_d": "磁盘扫描会通过 SSH 实时运行，因此必须能够连接到<b>{host}</b>。一旦该主机恢复在线，它将再次可用。",
-  "disks.host_stale_d": "磁盘扫描会通过 SSH 实时运行，而 hub 自重启后尚未读取<b>{host}</b>。读取后，它将再次可用。",
+  "disks.host_stale_d": "磁盘扫描会通过 SSH 实时运行，而 hub 自重启后尚未读取<b>{host}</b>。读取后即可再次扫描。",
   "disks.win_unsupported": "尚未在 Windows 主机上支持",
   "disks.win_unsupported_d": "磁盘内容分析使用 POSIX <code>du</code> 命令，而 Windows 主机不提供该命令。因此，它们的磁盘使用情况仍会在主机标签页中显示。",
   "disks.usage": "— {used} / {total} GB · 已用 {pct}%",

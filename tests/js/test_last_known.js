@@ -56,7 +56,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext(['fmtAge', 'isStale', 'isOffline', 'staleLabel', 'statusOfFleetRow', 'teleLost', 'teleTitle',
   'teleLight', 'mcAttentionCount', 'mcDeriveInsights', 'mcPaintFleetBar', 'setHTML', 'hostCards', 'hostGroups', 'hostFigures', 'homeWarn', 'homeIs', 'homeKind', 'homeSort', 'mcPaintFleet', 'applyLive', 'applyFleet', 'hostHasData',
-  '_dskNotice', 'renderDisksTab', 'hostCapability', 'hostGpu', 'describeMissingCapability']
+  'currentHostBlock', '_dskId', '_dskNotice', 'renderDisksTab', 'hostCapability', 'hostGpu', 'describeMissingCapability']
   .map(takeFunction).join('\n'), ctx);
 
 const at = Math.round(Date.now() / 1000) - 180;
@@ -158,14 +158,6 @@ test('a frame of last known values stays out of the chart', () => {
   assert.strictEqual(merged.length, 1);
 });
 
-test('the Disks tab waits for the hub to read the host, or for the host to come back', () => {
-  const notice = d => { ctx.CURRENT_HOST = 'nas'; ctx.HOST_DATA = d; ctx.renderDisksTab(); return nodes.disksbody.innerHTML; };
-  const stale = notice(nas()), off = notice(nas({ stale: false, error: 'Connection refused' }));
-  assert.ok(stale.includes('last known · 3m') && stale.includes('has not read <b>nas</b> yet since it restarted'));
-  assert.ok(!stale.includes('once the host is back'));
-  assert.ok(off.includes('Host is offline') && off.includes('once the host is back') && !off.includes('restarted'));
-});
-
 test('the GPU load on the AI Models tab carries its age unless it is live', () => {
   const notice = (extra, gpu) => {
     ctx.CURRENT_HOST = 'nas'; ctx.FLEET = { hosts: [hub(), nas(Object.assign({ host: { gpu } }, extra))] };
@@ -179,4 +171,23 @@ test('the GPU load on the AI Models tab carries its age unless it is live', () =
   assert.ok(!notice({}, { name: card.name }).includes('last known'));                   // no figures, no age
 });
 
-console.log(`\n${n} checks passed`);
+(async () => {
+  let answer;                                     // what /api/host_data/nas says now
+  ctx.loadHostData = async () => { ctx.HOST_DATA = answer; };
+  ctx.applyIcons = () => {};
+  const disks = async d => { answer = d; await ctx.renderDisksTab(); return nodes.disksbody.innerHTML; };
+  const up = nas({ stale: false, online: true });
+  ctx.CURRENT_HOST = 'nas'; ctx.HOST_DATA = null;
+
+  const stale = await disks(nas());
+  assert.ok(stale.includes('last known · 3m') && stale.includes('has not read <b>nas</b> yet since it restarted'));
+  assert.ok(!stale.includes('once the host is back'));
+  assert.ok((await disks(up)).includes('Scan'));                           // read while the tab is open
+  ctx.HOST_DATA = null;
+  const off = await disks(nas({ stale: false, error: 'Connection refused' }));
+  assert.ok(off.includes('Host is offline') && off.includes('once the host is back') && !off.includes('restarted'));
+  assert.ok((await disks(up)).includes('Scan'));
+  n++; console.log('  ok the Disks tab says what it waits for, and offers the scan once it can run');
+
+  console.log(`\n${n} checks passed`);
+})().catch(e => { console.error(e); process.exit(1); });
